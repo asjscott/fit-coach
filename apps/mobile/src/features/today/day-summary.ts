@@ -191,12 +191,21 @@ const DONE = "✅";
 const NOT_YET = "○";
 const RANGE_MARKS: Record<RangeRow["state"], string> = { below: NOT_YET, in: DONE, over: "❌" };
 
+const trainedName = (muscles: readonly Muscle[]) => (muscles.length ? musclesName(muscles) : "Workout");
+
+// One Workout named as the Day Summary names the day's: "Chest, back and quads", "Mobility", or "Workout" when none of
+// its Exercises credit a Muscle
+export function workoutName(workout: FinishedWorkoutSets) {
+  const named = workoutOf([workout], null);
+  return named.kind === "recovery" ? named.label : trainedName(named.kind === "trained" ? named.muscles : []);
+}
+
 // The receipt's Workout row: "✅ Chest, back and quads" and "18 Sets · 48 min"
 export function workoutRow(workout: DaySummaryWorkout): ReceiptRow {
   switch (workout.kind) {
     case "trained":
       return {
-        label: `${DONE} ${workout.muscles.length ? musclesName(workout.muscles) : "Workout"}`,
+        label: `${DONE} ${trainedName(workout.muscles)}`,
         detail: `${setsLabel(workout.sets)} · ${lengthLabel(workout.durationMs)}`,
       };
     case "recovery":

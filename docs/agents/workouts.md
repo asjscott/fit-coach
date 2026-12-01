@@ -20,7 +20,7 @@ useReloadOnVisit (hooks/use-reload-on-visit.ts): a screen's server data (History
   coming back to the front if it didn't load (current-user-provider.tsx)
 History (history-provider.tsx, hooks/use-history.ts): GET /workouts, held in memory only, paged back far enough to
   cover the 8 weeks of weekly Volume and the Weekly Streak's weeks (weeklyStreakSince); Pending Workouts merged in
-Weekly Streak (packages/engines/src/weekly-streak.ts): weeklyStreak, in the user's timeZone; This week and the Week
+Weekly Streak (packages/engines/src/weekly-streak.ts): weeklyStreak, in the user's timeZone; Today (beside its date, streakBadge) and the Week
   Summary both call it. partFirstWeek is the one rule for the part first week: skipped by the streak, pro-rated by the
   Week Summary, and none when the user onboarded on a Monday
 Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /week-summaries/:monday (or latest, the
@@ -107,7 +107,7 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   minimised, it's the `RestTimer` bar over Finish, and a tap on its countdown expands it again. `upNext`
   (`@fit/engines`) is the Set coming next, and `LastSetRpe` rates the logged Set on either screen. The provider looks at
   the rest every 100 ms (`restStep`), as a timeout stops while the phone sleeps: it beeps and vibrates as the countdown
-  turns to 3, 2, 1 and 0, flashes at 0 (`RestFlash`, none with reduced motion), and a rest that ended in the background
+  turns to 3, 2, 1 and 0 (no flash since #213), and a rest that ended in the background
   closes quietly. Sound is the web build's only (`rest-sound.web.ts`, unlocked by the Log set tap), so the phone apps,
   with no sound module, vibrate and don't show the switch. The switch is kept in device storage
   (`stored-rest-sound.ts`).
@@ -117,7 +117,7 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   Exercise's hold, or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
   target. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
   looks at it every 100 ms and beeps, vibrates and flashes at the bottom and top of the range (once for one number),
-  with the rest's sound, switch and `RestFlash`; a cue long past on return from the background isn't given.
+  with the rest's sound and switch, and flashes (`RestFlash`, none with reduced motion); a cue long past on return from the background isn't given.
   `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. Stop leaves whole seconds in
   `heldSeconds`, which that Exercise's new Set's stepper takes until the Set is logged; Cancel leaves them as they were.
 - **The guided flow** (#200): `guided-flow.ts` (`@fit/engines`) says whether a Workout is guided (every Exercise a Recovery

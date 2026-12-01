@@ -9,7 +9,15 @@ import {
   type RestDayReason,
 } from "@fit/engines";
 import type { ActivityLevel, WeightUnit } from "@fit/shared";
-import { estimatedTimeLabel, lengthLabel, secondsLabel, setsLabel, volumeLabel } from "../workouts/format";
+import {
+  estimatedTimeLabel,
+  lengthLabel,
+  relativeDayLabel,
+  secondsLabel,
+  setsLabel,
+  volumeLabel,
+} from "../workouts/format";
+import { workoutName } from "./day-summary";
 
 // Whether Today asks for the Activity Level (spec #158 story 4): only a user onboarded before it was asked has none,
 // and they're asked once. Skipped is undefined until the phone has read it
@@ -186,3 +194,10 @@ export const showsCheckIn = ({
   hasDaysWorkout: boolean;
   checkIn: CheckInState;
 }) => (card === "ready" || card === "rest") && hasDaysWorkout && checkIn === "not-checked-in";
+
+// The last Workout on Today, in one line: "Last workout · Chest, back and quads · Yesterday"
+export const lastWorkoutHeadline = (workout: FinishedWorkoutSets, now: Date) =>
+  `Last workout · ${workoutName(workout)} · ${relativeDayLabel(workout.startedAt, now)}`;
+
+// The Weekly Streak at the right of today's date: "🔥 3", or null at 0 and when it can't be worked out (offline)
+export const streakBadge = (streak: number | null) => (streak ? `🔥 ${streak}` : null);

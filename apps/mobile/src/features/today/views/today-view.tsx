@@ -66,6 +66,7 @@ import { lastWeekLink } from "../week-summary-card";
 import { planReasonLines } from "../plan-reasons";
 import {
   showsCheckIn,
+  streakBadge,
   todayCard,
   todayLoggedLine,
   todayPlan,
@@ -164,6 +165,7 @@ export default function TodayView() {
     state === "loaded" && daysPerWeek !== undefined && user?.onboardedAt
       ? weeklyStreak({ workouts: all, daysPerWeek, onboardedAt: user.onboardedAt, now, timeZone })
       : null;
+  const badge = streakBadge(streak);
   // "Last week" in This week, until the next Week Summary is due
   const lastWeek = user?.onboardedAt ? lastWeekLink({ now, timeZone, onboardedAt: user.onboardedAt }) : null;
   const openWeekSummary = (monday: string) => router.push({ pathname: "/week-summary", params: { monday } });
@@ -215,9 +217,16 @@ export default function TodayView() {
 
   return (
     <Screen scroll="screen" edges={["top"]}>
-      <Text size="sm" weight="semiBold" color="muted" style={{ marginBottom: spacing[3] }}>
-        {now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
-      </Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: spacing[3] }}>
+        <Text size="sm" weight="semiBold" color="muted">
+          {now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
+        </Text>
+        {badge ? (
+          <Text size="sm" weight="semiBold" accessibilityLabel={`${streak}-week streak`}>
+            {badge}
+          </Text>
+        ) : null}
+      </View>
       {day ? (
         <View style={{ marginBottom: spacing[4] }}>
           <DayRings
@@ -376,7 +385,6 @@ export default function TodayView() {
             week={week}
             state={state}
             now={now}
-            streak={streak}
             onLastWeek={lastWeek ? () => openWeekSummary(lastWeek) : null}
           />
         </View>

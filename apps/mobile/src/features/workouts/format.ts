@@ -96,14 +96,13 @@ const calendarDay = (date: Date) => new Date(Date.UTC(date.getFullYear(), date.g
 export const weekdayLabel = (date: Date) =>
   new Intl.DateTimeFormat([], { weekday: "long", timeZone: "UTC" }).format(calendarDay(date));
 
-// When a Workout was: "Today, 1:33 PM", "Yesterday, 6:10 PM", "Tuesday, 7:02 AM", then "Sat 17 Oct, 9:40 AM"
-export function relativeDateLabel(iso: string, now = new Date()) {
+// Which day a moment was: "Today", "Yesterday", "Tuesday", then "Sat 17 Oct"
+export function relativeDayLabel(iso: string, now = new Date()) {
   const date = new Date(iso);
   const days = daysBetween(date, now);
-  const time = timeLabel(iso);
-  if (days === 0) return `Today, ${time}`;
-  if (days === 1) return `Yesterday, ${time}`;
-  if (days > 1 && days < 7) return `${weekdayLabel(date)}, ${time}`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) return weekdayLabel(date);
   const sameYear = date.getFullYear() === now.getFullYear();
   const day = date.toLocaleDateString([], {
     weekday: "short",
@@ -111,8 +110,11 @@ export function relativeDateLabel(iso: string, now = new Date()) {
     month: "short",
     year: sameYear ? undefined : "numeric",
   });
-  return `${day.replace(",", "")}, ${time}`;
+  return day.replace(",", "");
 }
+
+// When a Workout was: "Today, 1:33 PM", "Yesterday, 6:10 PM", "Tuesday, 7:02 AM", then "Sat 17 Oct, 9:40 AM"
+export const relativeDateLabel = (iso: string, now = new Date()) => `${relativeDayLabel(iso, now)}, ${timeLabel(iso)}`;
 
 const onSameDate = ({ startedAt, endedAt }: WorkoutTimes) => daysBetween(new Date(startedAt), new Date(endedAt)) === 0;
 
