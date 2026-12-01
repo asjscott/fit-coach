@@ -16,6 +16,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Mobility and the hold timer (#195), on the phones:** HT1–HT6, GF1–GF10, R2–R5, RX1.
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC1–WC4.
 - **Today polish (#213), on the phones' Release builds:** TP1–TP6.
+- **Assessment results leave Today (#218), on the phones:** AR1–AR4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -454,6 +455,19 @@ Needs an account with History, and for TP3 and TP4 a Weekly Streak of at least 1
 - [ ] **TP5** Log a Set and let the rest run out, with rest sound on: it beeps and vibrates as before at 3, 2, 1 and 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **TP6** Start a hold with a target on the hold screen, and run a Mobility Workout's guided flow: as a hold reaches its target, the screen still flashes (not with reduced motion on), beeps and vibrates.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Assessment results leave Today (#218)
+
+Needs an account that has just done its Assessment Workout, with nothing logged since, and History scrolled far enough back for an older Assessment Workout in AR4 (or a second Assessment done since). Light and dark for each.
+
+- [ ] **AR1** Right after the Assessment Workout uploads, Today shows "Assessment results ›" and it opens the results, Working Levels included. Leave and come back: still there.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR2** Finish any other Workout (a Planned one, a Manual one, a Recovery Workout): back on Today, "Assessment results" is gone, and stays gone once it syncs. Again with a past Workout logged for a day before the Assessment: it goes too. In airplane mode, a Workout still Pending ends it as well.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR3** With the results still on Today, dismiss them (×): they stay gone after leaving Today and force-quitting.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR4** Open the Assessment Workout in History: "Assessment results ›" sits under Volume, Sets and Time and opens that Assessment's results. For an older Assessment, its tests show and no Starting Working Levels. Back returns to the Workout. A Workout that isn't an Assessment Workout, or one still waiting to sync, has no such link.
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)

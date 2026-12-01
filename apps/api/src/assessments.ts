@@ -13,7 +13,8 @@ import { MongoServerError, type ClientSession } from "mongodb";
 import {
   Assessment,
   AssessmentMarker,
-  LatestAssessment,
+  AssessmentResults,
+  type LatestAssessment,
   WorkingLevel,
   type WorkingLevelMover,
   type Workout,
@@ -219,9 +220,27 @@ export async function migrateWorkingLevels() {
 // The newest Assessment (its last Workout started last) with its Working Levels, or null before the first
 export async function findLatestAssessment(clerkUserId: string): Promise<LatestAssessment> {
   const doc = await assessments.findOne({ clerkUserId }, { sort: { lastStartedAt: -1 } });
+  return doc && resultsOf(doc, true);
+}
+
+// One of the user's Assessments by its id, or by one of the Workouts it came from (#218), with the Working Levels when
+// it's the newest; null when the user has no such Assessment
+export async function findAssessmentResults(
+  clerkUserId: string,
+  by: { id: string } | { workoutId: string },
+): Promise<AssessmentResults | null> {
+  const doc = await assessments.findOne({
+    clerkUserId,
+    ...("id" in by ? { id: by.id } : { workoutIds: by.workoutId }),
+  });
   if (!doc) return null;
-  const levels = await workingLevels.find({ clerkUserId }).toArray();
-  return LatestAssessment.parse({
+  const newer = await assessments.findOne({ clerkUserId, lastStartedAt: { $gt: doc.lastStartedAt } });
+  return resultsOf(doc, !newer);
+}
+
+async function resultsOf(doc: AssessmentDoc, isNewest: boolean): Promise<AssessmentResults> {
+  const levels = isNewest ? await workingLevels.find({ clerkUserId: doc.clerkUserId }).toArray() : [];
+  return AssessmentResults.parse({
     assessment: Assessment.parse({
       ...doc,
       createdAt: doc.createdAt.toISOString(),
