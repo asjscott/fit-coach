@@ -15,6 +15,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Saved Meals (#192–#194), on the phones:** SM1–SM3.
 - **Mobility and the hold timer (#195), on the phones:** HT1–HT6, GF1–GF10, R2–R5, RX1.
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC1–WC4.
+- **Today polish (#213), on the phones' Release builds:** TP1–TP6.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -437,6 +438,23 @@ Needs a week with Workouts, food, a Weigh-in and Check-ins, and for WS4 the delo
   - iOS: Result: ✅ (simulator) Account assessed in the week of 19 Oct through the API on a movable clock, so 16–22 Nov was its deload week: "DELOAD WEEK · 16 NOV–22 NOV", "A deload week, lighter on purpose.", "Deload: lighter on purpose" with no Muscles; the card's bar says the same. Light and dark · Android: Result: · Notes:
 - [ ] **WS5** A week with no Weigh-in and no Check-ins has no Weigh-in or Readiness tile, and one with no food logged no kcal or protein tile and no "Calories each day". A week with nothing logged at all says "A quiet week." In airplane mode the screen says it needs a connection, with Try again.
   - iOS: Result: ✅ (simulator) No Weigh-in, Check-ins or food: no Weigh-in, Readiness, kcal or protein tiles and no "Calories each day"; nothing logged: "A quiet week." With the API refused (not airplane mode) it says "Fit Coach isn't answering, so the Week Summary can't load just now" with Try again, which loads it once back; the no-connection wording wasn't seen · Android: Result: · Notes:
+
+## Today polish (#213)
+
+Needs an account with History, and for TP3 and TP4 a Weekly Streak of at least 1. Light and dark for each. Supersedes the streak pill in WS1 (#207) and WS3's "right of the streak row" (#211).
+
+- [ ] **TP1** At the bottom of Today, the last Workout is one row: "Last workout · Chest, back and quads · Yesterday ›", named by up to three of its most-credited Muscles as the Day Summary names it, with "Today", "Yesterday", the weekday within the week, then the date. A Mobility Workout reads "Mobility", a Walk and mobility "Walk and mobility". No Time, Sets, Volume, Exercise rows or "See History" under it. A long name wraps rather than running under the chevron.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TP2** Tap the row: the Workout's detail opens, the same screen History opens for it, and Back returns to Today. Finish a Workout in airplane mode: the row names it, with "Waiting to sync" under it, and tapping it opens its detail with the waiting note. Force-quit with no Pending Workout and open the app in airplane mode: "Your last Workout needs a connection." A new account with no Workout still reads "Nothing yet. Your last Workout shows here once you finish one."
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TP3** With a Weekly Streak of N, "🔥 N" is at the right of the row with today's date at the top of Today, the same N as the Week Summary's streak tile. Tapping it does nothing. VoiceOver / TalkBack reads it as "N-week streak". With no streak (0), or in airplane mode, nothing is there and the date stands alone.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TP4** This week has no "🔥 N-week streak" any more. "Last week ›" is still there on its own, and opens the week before's Week Summary. The Week Summary card and screen still show the streak as before.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TP5** Log a Set and let the rest run out, with rest sound on: it beeps and vibrates as before at 3, 2, 1 and 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TP6** Start a hold with a target on the hold screen, and run a Mobility Workout's guided flow: as a hold reaches its target, the screen still flashes (not with reduced motion on), beeps and vibrates.
+  - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)
 
