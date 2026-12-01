@@ -9,6 +9,7 @@ export * from "./dumbbell-ends";
 export * from "./equipment";
 export * from "./error-reporting";
 export * from "./health";
+export * from "./measured-tdee";
 export * from "./nutrition";
 export * from "./planned-workouts";
 export * from "./progression";
