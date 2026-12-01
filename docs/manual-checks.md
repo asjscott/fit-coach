@@ -18,6 +18,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Today polish (#213), on the phones' Release builds:** TP1–TP6.
 - **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
 - **Assessment results leave Today (#218), on the phones:** AR1–AR4.
+- **Strength graph (#219), on the phones' Release builds:** SG1–SG7.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -488,6 +489,25 @@ Needs an account that has just done its Assessment Workout, with nothing logged 
 - [ ] **AR3** With the results still on Today, dismiss them (×): they stay gone after leaving Today and force-quitting.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **AR4** Open the Assessment Workout in History: "Assessment results ›" sits under Volume, Sets and Time and opens that Assessment's results. For an older Assessment, its tests show and no Starting Working Levels. Back returns to the Workout. A Workout that isn't an Assessment Workout, or one still waiting to sync, has no such link.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Strength graph (#219)
+
+Needs an account with Workouts over a few months: weighted, bodyweight and timed Exercises, a weighted Ballistic one (kettlebell swings), a carry, a ladder's easier then harder variant (push-ups, then decline push-ups), and a Workout older than 8 weeks (the dev account's History seeded through the API, or yours). Some Working Level moves since M12 shipped, ideally a deload week. Light and dark for each, in lb and in kg.
+
+- [ ] **SG1** Under the weight trend, "Strength" opens on the Exercise you did most recently. The picker lists every Exercise you've logged Sets on, most recent first, with no carry. Pick another: its graph shows. Leave the tab, force-quit and reopen: it opens on the one you picked.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG2** A weighted Exercise reads "Best estimated max from each Workout" with a point per Workout, matching your best Set of 12 reps or fewer by Epley; each PR's Workout is higher than every point before it. A bodyweight one reads "Most reps in a Set", a timed one "Longest Set in seconds", kettlebell swings "Heaviest load for 8 reps". Switch the unit in Profile: the values on the right follow.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG3** Tap a point: the panel shows its Set and date ("100 kg × 5 · 3 Dec") and "Open Workout", which opens that Workout's detail; Back returns to Progress. Again with a point from a Workout older than 8 weeks: its detail opens too, not "This Workout isn't in your History."
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG4** An Exercise whose Working Level has moved since M12 shows it as a dashed stepped line, stepping where it moved, running to today; in a deload week it dips for that week and comes back up the Monday after. An Exercise with no logged moves has no line, and the hint under the chart doesn't mention one.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG5** The harder ladder variant has its own graph, reading "Moved up from Push-up on 3 Dec" with the date of its first Workout; the easier one's graph has only its own points. An Exercise with one Workout shows its single point.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG6** 3 months | 6 months | All work as on the weight trend, the Working Level line held from the range's left edge.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG7** With the graph loaded once, turn on airplane mode, force-quit and reopen on Progress: the same Exercise's graph under the banner. Pick an Exercise never opened online: "This Exercise's graph needs a connection." Sign out, sign in as another account, airplane mode, open Progress: none of the first account's graph, and "The strength graph needs a connection."
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)
