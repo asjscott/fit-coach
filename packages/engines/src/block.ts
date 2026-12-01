@@ -1,4 +1,5 @@
 import type { Assessment, Workout, WorkoutExercise } from "@fit/shared";
+import { daysFrom } from "./local-dates";
 import { mondayBefore, mondayOf } from "./week-ledger";
 
 // A Block's length in weeks, its last the deload week. M6 tunes it here
@@ -24,6 +25,35 @@ export function weekOfBlock(
   const weeks = Math.max(0, Math.round((Date.parse(mondayOf(now, timeZone)) - Date.parse(start)) / WEEK_MS));
   const week = (weeks % BLOCK_WEEKS) + 1;
   return { week, deload: week === BLOCK_WEEKS };
+}
+
+// A deload week, its Monday to its Sunday
+export type DeloadWeek = { from: string; to: string };
+
+// Every Block start and deload week up to this week, oldest first, as weekOfBlock reads each week with the Assessment
+// that was newest then (spec #214 stories 59 and 60). Each Assessment starts a Block on its week's Monday, then another
+// every BLOCK_WEEKS weeks until the next Assessment's week starts one early, cutting short the Block before and any
+// deload week it hadn't reached. A deload week shows from its Monday; a Block from its first day
+export function blocksUntil(
+  assessments: readonly Pick<Assessment, "lastStartedAt">[],
+  now: Date,
+  timeZone: string,
+): { blockStarts: string[]; deloadWeeks: DeloadWeek[] } {
+  const thisMonday = mondayOf(now, timeZone);
+  const anchors = [...new Set(assessments.map(({ lastStartedAt }) => mondayOf(new Date(lastStartedAt), timeZone)))]
+    .filter((monday) => monday <= thisMonday)
+    .sort();
+  const blockStarts: string[] = [];
+  const deloadWeeks: DeloadWeek[] = [];
+  anchors.forEach((anchor, i) => {
+    const until = anchors[i + 1] ?? daysFrom(thisMonday, 1);
+    for (let start = anchor; start < until; start = daysFrom(start, BLOCK_WEEKS * 7)) {
+      blockStarts.push(start);
+      const deload = daysFrom(start, (BLOCK_WEEKS - 1) * 7);
+      if (deload < until) deloadWeeks.push({ from: deload, to: daysFrom(deload, 6) });
+    }
+  });
+  return { blockStarts, deloadWeeks };
 }
 
 type RetakeWorkout = Pick<Workout, "startedAt" | "assessment"> & {
