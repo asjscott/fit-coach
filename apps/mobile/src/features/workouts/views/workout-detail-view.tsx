@@ -17,12 +17,14 @@ import { errorMessage } from "@/utils/error-message";
 import { SetRow } from "../components/set-row";
 import { dateLabel, prLabel, recoveryWorkoutLabel, timeStat, volumeLabel, workoutTimesLabel } from "../format";
 import { useHistory } from "../history-provider";
+import { useWorkout } from "../hooks/use-workout";
 import { exerciseName, setReading } from "../library";
 import { useLogbook } from "../logbook-provider";
 import { useWeightUnit } from "@/features/user/current-user-provider";
 
 // The detail of a Workout from History: a Pending Workout from the Logbook, deleted
-// there (works offline), or an uploaded one from the list History loaded, deleted on the server
+// there (works offline), or an uploaded one from the list History loaded, deleted on the server. One older than History
+// has loaded, such as a Progress point's (#219), is asked for by its id
 export default function WorkoutDetailView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workouts, error, isLoading, refresh, deleteWorkout } = useHistory();
@@ -31,7 +33,9 @@ export default function WorkoutDetailView() {
   // Workout isn't in History in the moment between deleting and going back
   const [isDeleting, setIsDeleting] = useState(false);
   const pendingWorkout = pending.find((w) => w.id === id);
-  const workout = workouts?.find((w) => w.id === id);
+  const listed = workouts?.find((w) => w.id === id);
+  const fetched = useWorkout(id, !pendingWorkout && !listed && !isLoading);
+  const workout = listed ?? fetched.workout;
 
   // Opened directly (e.g. a web reload) before History has loaded
   useEffect(() => {
@@ -61,10 +65,11 @@ export default function WorkoutDetailView() {
     return <WorkoutDetail workout={workout} isUploaded onDelete={deleting(() => deleteWorkout(workout.id))} />;
   }
   if (isDeleting) return <Screen edges={["bottom"]}>{null}</Screen>;
-  if (isLoading) return <Loading message="Loading Workout..." />;
+  if (isLoading || fetched.isLoading) return <Loading message="Loading Workout..." />;
+  const failed = fetched.error ?? error;
   return (
     <Screen edges={["bottom"]}>
-      <Text color={error ? "danger" : "muted"}>{error ?? "This Workout isn't in your History."}</Text>
+      <Text color={failed ? "danger" : "muted"}>{failed ?? "This Workout isn't in your History."}</Text>
     </Screen>
   );
 }
