@@ -3,6 +3,7 @@ import {
   mobilityHoldLine,
   mobilityTotalLine,
   asksActivityLevel,
+  lastWorkoutHeadline,
   checkInLighterRow,
   showsCheckIn,
   supersetWithLabel,
@@ -281,5 +282,44 @@ describe("a Mobility Workout's list", () => {
   it("gives the total", () => {
     expect(mobilityTotalLine([hold("pigeon", 1, 45), hold("cat-cow", 1, 45)])).toBe("2 holds · About 3 min");
     expect(mobilityTotalLine([hold("pigeon", 1, 45)])).toBe("1 hold · About 2 min");
+  });
+});
+
+describe("lastWorkoutHeadline", () => {
+  // Wednesday 25 November 2026, 7 pm on the phone
+  const now = new Date(2026, 10, 25, 19);
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
+  const sets = (count: number, kind: "external" | "timed", loggedAt: string) =>
+    Array.from({ length: count }, () =>
+      kind === "external" ? { kind, kg: 20, reps: 8, loggedAt } : { kind, seconds: 45, loggedAt },
+    );
+  const workout = (day: number, exercises: [slug: string, count: number, kind?: "external" | "timed"][]) => ({
+    startedAt: at(day, 9),
+    endedAt: at(day, 10),
+    workoutExercises: exercises.map(([slug, count, kind = "external"]) => ({
+      slug,
+      sets: sets(count, kind, at(day, 9)),
+    })),
+  });
+
+  it("names a Workout by its three most-credited Muscles, as the Day Summary does, and says when", () => {
+    const fullBody = workout(24, [
+      ["dumbbell-bench-press", 3],
+      ["goblet-squat", 4],
+      ["one-arm-dumbbell-row", 3],
+    ]);
+    expect(lastWorkoutHeadline(fullBody, now)).toBe("Last workout · Quads, glutes and chest · Yesterday");
+  });
+
+  it("names a Recovery Workout by its kind", () => {
+    const mobility = workout(25, [
+      ["cat-cow", 2, "timed"],
+      ["open-book", 2, "timed"],
+    ]);
+    expect(lastWorkoutHeadline(mobility, now)).toBe("Last workout · Mobility · Today");
+  });
+
+  it("gives the weekday within the week, and calls a Workout with no known Exercise a Workout", () => {
+    expect(lastWorkoutHeadline(workout(22, [["not-in-the-library", 2]]), now)).toBe("Last workout · Workout · Sunday");
   });
 });
