@@ -19,8 +19,9 @@ export const progressRoutes: FastifyPluginAsyncZod = async (app) => {
     exercises: await strengthExercises(userIdOf(req)!),
   }));
 
-  // One Exercise's strength graph: its best Set from each Workout and the Working Level line, kg on the wire. 404 for an
-  // Exercise with no graph, such as a carry or an unknown slug
+  // One Exercise's strength graph: its best Set from each Workout and the Working Level line, kg on the wire, with the
+  // Block starts, deload weeks and the Assessments that tested it. 404 for an Exercise with no graph, such as a carry or
+  // an unknown slug
   app.get(
     "/progress/strength/:slug",
     { schema: { params: z.object({ slug: z.string() }), response: { 200: StrengthGraph, 404: ErrorResponse } } },

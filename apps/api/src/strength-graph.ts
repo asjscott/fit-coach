@@ -1,5 +1,6 @@
-import { exerciseBySlug, strengthMeasure, strengthPoints, workingLevelLine } from "@fit/engines";
+import { blocksUntil, exerciseBySlug, strengthMeasure, strengthPoints, workingLevelLine } from "@fit/engines";
 import type { StrengthExercise, StrengthGraph } from "@fit/shared";
+import { findAssessments } from "./assessments";
 import { findUser } from "./users";
 import { findWorkingLevelMoves } from "./working-level-log";
 import { exercisesDone, findWorkoutsWith } from "./workouts";
@@ -24,19 +25,27 @@ export async function strengthExercises(clerkUserId: string): Promise<StrengthEx
     });
 }
 
-// One Exercise's strength graph, or null for one with no graph (a carry, a Recovery Exercise, an unknown slug)
+// One Exercise's strength graph, or null for one with no graph (a carry, a Recovery Exercise, an unknown slug). Blocks
+// and deload weeks are the user's, from every Assessment; the markers are the Assessments that tested this Exercise, as
+// keptByRetake reads "tested": a pattern it didn't estimate, tested with this Exercise
 export async function strengthGraph(clerkUserId: string, slug: string): Promise<StrengthGraph | null> {
   const measure = strengthMeasure(slug);
   if (!measure) return null;
-  const [workouts, moves, user] = await Promise.all([
+  const [workouts, moves, user, assessments] = await Promise.all([
     findWorkoutsWith(clerkUserId, slug),
     findWorkingLevelMoves(clerkUserId, slug),
     findUser(clerkUserId),
+    findAssessments(clerkUserId),
   ]);
+  const timeZone = user?.timeZone ?? "UTC";
   return {
     slug,
     measure,
     points: strengthPoints(workouts, slug, measure),
-    workingLevel: workingLevelLine(moves, measure, user?.timeZone ?? "UTC"),
+    workingLevel: workingLevelLine(moves, measure, timeZone),
+    ...blocksUntil(assessments, new Date(), timeZone),
+    assessments: assessments
+      .filter(({ patterns }) => Object.values(patterns).some((pattern) => !pattern.estimated && pattern.slug === slug))
+      .map(({ id, lastStartedAt }) => ({ id, date: lastStartedAt })),
   };
 }

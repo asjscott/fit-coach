@@ -223,6 +223,14 @@ export async function findLatestAssessment(clerkUserId: string): Promise<LatestA
   return doc && resultsOf(doc, true);
 }
 
+// Every one of the user's Assessments, oldest first by when its last Workout started: when each was and what it tested
+export async function findAssessments(clerkUserId: string) {
+  const docs = await assessments
+    .find({ clerkUserId }, { projection: { _id: 0, id: 1, lastStartedAt: 1, patterns: 1 }, sort: { lastStartedAt: 1 } })
+    .toArray();
+  return docs.map(({ id, lastStartedAt, patterns }) => ({ id, lastStartedAt: lastStartedAt.toISOString(), patterns }));
+}
+
 // One of the user's Assessments by its id, or by one of the Workouts it came from (#218), with the Working Levels when
 // it's the newest; null when the user has no such Assessment
 export async function findAssessmentResults(

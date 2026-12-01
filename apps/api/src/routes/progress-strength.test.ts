@@ -1,4 +1,4 @@
-import type { StrengthExercises, StrengthGraph, Workout } from "@fit/shared";
+import type { LatestAssessment, StrengthExercises, StrengthGraph, Workout } from "@fit/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TestUser } from "../test/route-test-api";
 import { useRouteTestApi } from "../test/route-test-api";
@@ -232,5 +232,89 @@ describe("GET /progress/strength/:slug Working Level line", () => {
     await user.post("/workouts", workout(2, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }]));
 
     expect((await graphOf(user, "goblet-squat")).workingLevel).toEqual([]);
+  });
+});
+
+// Blocks, deload weeks and Assessment markers (stories 59 to 62, ticket #220). The harness's dumbbells-at-home user in
+// UTC, assessed with an A on Monday 9 November 2026 and a B on Tuesday 10 November: their first Block starts on Monday 9
+// November and its deload week is the week of Monday 7 December. A tests the goblet squat, B the one-arm row
+describe("GET /progress/strength/:slug Blocks and Assessments", () => {
+  const setClock = (iso: string) => vi.setSystemTime(new Date(iso));
+  const latestId = async (user: TestUser) =>
+    ((await user.get("/assessments/latest")).body as LatestAssessment)!.assessment.id;
+
+  const assessed = async (iso: string, user?: TestUser) => {
+    setClock(iso);
+    const assessedUser = user ?? (await api.signIn());
+    const [a, b] = assessmentPair();
+    await upload(assessedUser, a);
+    await upload(assessedUser, b);
+    return { user: assessedUser, id: await latestId(assessedUser), date: b.startedAt };
+  };
+
+  // Stories 59 and 60: with no retest the next Block starts the Monday after the deload week
+  it("starts a Block every 5 weeks from the Assessment's week, the 5th week of each the deload week", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { user } = await assessed("2026-11-11T15:00:00Z");
+    setClock("2027-01-13T15:00:00Z");
+
+    const graph = await graphOf(user, "goblet-squat");
+
+    expect(graph.blockStarts).toEqual(["2026-11-09", "2026-12-14"]);
+    expect(graph.deloadWeeks).toEqual([
+      { from: "2026-12-07", to: "2026-12-13" },
+      { from: "2027-01-11", to: "2027-01-17" },
+    ]);
+  });
+
+  // Story 59: Blocks to come aren't drawn, nor a deload week before it starts
+  it("shows only the Blocks and deload weeks up to this week", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { user } = await assessed("2026-11-11T15:00:00Z");
+    setClock("2026-12-02T15:00:00Z");
+
+    const graph = await graphOf(user, "goblet-squat");
+
+    expect(graph.blockStarts).toEqual(["2026-11-09"]);
+    expect(graph.deloadWeeks).toEqual([]);
+  });
+
+  // Stories 59 to 61: a retest in week 3 starts a new Block that week, and the first Block never reaches its deload week
+  it("starts a new Block at a retest, with a marker at each Assessment that tested the Exercise", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const first = await assessed("2026-11-11T15:00:00Z");
+    const retest = await assessed("2026-11-25T15:00:00Z", first.user);
+    setClock("2027-01-06T15:00:00Z");
+
+    const graph = await graphOf(first.user, "goblet-squat");
+
+    expect(graph.blockStarts).toEqual(["2026-11-09", "2026-11-23", "2026-12-28"]);
+    expect(graph.deloadWeeks).toEqual([{ from: "2026-12-21", to: "2026-12-27" }]);
+    expect(graph.assessments).toEqual([
+      { id: first.id, date: first.date },
+      { id: retest.id, date: retest.date },
+    ]);
+    expect(retest.id).not.toBe(first.id);
+  });
+
+  // Story 61: Blocks are the user's, so every Exercise has them, but only one an Assessment tested has its markers
+  it("draws Blocks but no Assessment marker on an Exercise no Assessment tested", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { user } = await assessed("2026-11-11T15:00:00Z");
+    setClock("2026-11-18T15:00:00Z");
+    await upload(user, at(3, [{ slug: "dumbbell-curl", sets: [lifted(10, 10)] }]));
+
+    const graph = await graphOf(user, "dumbbell-curl");
+
+    expect(graph.points).toHaveLength(1);
+    expect(graph.blockStarts).toEqual(["2026-11-09"]);
+    expect(graph.assessments).toEqual([]);
+  });
+
+  it("has no Blocks or markers before the first Assessment", async () => {
+    const user = await api.signIn();
+    await user.post("/workouts", workout(2, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }]));
+
+    expect(await graphOf(user, "goblet-squat")).toMatchObject({ blockStarts: [], deloadWeeks: [], assessments: [] });
   });
 });

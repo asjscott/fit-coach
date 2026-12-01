@@ -42,12 +42,24 @@ export type StrengthPoint = z.infer<typeof StrengthPoint>;
 export const WorkingLevelStep = z.object({ date: z.iso.datetime(), value: z.number().nullable() });
 export type WorkingLevelStep = z.infer<typeof WorkingLevelStep>;
 
+// A deload week on the strength graph, its Monday to its Sunday in the user's timezone
+export const GraphDeloadWeek = z.object({ from: LocalDate, to: LocalDate });
+export type GraphDeloadWeek = z.infer<typeof GraphDeloadWeek>;
+
+// An Assessment that tested the Exercise, by its id, dated when its last Workout started
+export const GraphAssessment = z.object({ id: z.uuid(), date: z.iso.datetime() });
+export type GraphAssessment = z.infer<typeof GraphAssessment>;
+
 // GET /progress/strength/:slug: one point per Workout with a Set that counts, oldest first, and the Working Level line
-// from its log (empty before M12). Kg on the wire
+// from its log (empty before M12). Kg on the wire. Every Block start (a Monday) and deload week up to this week, from
+// all the user's Assessments, and the Assessments that tested this Exercise, oldest first
 export const StrengthGraph = z.object({
   slug,
   measure: PrMeasure,
   points: z.array(StrengthPoint),
   workingLevel: z.array(WorkingLevelStep),
+  blockStarts: z.array(LocalDate),
+  deloadWeeks: z.array(GraphDeloadWeek),
+  assessments: z.array(GraphAssessment),
 });
 export type StrengthGraph = z.infer<typeof StrengthGraph>;
