@@ -16,6 +16,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Mobility and the hold timer (#195), on the phones:** HT1–HT6, GF1–GF10, R2–R5, RX1.
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC1–WC4.
 - **Today polish (#213), on the phones' Release builds:** TP1–TP6.
+- **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -454,6 +455,25 @@ Needs an account with History, and for TP3 and TP4 a Weekly Streak of at least 1
 - [ ] **TP5** Log a Set and let the rest run out, with rest sound on: it beeps and vibrates as before at 3, 2, 1 and 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **TP6** Start a hold with a target on the hold screen, and run a Mobility Workout's guided flow: as a hold reaches its target, the screen still flashes (not with reduced motion on), beeps and vibrates.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Progress tab and weight trend (#216)
+
+Needs an account with several weekly Weigh-ins over a few months (the dev account's History seeded through the API, or yours), and one new account with only its onboarding Weigh-in. Light and dark for each, in lb and in kg.
+
+- [ ] **PG1** The third tab reads "Progress" with a chart icon. The first time it opens on Progress, with "Progress | History" at its top. Choose History, leave the tab, force-quit and reopen: it opens on History. Choose Progress again and it stays on Progress the same way.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG2** History under the switcher works as before: the weeks and their rings, Weekly Volume bars, scrolling and older weeks loading at the bottom, "Waiting to sync" on a Pending Workout. Tapping a Workout opens its detail and Back returns to the tab, still on History. From Today, a PR's note and the Last workout row open the Workout's detail as before.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG3** Progress shows "Weight trend" with the change since the first Weigh-in and over the last 4 weeks ("−1.3 lb", with a real minus), then 3 months | 6 months | All on All, then a point for each Weigh-in joined by a line, months along the bottom and weights on the right, matching your Weigh-ins in your lb or kg setting. Switch the unit in Profile: the chart follows.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"). Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG5** 3 months and 6 months show only the Weigh-ins since then, the line starting at the left edge; a range with none says "No Weigh-ins in the last 3 months". All shows them all again.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same week replaces the first.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG7** With the chart loaded once, turn on airplane mode, force-quit and reopen on Progress: "No connection. Showing your charts as they last loaded." over the same chart, with Try again. With the Mac's API stopped instead: "Can't reach Fit Coach. …". Sign out, sign in as another account without opening the tab, turn on airplane mode, then open Progress: none of the first account's chart, and "The weight trend needs a connection."
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)

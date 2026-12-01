@@ -62,6 +62,10 @@ _Avoid_: Last time, previous performance, history (for this)
 The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
+**Progress**:
+The tab where the user looks back, and its first view: their weight trend from the weekly Weigh-ins, Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+_Avoid_: Stats, insights, analytics, dashboard
+
 **In-progress Workout**:
 The Workout the user has started but not yet finished; there is at most one at a time. Finishing it makes it a Pending Workout.
 _Avoid_: Active workout, current workout, draft workout

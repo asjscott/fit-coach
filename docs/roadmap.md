@@ -181,14 +181,15 @@ As settled for this milestone. Spec #176 later changed what a Miss is and how fa
 
 ## M12 Progress
 
-**Goal:** see whether it's working, over months.
+**Goal:** see whether it's working, over months. Spec [#214](https://github.com/asjscott/fit-coach/issues/214).
 
-- **Weight trend:** the weekly Weigh-ins over time.
-- **Adaptive TDEE:** once 4 Weigh-ins and the intake between them exist, it replaces the activity level in the targets.
-- **Strength graph:** estimated 1RM per Exercise over time, with the Working Level line; the user picks from Exercises they've done.
-- **Assessment against retest:** the same chart with Block boundaries marked.
+- **The Progress tab:** History's tab becomes Progress, with a Progress | History switcher at its top that the phone remembers, opening on Progress the first time. History works as before under it, and links to a Workout's detail still open there. Progress caches its charts on the phone and shows them offline under the "Can't reach Fit Coach" banner.
+- **Weight trend:** a point for each weekly Weigh-in joined by a line, with no smoothing and no target-rate band; the change since the first Weigh-in and over the last 4 weeks; tap a point for its date and weight; a 3 months | 6 months | All switcher, All by default, shared by every chart.
+- **Measured TDEE:** once there are 4 Weigh-ins over at least 3 weeks and food logged on 80% of the days between them, the kcal a day actually burned, by energy balance (7,700 kcal/kg). It replaces Mifflin-St Jeor × the Activity Level as the Daily Targets' kcal starting point, moving at most 150 kcal a week, and is ignored when over 25% from the Activity Level's estimate. A card on Progress, a line on Profile and on the Week Summary screen when it moves the targets. Past days' targets never change.
+- **Strength graph:** for an Exercise the user picks, the best Set of each Workout by the PR rules, the Working Level as a line from a new log of every move, Block starts marked, deload weeks shaded and each Assessment as a marker that opens its results. Each ladder variant is its own Exercise; carries have none.
+- **Assessment results** leave Today once a later Workout is finished, and open from the Assessment Workout's detail in History and from its marker on the strength graph.
 
-**Done when:** the graphs match the user's real data from M6 and M7, and the adaptive TDEE gives a plausible number from it.
+**Done when:** the graphs match the user's real data from M6 to M8; Measured TDEE is within its ±25% guard and agrees with the user's own sense of maintenance after 4 or more weeks of it; and the manual checks pass on both phones' Release builds.
 
 ## M10 Activities
 
