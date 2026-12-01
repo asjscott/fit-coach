@@ -5,6 +5,7 @@ import {
   REQUEST_TIMEOUT_MS,
   SERVER_NOT_ANSWERING,
   noAnswerMessage,
+  orNullWhenMissing,
   request,
 } from "./request";
 
@@ -128,5 +129,21 @@ describe("noAnswerMessage", () => {
   it("says the server isn't answering when the phone has a network but no answer came", () => {
     expect(noAnswerMessage(new Error("No answer after 15000 ms"), offline)).toBe(SERVER_NOT_ANSWERING);
     expect(noAnswerMessage(new TypeError("Network request failed"), offline)).toBe(SERVER_NOT_ANSWERING);
+  });
+});
+
+// A thing asked for by id that isn't the user's, or no longer exists, is no thing rather than an error
+describe("orNullWhenMissing", () => {
+  it("answers null for a 404", async () => {
+    await expect(orNullWhenMissing(Promise.reject(new ApiError(404, "Not found")))).resolves.toBeNull();
+  });
+
+  it("answers what was found", async () => {
+    await expect(orNullWhenMissing(Promise.resolve({ id: "w1" }))).resolves.toEqual({ id: "w1" });
+  });
+
+  it("still throws any other refusal, or no answer", async () => {
+    await expect(orNullWhenMissing(Promise.reject(new ApiError(500, "Oops")))).rejects.toMatchObject({ status: 500 });
+    await expect(orNullWhenMissing(Promise.reject(new NoNetworkError()))).rejects.toBeInstanceOf(NoNetworkError);
   });
 });

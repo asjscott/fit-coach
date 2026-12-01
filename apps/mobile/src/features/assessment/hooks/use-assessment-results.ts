@@ -1,6 +1,6 @@
 import { LatestAssessment } from "@fit/shared";
 import { useCallback, useState } from "react";
-import { ApiError, useApi } from "@/api";
+import { orNullWhenMissing, useApi } from "@/api";
 import { useReloadOnVisit } from "@/features/workouts/hooks/use-reload-on-visit";
 import { errorMessage } from "@/utils/error-message";
 import { assessmentResultsPath, type ResultsOf } from "../results-path";
@@ -15,13 +15,11 @@ export function useAssessmentResults({ id, workoutId }: ResultsOf = {}) {
 
   const refresh = useCallback(async () => {
     try {
-      setResults(LatestAssessment.parse(await api(assessmentResultsPath({ id, workoutId }))));
+      const found = await orNullWhenMissing(api(assessmentResultsPath({ id, workoutId })));
+      setResults(found === null ? null : LatestAssessment.parse(found));
       setError(null);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
-        setResults(null);
-        setError(null);
-      } else setError(errorMessage(err));
+      setError(errorMessage(err));
     }
   }, [api, id, workoutId]);
 

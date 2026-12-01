@@ -1,6 +1,6 @@
 import { Workout } from "@fit/shared";
 import { useEffect, useState } from "react";
-import { ApiError, useApi } from "@/api";
+import { orNullWhenMissing, useApi } from "@/api";
 import { errorMessage } from "@/utils/error-message";
 
 type Loaded = { id: string; workout: Workout | null; error: string | null };
@@ -15,15 +15,9 @@ export function useWorkout(id: string, needed: boolean) {
   useEffect(() => {
     if (!needed) return;
     let live = true;
-    api(`/workouts/${encodeURIComponent(id)}`).then(
-      (found) => live && setLoaded({ id, workout: Workout.parse(found), error: null }),
-      (err) =>
-        live &&
-        setLoaded(
-          err instanceof ApiError && err.status === 404
-            ? { id, workout: null, error: null }
-            : { id, workout: null, error: errorMessage(err) },
-        ),
+    orNullWhenMissing(api(`/workouts/${encodeURIComponent(id)}`)).then(
+      (found) => live && setLoaded({ id, workout: found === null ? null : Workout.parse(found), error: null }),
+      (err) => live && setLoaded({ id, workout: null, error: errorMessage(err) }),
     );
     return () => {
       live = false;

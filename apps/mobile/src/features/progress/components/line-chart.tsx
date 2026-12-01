@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Polyline, Rect } from "react-native-svg";
 import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/text";
 import { radii, spacing, useTheme } from "@/theme";
-import { onPhone } from "../../nutrition/weigh-in";
+import { onPhone } from "@/features/nutrition/weigh-in";
 import type { LineChartModel } from "../chart";
 
 const HEIGHT = 180;

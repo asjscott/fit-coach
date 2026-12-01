@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import HistoryView from "@/features/workouts/views/history-view";
 import { spacing, useTheme } from "@/theme";
 import type { ProgressTabView as TabView } from "../stored-progress-view";
+import { useStoredChoice } from "../hooks/use-stored-choice";
 import { storedProgressView } from "../stored-progress";
 import { ProgressView } from "./progress-view";
 
@@ -17,23 +17,7 @@ const VIEWS: { value: TabView; label: string }[] = [
 export default function ProgressTabView() {
   const { colors } = useTheme();
   // Undefined while the phone's choice is read, so the wrong view never flashes up
-  const [view, setView] = useState<TabView | undefined>(undefined);
-
-  useEffect(() => {
-    let live = true;
-    storedProgressView.read().then(
-      (stored) => live && setView((chosen) => chosen ?? stored),
-      () => live && setView((chosen) => chosen ?? "progress"),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const choose = (chosen: TabView) => {
-    setView(chosen);
-    storedProgressView.keep(chosen).catch(() => {});
-  };
+  const [view, choose] = useStoredChoice(storedProgressView, "progress");
 
   return (
     <View style={[styles.tab, { backgroundColor: colors.bg }]}>
