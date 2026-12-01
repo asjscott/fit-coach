@@ -86,6 +86,7 @@ describe("Measured TDEE", () => {
       measuredTdee: { kind: "not_enough_weigh_ins", weighIns: 3, needed: 4 },
       estimateKcal: ESTIMATE,
       startingKcal: ESTIMATE,
+      awaitingWeighIn: false,
     });
 
     // The 4th Weigh-in, 21 days after the first: 2,406 + 150 = 2,556, × 1.1 = 2,811.6
@@ -95,6 +96,7 @@ describe("Measured TDEE", () => {
       measuredTdee: { kind: "value", kcal: 2700 },
       estimateKcal: ESTIMATE,
       startingKcal: 2556,
+      awaitingWeighIn: false,
     });
 
     // Logging food all week doesn't move them again
@@ -127,6 +129,7 @@ describe("Measured TDEE", () => {
       measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 42 },
       estimateKcal: ESTIMATE,
       startingKcal: 2550,
+      awaitingWeighIn: false,
     });
 
     await live(user, "2026-12-15", "2026-12-21", { eats });
@@ -154,6 +157,7 @@ describe("Measured TDEE", () => {
 
   // Story 36: what's missing, and story 26: the value ignored and why. The targets stay on the estimate meanwhile
   describe("GET /user reports why there's none", () => {
+    // Onboarding's Weigh-in moves nothing, so the next one is still awaited
     it("says how many Weigh-ins so far from the first", async () => {
       const user = await signInOn(START);
 
@@ -161,6 +165,7 @@ describe("Measured TDEE", () => {
         measuredTdee: { kind: "not_enough_weigh_ins", weighIns: 1, needed: 4 },
         estimateKcal: ESTIMATE,
         startingKcal: ESTIMATE,
+        awaitingWeighIn: true,
       });
     });
 
@@ -198,8 +203,31 @@ describe("Measured TDEE", () => {
         measuredTdee: { kind: "outside_guard", kcal: 1500, estimateKcal: ESTIMATE },
         estimateKcal: ESTIMATE,
         startingKcal: ESTIMATE,
+        awaitingWeighIn: false,
       });
       expect(await kcalOn(user)).toBe(ON_ESTIMATE);
+    });
+  });
+
+  // Data logged before Measured TDEE began: it's worked out as the data says, but only a Weigh-in moves the targets
+  it("says the targets wait for the next Weigh-in before any has moved them", async () => {
+    const user = await signInOn(START);
+    await live(user, START, "2026-11-23", { eats: () => 2700 });
+    await forgetMeasuredTdeeWeeks(user);
+
+    expect(await targetsStart(user)).toEqual({
+      measuredTdee: { kind: "value", kcal: 2700 },
+      estimateKcal: ESTIMATE,
+      startingKcal: ESTIMATE,
+      awaitingWeighIn: true,
+    });
+
+    await live(user, "2026-11-24", "2026-11-30", { eats: () => 2700 });
+    expect(await targetsStart(user)).toEqual({
+      measuredTdee: { kind: "value", kcal: 2700 },
+      estimateKcal: ESTIMATE,
+      startingKcal: 2556,
+      awaitingWeighIn: false,
     });
   });
 
@@ -224,3 +252,10 @@ describe("Measured TDEE", () => {
     });
   });
 });
+
+// Removes the user's Measured TDEE weeks, as for a user whose Weigh-ins were all logged before Measured TDEE began.
+// Imported here, not at the top, as the database client reads MONGODB_URI when it loads
+async function forgetMeasuredTdeeWeeks(user: Signed) {
+  const { db } = await import("../db");
+  await db.collection("measuredTdee").deleteMany({ clerkUserId: user.id });
+}

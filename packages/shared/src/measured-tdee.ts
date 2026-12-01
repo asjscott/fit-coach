@@ -15,10 +15,13 @@ export type MeasuredTdee = z.infer<typeof MeasuredTdee>;
 
 // Where the user's Daily Targets start from, as GET /user reports it. `measuredTdee` is as of the latest week's
 // Weigh-in. `startingKcal` is the kcal a day today's targets take the Goal's adjustment from: Measured TDEE once the
-// weekly steps reach it, the Activity Level's `estimateKcal` without one, and somewhere between while stepping
+// weekly steps reach it, the Activity Level's `estimateKcal` without one, and somewhere between while stepping.
+// `awaitingWeighIn` before any Weigh-in has moved the targets (data logged before Measured TDEE began): `measuredTdee`
+// is then as the data says now, and the targets stay on the estimate until the next Weigh-in
 export const TargetsStart = z.object({
   measuredTdee: MeasuredTdee,
   estimateKcal: z.number().int(),
   startingKcal: z.number().int(),
+  awaitingWeighIn: z.boolean(),
 });
 export type TargetsStart = z.infer<typeof TargetsStart>;

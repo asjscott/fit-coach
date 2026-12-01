@@ -5,8 +5,8 @@ import { dayAfter } from "./local-dates";
 export const KCAL_PER_KG = 7700;
 const WINDOW_WEIGH_INS = 8;
 export const MEASURED_TDEE_WEIGH_INS = 4;
-const MIN_DAYS = 21;
-const MIN_LOGGED_PERCENT = 80;
+export const MEASURED_TDEE_DAYS = 21;
+export const MEASURED_TDEE_LOGGED_PERCENT = 80;
 const GUARD_PERCENT = 25;
 export const WEEKLY_STEP_KCAL = 150;
 
@@ -41,10 +41,10 @@ export function measuredTdee({ weighIns, foodDays, estimateKcal }: MeasuredTdeeI
   }
   const [first, last] = [window[0], window[window.length - 1]];
   const days = daysBetween(first.date, last.date);
-  if (days < MIN_DAYS) return { kind: "under_3_weeks", days };
+  if (days < MEASURED_TDEE_DAYS) return { kind: "under_3_weeks", days };
 
   const logged = foodDays.filter(({ date }) => date >= first.date && date < last.date);
-  if (logged.length * 100 < days * MIN_LOGGED_PERCENT) {
+  if (logged.length * 100 < days * MEASURED_TDEE_LOGGED_PERCENT) {
     return { kind: "under_80_percent_logged", loggedDays: logged.length, days };
   }
 

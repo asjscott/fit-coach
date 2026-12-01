@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useCurrentUser } from "@/features/user/current-user-provider";
 import { spacing } from "@/theme";
-import { tdeeCard } from "../tdee-card";
+import { tdeeCard } from "../targets-start";
 
 // The TDEE card (spec #214 stories 35 and 36), from the User's targetsStart, which the phone keeps with the rest of the
 // User, so it shows offline too. A User kept before M12 has none until it loads again

@@ -25,7 +25,7 @@ import {
   WeighInDayRow,
   WeighInRow,
 } from "@/features/nutrition/components/nutrition-rows";
-import { profileTargets, type ProfileTargets } from "@/features/progress/tdee-card";
+import { profileTargets, type ProfileTargets } from "@/features/progress/targets-start";
 import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";

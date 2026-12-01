@@ -103,16 +103,19 @@ export async function startingKcalOf(user: OnboardedDoc): Promise<number | undef
 }
 
 // Where the Daily Targets start from, for GET /user: as of the latest week's Weigh-in, or as the data says now for a
-// user who hasn't weighed in since Measured TDEE began, whose targets are on the estimate
+// user who hasn't weighed in since Measured TDEE began, whose targets stay on the estimate until they do
 export async function targetsStartOf(user: OnboardedDoc): Promise<TargetsStart> {
   const estimateKcal = estimateOf(user);
   const latest = await latestWeek(user.clerkUserId);
-  if (!latest)
-    return { measuredTdee: await measuredTdeeNow(user, estimateKcal), estimateKcal, startingKcal: estimateKcal };
+  if (!latest) {
+    const measuredTdee = await measuredTdeeNow(user, estimateKcal);
+    return { measuredTdee, estimateKcal, startingKcal: estimateKcal, awaitingWeighIn: true };
+  }
   return {
     measuredTdee: latest.measuredTdee,
     estimateKcal,
     startingKcal: latest.onEstimate ? estimateKcal : latest.startingKcal,
+    awaitingWeighIn: false,
   };
 }
 

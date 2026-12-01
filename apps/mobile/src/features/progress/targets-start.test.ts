@@ -1,11 +1,18 @@
 import type { MeasuredTdee, TargetsStart } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { profileTargets, tdeeCard } from "./tdee-card";
+import { profileTargets, tdeeCard } from "./targets-start";
 
 const start = (measuredTdee: MeasuredTdee, startingKcal = 2600, estimateKcal = 2600): TargetsStart => ({
   measuredTdee,
   estimateKcal,
   startingKcal,
+  awaitingWeighIn: false,
+});
+
+// Worked out from data logged before Measured TDEE began: nothing moves until the user's next Weigh-in
+const beforeFirstWeighIn = (measuredTdee: MeasuredTdee): TargetsStart => ({
+  ...start(measuredTdee),
+  awaitingWeighIn: true,
 });
 
 // Spec #214 stories 35 and 36: the TDEE card on Progress
@@ -21,6 +28,13 @@ describe("tdeeCard", () => {
     expect(tdeeCard(start({ kind: "value", kcal: 2850 }, 2750))).toEqual({
       headline: "Your data: 2,850 kcal a day",
       detail: "Your targets are moving to it, 150 kcal a week: they start from 2,750 now.",
+    });
+  });
+
+  it("says the targets start moving to it at the next Weigh-in, before one has moved them", () => {
+    expect(tdeeCard(beforeFirstWeighIn({ kind: "value", kcal: 2850 }))).toEqual({
+      headline: "Your data: 2,850 kcal a day",
+      detail: "Your targets start moving to it at your next Weigh-in, 150 kcal a week: they start from 2,600 now.",
     });
   });
 
@@ -71,6 +85,13 @@ describe("profileTargets", () => {
 
   it("reads moving to your data while the targets step towards it", () => {
     expect(profileTargets(start({ kind: "value", kcal: 2850 }, 2750)).value).toBe("Moving to your data (2,850 kcal)");
+  });
+
+  it("reads from the Activity Level until the next Weigh-in starts moving the targets", () => {
+    expect(profileTargets(beforeFirstWeighIn({ kind: "value", kcal: 2850 }))).toEqual({
+      value: "From your Activity Level",
+      note: "Your data gives 2,850 kcal: your targets start moving to it at your next Weigh-in",
+    });
   });
 
   it("reads from the Activity Level without Measured TDEE yet", () => {
