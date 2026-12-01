@@ -40,7 +40,7 @@ export const workoutRoutes: FastifyPluginAsyncZod = async (app) => {
   // isn't theirs or doesn't exist
   app.get(
     "/workouts/:id",
-    { schema: { params: z.object({ id: z.string() }), response: { 200: Workout, 404: ErrorResponse } } },
+    { schema: { params: z.object({ id: z.uuid() }), response: { 200: Workout, 404: ErrorResponse } } },
     async (req, reply) =>
       (await findWorkout(userIdOf(req)!, req.params.id)) ?? reply.code(404).send({ error: "workout not found" }),
   );

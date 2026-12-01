@@ -128,6 +128,13 @@ describe("GET /workouts/:id", () => {
     expect((await user.get(`/workouts/${theirs.id}`)).statusCode).toBe(404);
     expect((await user.get(`/workouts/${crypto.randomUUID()}`)).statusCode).toBe(404);
   });
+
+  // A Workout's id is the uuid the phone gave it, as the Assessment routes read theirs
+  it("is 400 for an id that can't be a Workout's", async () => {
+    const user = await api.signIn();
+
+    expect((await user.get("/workouts/not-a-workout")).statusCode).toBe(400);
+  });
 });
 
 describe("DELETE /workouts/:id", () => {
