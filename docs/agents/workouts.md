@@ -169,8 +169,8 @@ ones still parse, sync and pair, but none is started any more.
 ```text
 Today offer (packages/engines/src/assessment-offer.ts assessmentOffer, rendered by
   apps/mobile/src/features/today/components/assessment-section.tsx): start, naming the untested
-  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link,
-  each dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
+  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link
+  while no other Workout was logged (latest Set's loggedAt) after the Assessment's lastStartedAt (#218), each dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
 Retake: Profile (features/user/views/profile-view.tsx) starts it, unless canAssess is false
 Starting (features/assessment/hooks/use-start-assessment.ts → Logbook.startAssessment in packages/engines/src/logbook.ts)
   └─ chooseTests (packages/engines/src/assessment-tests.ts): ranked list per Pattern, first available and safe;
@@ -189,8 +189,10 @@ Server (apps/api/src/assessments.ts assessIfComplete, called by POST /workouts i
        ├─ Working Levels: packages/engines/src/working-levels.ts seedWorkingLevels; the shape is WorkingLevel in
        │  packages/shared/src/assessments.ts, the rep ranges repRange beside the seeding
        └─ Epley both ways: packages/engines/src/e1rm.ts
-GET /assessments/latest (routes/assessments.ts) → features/assessment/hooks/use-latest-assessment.ts
-Results: features/assessment/views/assessment-results-view.tsx (route assessment-results), grouped by
+GET /assessments/latest, /assessments/:id, /assessments/by-workout/:workoutId (routes/assessments.ts; an older
+  Assessment's workingLevels are [], a newer one replaced them) → features/assessment/hooks/use-assessment-results.ts
+Results: features/assessment/views/assessment-results-view.tsx (route assessment-results; `?id=` an Assessment's id or
+  `?workoutId=` one of its Workouts, the newest without; a Workout's detail in History links with workoutId), grouped by
   packages/engines/src/working-level-sections.ts
 Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in workouts.ts
 ```
