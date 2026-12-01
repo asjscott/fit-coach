@@ -444,6 +444,29 @@ Schema: ProgressionChange (packages/shared/src/progression.ts), on WorkingLevel.
   Exercises it didn't test that have Sets logged in non-Assessment Workouts in the `BLOCK_WEEKS` weeks up to its first Workout.
   Their stored levels stay; every other level is replaced by the new Assessment's, or goes.
 
+## The Working Level log (#215, spec #214)
+
+- **What**: collection `workingLevelLog` (apps/api/src/working-level-log.ts), append-only, one document per move
+  `{ clerkUserId, slug, date, from, to, cause }` (`WorkingLevelLogEntry` in packages/shared/src/working-level-log.ts),
+  beside `workingLevels`, which it never changes. `from`/`to` are `levelTarget(level)` (working-levels.ts): the level
+  as stored, without its progress, so a load can be unrounded. No back-fill: it starts when M12 ships.
+- **Read**: `findWorkingLevelMoves(clerkUserId, slug)`, oldest first, for `GET /progress/strength/:slug` (#219).
+- **Progression** (progression.ts): the level's `replaceOne` and the log's insert are one transaction, logged only
+  when the replace matched or upserted and the target changed (a Miss records its Workout but isn't a move). So a
+  retry, a late Pending Workout or a racing upload logs nothing. Cause `{ kind: "workout", workoutId }`, date the
+  Workout's `startedAt`.
+- **Assessment** (`assessIfComplete`, same transaction): each level it sets (on a retake, the replaced ones only), from
+  the stored level it replaces or null. Cause `{ kind: "assessment", assessmentId, retest }`, date `lastStartedAt`.
+  A level a retake deletes (its Exercise left out) isn't logged.
+- **Deload week** (`rebuildPlannedWorkout` in planned-workouts.ts): progression never writes in the deload week, so the
+  lighter targets are logged when a plan is built in it: `deloadTargets` (plan-workout.ts) for every level the planner
+  could prescribe, whether or not the plan picks it, skipping ones the deload leaves as they are. Cause
+  `{ kind: "deload", weekStart }` (the Monday), date that Monday's midnight in the user's timezone (`startOfLocalDate`);
+  the dip lasts the week, with no move logged back. `logDeloadWeek` writes only slugs not yet logged for that week.
+  A deload week with no plan built (the app never opened, nothing uploaded) logs nothing.
+- **Once per cause**: a unique partial index per kind, on the user, the slug and `cause.workoutId`,
+  `cause.assessmentId` or `cause.weekStart`.
+
 ## PRs (#130)
 
 ```text
