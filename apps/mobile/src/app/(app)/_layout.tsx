@@ -45,6 +45,16 @@ export default function AppLayout() {
               headerBackButtonDisplayMode: "minimal",
             }}
           />
+          {/* A Workout's detail, over the tabs wherever it's opened from, so Back returns there (#214) */}
+          <Stack.Screen
+            name="workouts/[id]"
+            options={{
+              ...stackScreenOptions,
+              headerShown: true,
+              title: "Workout",
+              headerBackButtonDisplayMode: "minimal",
+            }}
+          />
           <Stack.Screen
             name="assessment-results"
             // A bare chevron: the back title would be "(tabs)", the route group's name

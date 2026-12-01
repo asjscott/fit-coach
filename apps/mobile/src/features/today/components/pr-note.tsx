@@ -29,7 +29,7 @@ export function PrNote({ shown, now, onDismiss }: { shown: UnseenPrs[]; now: Dat
             <Pressable
               accessibilityRole="link"
               hitSlop={8}
-              onPress={() => router.push({ pathname: "/history/[id]", params: { id: workoutId } })}
+              onPress={() => router.push({ pathname: "/workouts/[id]", params: { id: workoutId } })}
             >
               <Text size="sm" weight="semiBold" color="accent">
                 See workout ›

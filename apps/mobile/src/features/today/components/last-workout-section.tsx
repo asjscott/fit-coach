@@ -39,7 +39,7 @@ export function LastWorkoutSection({
     <View>
       <Pressable
         accessibilityRole="link"
-        onPress={() => router.push({ pathname: "/history/[id]", params: { id: workout.id } })}
+        onPress={() => router.push({ pathname: "/workouts/[id]", params: { id: workout.id } })}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raised }]}
       >
         <Text weight="semiBold" style={{ flex: 1 }}>
