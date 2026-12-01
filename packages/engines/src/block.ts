@@ -60,6 +60,10 @@ type RetakeWorkout = Pick<Workout, "startedAt" | "assessment"> & {
   workoutExercises: readonly Pick<WorkoutExercise, "slug" | "sets">[];
 };
 
+// The Exercises an Assessment tested: those of the Patterns it didn't estimate
+export const testedSlugs = ({ patterns }: Pick<Assessment, "patterns">): string[] =>
+  Object.values(patterns).flatMap((pattern) => (pattern.estimated ? [] : [pattern.slug]));
+
 // The Exercises whose Working Levels a retake keeps (#137, story 71): those with Sets logged in the last Block, the
 // BLOCK_WEEKS weeks up to the retake's first Workout, that the retake didn't test. Every other level takes the retake's. An
 // Assessment Workout's Sets set levels rather than train them, so they don't count
@@ -76,9 +80,7 @@ export function keptByRetake({
 }): Set<string> {
   let blockStart = mondayOf(new Date(firstStartedAt), timeZone);
   for (let week = 1; week < BLOCK_WEEKS; week++) blockStart = mondayBefore(blockStart);
-  const tested = new Set(
-    Object.values(assessment.patterns).flatMap((pattern) => (pattern.estimated ? [] : [pattern.slug])),
-  );
+  const tested = new Set(testedSlugs(assessment));
   const trained = workouts
     .filter(
       ({ startedAt, assessment: part }) =>

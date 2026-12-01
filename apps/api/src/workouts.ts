@@ -1,5 +1,5 @@
 import type { WithId } from "mongodb";
-import { findPrs, previousSets } from "@fit/engines";
+import { type ExerciseDone, findPrs, previousSets } from "@fit/engines";
 import { Workout, type PreviousSets, type Pr, type WorkoutsQuery } from "@fit/shared";
 import { db } from "./db";
 
@@ -116,14 +116,15 @@ export async function findWorkoutsWith(clerkUserId: string, slug: string): Promi
 }
 
 // Each Exercise the user has logged Sets on, with the start of their first and latest Workout with it
-export function exercisesDone(clerkUserId: string) {
-  return workouts
+export async function exercisesDone(clerkUserId: string): Promise<ExerciseDone[]> {
+  const done = await workouts
     .aggregate<{ _id: string; first: Date; last: Date }>([
       { $match: { clerkUserId } },
       { $unwind: "$workoutExercises" },
       { $group: { _id: "$workoutExercises.slug", first: { $min: "$startedAt" }, last: { $max: "$startedAt" } } },
     ])
     .toArray();
+  return done.map(({ _id, first, last }) => ({ slug: _id, first: first.toISOString(), last: last.toISOString() }));
 }
 
 // Deletes the user's Workout; false when it isn't theirs or doesn't exist. No marker is

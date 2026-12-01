@@ -156,6 +156,17 @@ describe("GET /progress/strength", () => {
     ]);
   });
 
+  // Story 49: an Exercise added to a Workout but never logged has nothing to graph. Finish drops it, and a Workout
+  // carrying one is refused, so it never reaches the picker
+  it("never lists an Exercise with no Sets logged", async () => {
+    const user = await api.signIn();
+    const done = workout(2, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }]);
+    done.workoutExercises.push({ slug: "push-up", loadType: "bodyweight", sets: [] });
+
+    expect((await user.post("/workouts", done)).statusCode).toBe(400);
+    expect(await exercisesOf(user)).toEqual([]);
+  });
+
   // Story 51: each variant its own graph, the harder one saying when it moved up
   it("keeps ladder variants apart, the harder one moved up from the easier on its first Workout", async () => {
     const user = await api.signIn();

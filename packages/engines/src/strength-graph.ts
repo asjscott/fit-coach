@@ -1,11 +1,15 @@
 import type {
+  Assessment,
+  GraphAssessment,
   PrMeasure,
+  StrengthExercise,
   StrengthPoint,
   WorkingLevelLogEntry,
   WorkingLevelStep,
   WorkingLevelTarget,
   Workout,
 } from "@fit/shared";
+import { testedSlugs } from "./block";
 import { exerciseBySlug } from "./data/exercises";
 import { epley } from "./e1rm";
 import { daysFrom, startOfLocalDate } from "./local-dates";
@@ -59,3 +63,35 @@ export function workingLevelLine(
   });
   return steps;
 }
+
+// An Exercise the user logged Sets on, with when its first and last Workouts started (ISO)
+export type ExerciseDone = { slug: string; first: string; last: string };
+
+// The strength graph's picker (spec #214 story 49): the Exercises with a graph, most recently done first. A ladder's
+// harder variant links to the easier one when the user did that first; it moved up on its own first Workout (story 51)
+export function strengthExercises(done: readonly ExerciseDone[]): StrengthExercise[] {
+  const graphed = done.filter(({ slug }) => strengthMeasure(slug));
+  const firstDone = new Map(graphed.map(({ slug, first }) => [slug, first]));
+  return graphed
+    .sort((a, b) => b.last.localeCompare(a.last) || a.slug.localeCompare(b.slug))
+    .map(({ slug, first, last }) => {
+      // A rung of a ladder: the easier variant moves up to this one, as the Coach moves it (plan-workout.ts)
+      const easier = exerciseBySlug(slug)?.regression;
+      const isRung = !!easier && exerciseBySlug(easier)?.progression === slug;
+      const easierFirst = isRung ? firstDone.get(easier) : undefined;
+      return {
+        slug,
+        lastDone: last,
+        movedUpFrom: easier && easierFirst && easierFirst < first ? { slug: easier, date: first } : null,
+      };
+    });
+}
+
+// The strength graph's Assessment markers: the Assessments that tested the Exercise, as keptByRetake reads "tested"
+export const assessmentsTesting = (
+  assessments: readonly Pick<Assessment, "id" | "lastStartedAt" | "patterns">[],
+  slug: string,
+): GraphAssessment[] =>
+  assessments
+    .filter((assessment) => testedSlugs(assessment).includes(slug))
+    .map(({ id, lastStartedAt }) => ({ id, date: lastStartedAt }));

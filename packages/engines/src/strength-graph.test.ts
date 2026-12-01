@@ -1,6 +1,6 @@
-import type { WorkingLevelLogEntry } from "@fit/shared";
+import type { AssessmentPattern, WorkingLevelLogEntry } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { workingLevelLine } from "./strength-graph";
+import { assessmentsTesting, strengthExercises, workingLevelLine } from "./strength-graph";
 
 const ASSESSMENT = { kind: "assessment", assessmentId: "8d0d6c1e-8a6b-4bb0-9a49-0f6b1d0a3e11", retest: true } as const;
 const DELOAD = { kind: "deload", weekStart: "2026-12-07" } as const;
@@ -48,5 +48,85 @@ describe("workingLevelLine", () => {
     };
 
     expect(workingLevelLine([band], "e1rm", "UTC")).toEqual([{ date: band.date, value: null }]);
+  });
+});
+
+// The strength graph's picker (spec #214 stories 49 and 51)
+describe("strengthExercises", () => {
+  const done = (slug: string, first: string, last = first) => ({ slug, first, last });
+
+  it("lists the Exercises with a graph, most recently done first, without carries", () => {
+    expect(
+      strengthExercises([
+        done("goblet-squat", "2026-11-01T10:00:00.000Z"),
+        done("farmers-carry", "2026-11-01T10:00:00.000Z", "2026-11-20T10:00:00.000Z"),
+        done("push-up", "2026-11-02T10:00:00.000Z", "2026-11-10T10:00:00.000Z"),
+      ]),
+    ).toEqual([
+      { slug: "push-up", lastDone: "2026-11-10T10:00:00.000Z", movedUpFrom: null },
+      { slug: "goblet-squat", lastDone: "2026-11-01T10:00:00.000Z", movedUpFrom: null },
+    ]);
+  });
+
+  it("says when a ladder's harder variant moved up from the easier one: its first Workout", () => {
+    expect(
+      strengthExercises([
+        done("push-up", "2026-11-01T10:00:00.000Z"),
+        done("decline-push-up", "2026-11-05T10:00:00.000Z", "2026-11-20T10:00:00.000Z"),
+      ]),
+    ).toEqual([
+      {
+        slug: "decline-push-up",
+        lastDone: "2026-11-20T10:00:00.000Z",
+        movedUpFrom: { slug: "push-up", date: "2026-11-05T10:00:00.000Z" },
+      },
+      { slug: "push-up", lastDone: "2026-11-01T10:00:00.000Z", movedUpFrom: null },
+    ]);
+  });
+
+  // The floor press lists push-ups as easier, but push-ups move up to decline push-ups
+  it("links only the easier variant whose harder one this is, done before it", () => {
+    const movedUp = (exercises: ReturnType<typeof strengthExercises>) =>
+      exercises.map(({ movedUpFrom }) => movedUpFrom);
+
+    expect(
+      movedUp(
+        strengthExercises([
+          done("push-up", "2026-11-01T10:00:00.000Z"),
+          done("dumbbell-floor-press", "2026-11-05T10:00:00.000Z"),
+        ]),
+      ),
+    ).toEqual([null, null]);
+    expect(
+      movedUp(
+        strengthExercises([
+          done("decline-push-up", "2026-11-01T10:00:00.000Z"),
+          done("push-up", "2026-11-05T10:00:00.000Z"),
+        ]),
+      ),
+    ).toEqual([null, null]);
+  });
+});
+
+// The strength graph's Assessment markers (spec #214 story 58)
+describe("assessmentsTesting", () => {
+  const test = (slug: string): AssessmentPattern => ({
+    slug,
+    topSet: { kind: "bodyweight", reps: 12, loggedAt: "2026-11-11T10:00:00.000Z" },
+    maximum: 12,
+    loadLimited: false,
+    referenceStrength: 1,
+    estimated: false,
+  });
+  const estimate: AssessmentPattern = { referenceStrength: 1, estimated: true };
+
+  it("marks the Assessments that tested the Exercise, not those that estimated its Pattern", () => {
+    const tested = { id: "a1", lastStartedAt: "2026-11-11T10:00:00.000Z", patterns: { push: test("push-up") } };
+    const estimated = { id: "a2", lastStartedAt: "2026-12-11T10:00:00.000Z", patterns: { push: estimate } };
+    const other = { id: "a3", lastStartedAt: "2027-01-11T10:00:00.000Z", patterns: { push: test("decline-push-up") } };
+
+    expect(assessmentsTesting([tested, estimated, other], "push-up")).toEqual([
+      { id: "a1", date: "2026-11-11T10:00:00.000Z" },
+    ]);
   });
 });
