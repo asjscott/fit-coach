@@ -45,7 +45,8 @@ function levelValue(target: WorkingLevelTarget, measure: PrMeasure): number | nu
 
 // The Working Level line (spec #214 stories 55 and 69) from an Exercise's logged moves, oldest first: a step at each
 // move. A deload week's lighter target lasts that week, so the line comes back up to the level it lightened the Monday
-// after, unless something moved it in the meantime. Nothing is logged for that, as nothing moved
+// after, unless something moved it in the meantime. Nothing is logged for that, as nothing moved. A move in the week
+// after (a retest the next day, say) is where the line goes straight to, so it doesn't spike up for a day or two
 export function workingLevelLine(
   moves: readonly WorkingLevelLogEntry[],
   measure: PrMeasure,
@@ -57,7 +58,8 @@ export function workingLevelLine(
     if (move.cause.kind !== "deload" || !move.from) return;
     const weekEnd = startOfLocalDate(daysFrom(move.cause.weekStart, 7), timeZone);
     const next = moves[i + 1];
-    if (!next || Date.parse(next.date) > weekEnd.getTime()) {
+    const weekAfterEnd = startOfLocalDate(daysFrom(move.cause.weekStart, 14), timeZone);
+    if (!next || Date.parse(next.date) >= weekAfterEnd.getTime()) {
       steps.push({ date: weekEnd.toISOString(), value: levelValue(move.from, measure) });
     }
   });
