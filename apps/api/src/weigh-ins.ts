@@ -27,6 +27,12 @@ export async function weighInSummary(clerkUserId: string, timeZone: string): Pro
 
 const latestWeighIn = (clerkUserId: string) => weighIns.findOne({ clerkUserId }, { sort: { week: -1 } });
 
+// The user's Weigh-ins, oldest first, with each one's week
+export const findWeighIns = (clerkUserId: string): Promise<(WeighIn & { week: string })[]> =>
+  weighIns
+    .find({ clerkUserId }, { sort: { week: 1 }, projection: { _id: 0, date: 1, kg: 1, week: 1 } })
+    .toArray();
+
 // Stores the Weigh-in for the date's week, replacing any the week already has, then keeps the profile's weight at the
 // latest Weigh-in's, which is what the Assessment and the Daily Targets read
 export async function keepWeighIn(clerkUserId: string, date: string, kg: number) {

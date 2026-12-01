@@ -25,6 +25,7 @@ import { registerAuth } from "./auth";
 import { ensureCheckInIndexes } from "./check-ins";
 import { ensureDailyTargetsIndexes } from "./daily-targets";
 import { ensureFoodEntryIndexes } from "./food-entries";
+import { ensureMeasuredTdeeIndexes } from "./measured-tdee";
 import { realFoodSources, type FoodSources } from "./food-sources";
 import { pingDb } from "./db";
 import { registerTestErrorRoute, reportRouteErrorsWithUser } from "./error-reporting";
@@ -95,6 +96,7 @@ export async function buildApp({
   await setUp("create saved food indexes", ensureSavedFoodIndexes);
   await setUp("create saved meal indexes", ensureSavedMealIndexes);
   await setUp("create daily targets indexes", ensureDailyTargetsIndexes);
+  await setUp("create Measured TDEE indexes", ensureMeasuredTdeeIndexes);
   await setUp("create water indexes", ensureWaterIndexes);
   await setUp("create week summary indexes", ensureWeekSummaryIndexes);
   await setUp("migrate users", migrateUsers);

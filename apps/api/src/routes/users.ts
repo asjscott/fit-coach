@@ -5,15 +5,19 @@ import { z } from "zod";
 import { requireAuth, userIdOf } from "../auth";
 import { badRequest } from "../bad-request";
 import { keepTodaysTargets } from "../daily-targets";
+import { targetsStartOf } from "../measured-tdee";
 import { currentOrRebuiltPlannedWorkout } from "../planned-workouts";
 import { createEquipmentProfile, createUser, findUser, toUser, updateEquipmentProfile, updateUser } from "../users";
 import { keepFirstWeighIn, weighInSummary } from "../weigh-ins";
 
 type UserDoc = NonNullable<Awaited<ReturnType<typeof findUser>>>;
 
-// The user as the app reads it, with their latest Weigh-in
+// The user as the app reads it, with their latest Weigh-in and, once onboarded, where their Daily Targets start from
 export const userResponse = async (user: UserDoc) =>
-  toUser(user, await weighInSummary(user.clerkUserId, user.timeZone ?? "UTC"));
+  toUser(user, {
+    ...(await weighInSummary(user.clerkUserId, user.timeZone ?? "UTC")),
+    ...(user.onboardedAt && { targetsStart: await targetsStartOf(user) }),
+  });
 
 // A change that onboards the user makes their onboarding weight their first Weigh-in. Today's Daily Targets
 // follow it straight away
