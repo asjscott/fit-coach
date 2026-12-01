@@ -1,0 +1,127 @@
+// The model behind every Progress chart (spec #214): where a line of dated points, vertical markers and shaded bands
+// go, as shares of the plot's width (x, from the left) and height (y, from the bottom), and the axes' ticks. Values come
+// in the unit shown; the chart's component only draws what this places
+
+// The range switcher's choices, shared by every chart: All by default (spec #214 stories 15 and 52)
+export type ChartRange = "3m" | "6m" | "all";
+export const DEFAULT_RANGE: ChartRange = "all";
+export const RANGE_OPTIONS: { value: ChartRange; label: string }[] = [
+  { value: "3m", label: "3 months" },
+  { value: "6m", label: "6 months" },
+  { value: "all", label: "All" },
+];
+const MONTHS_BACK: Record<Exclude<ChartRange, "all">, number> = { "3m": 3, "6m": 6 };
+
+// A local date ("2026-09-01") on each
+export type ChartPoint = { id: string; date: string; value: number };
+export type ChartMarker = { id: string; date: string };
+// Its days from `from` to `to`, both whole
+export type ChartBand = { id: string; from: string; to: string };
+
+const AXIS_STEPS = [1, 2, 2.5, 5, 10];
+// The most steps up the value axis
+const MAX_STEPS = 4;
+// The most months named on the time axis
+const MAX_MONTHS = 6;
+// How far either side of a lone day the time axis reaches, so its point sits in the middle
+const LONE_DAY_PADDING = 7;
+
+const DAY_MS = 86_400_000;
+const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
+const dateOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+function monthsBefore(date: string, months: number) {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCMonth(day.getUTCMonth() - months);
+  return day.toISOString().slice(0, 10);
+}
+
+// Ticks are sums of steps, so 0.1 steps would add up to 78.30000000000001
+const tidy = (value: number) => Math.round(value * 1e6) / 1e6;
+
+// The value axis: the smallest round step that covers the values in at most MAX_STEPS, from a multiple of it
+function valueAxis(values: number[]) {
+  const [min, max] = [Math.min(...values), Math.max(...values)];
+  // A lone value, or all the same, sits in the middle of a few percent of itself
+  const spread = max - min || Math.max(Math.abs(max) * 0.04, 1);
+  const [low, high] = max > min ? [min, max] : [min - spread / 2, max + spread / 2];
+  const power = 10 ** Math.floor(Math.log10(spread / MAX_STEPS));
+  for (const multiple of [...AXIS_STEPS, ...AXIS_STEPS.map((step) => step * 10)]) {
+    const step = multiple * power;
+    const [bottom, top] = [Math.floor(low / step), Math.ceil(high / step)];
+    if (top - bottom <= MAX_STEPS) {
+      const steps = Math.max(top - bottom, 1);
+      return { bottom: bottom * step, top: (bottom + steps) * step, step, steps };
+    }
+  }
+  throw new Error("no step covers the values");
+}
+
+// The first of each month the time axis spans, thinned to at most MAX_MONTHS
+function monthStarts(start: number, end: number) {
+  const months: string[] = [];
+  const month = new Date(start * DAY_MS);
+  month.setUTCDate(1);
+  if (dayNumber(month.toISOString().slice(0, 10)) < start) month.setUTCMonth(month.getUTCMonth() + 1);
+  for (; dayNumber(month.toISOString().slice(0, 10)) <= end; month.setUTCMonth(month.getUTCMonth() + 1)) {
+    months.push(month.toISOString().slice(0, 10));
+  }
+  const every = Math.ceil(months.length / MAX_MONTHS);
+  return months.filter((_, i) => i % every === 0);
+}
+
+// Where everything on a chart goes for the range: All from the first point to today, otherwise 3 or 6 months back from
+// today. Points, markers and bands outside it are left out, a band starting before it cut at its edge
+export function lineChart({
+  points,
+  markers = [],
+  bands = [],
+  range,
+  today,
+}: {
+  points: ChartPoint[];
+  markers?: ChartMarker[];
+  bands?: ChartBand[];
+  range: ChartRange;
+  today: string;
+}) {
+  const earliest = points.length ? Math.min(...points.map((point) => dayNumber(point.date))) : dayNumber(today);
+  let start = range === "all" ? earliest : dayNumber(monthsBefore(today, MONTHS_BACK[range]));
+  let end = Math.max(dayNumber(today), ...points.map((point) => dayNumber(point.date)));
+  if (start === end) [start, end] = [start - LONE_DAY_PADDING, end + LONE_DAY_PADDING];
+  const span = end - start;
+  const xOf = (date: string) => (dayNumber(date) - start) / span;
+  const inRange = (date: string) => dayNumber(date) >= start && dayNumber(date) <= end;
+
+  const shown = points.filter((point) => inRange(point.date));
+  const axis = shown.length ? valueAxis(shown.map((point) => point.value)) : null;
+  const xs = shown.map((point) => xOf(point.date));
+  // Each point's tap target runs halfway to its neighbours, the first's from the left edge, the last's to the right
+  const edges = [0, ...xs.slice(1).map((x, i) => (xs[i]! + x) / 2), 1];
+
+  return {
+    points: shown.map((point, i) => ({
+      id: point.id,
+      x: xs[i]!,
+      y: axis ? (point.value - axis.bottom) / (axis.top - axis.bottom) : 0.5,
+      slot: { left: edges[i]!, width: edges[i + 1]! - edges[i]! },
+    })),
+    markers: markers.filter((marker) => inRange(marker.date)).map(({ id, date }) => ({ id, x: xOf(date) })),
+    bands: bands.flatMap(({ id, from, to }) => {
+      const [left, right] = [Math.max(dayNumber(from), start), Math.min(dayNumber(to) + 1, end)];
+      return right > left ? [{ id, x: (left - start) / span, width: (right - left) / span }] : [];
+    }),
+    valueTicks: axis
+      ? Array.from({ length: axis.steps + 1 }, (_, i) => ({
+          at: i / axis.steps,
+          value: tidy(axis.bottom + i * axis.step),
+        }))
+      : [],
+    timeTicks: monthStarts(start, end).map((date) => ({ at: xOf(date), date })),
+    // The dates the plot spans, for its words
+    from: dateOf(start),
+    to: dateOf(end),
+  };
+}
+
+export type LineChartModel = ReturnType<typeof lineChart>;
