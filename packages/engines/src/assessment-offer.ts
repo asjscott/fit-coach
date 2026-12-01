@@ -66,8 +66,7 @@ export function pendingAssessment(workouts: OfferWorkout[]): OfferWorkout | unde
 // dated earlier. With its Workouts deleted from History, it stays the newest until another is logged
 const isNewest = (latest: Pick<Assessment, "workoutIds" | "lastStartedAt">, workouts: OfferWorkout[]) =>
   !workouts.some(
-    (workout) =>
-      !latest.workoutIds.includes(workout.id) && lastLoggedAt(workout) > Date.parse(latest.lastStartedAt),
+    (workout) => !latest.workoutIds.includes(workout.id) && lastLoggedAt(workout) > Date.parse(latest.lastStartedAt),
   );
 
 // Today's Assessment offer, or null when there's none or the user dismissed it

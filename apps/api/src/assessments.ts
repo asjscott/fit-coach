@@ -207,7 +207,10 @@ export async function findAssessmentResults(
   clerkUserId: string,
   by: { id: string } | { workoutId: string },
 ): Promise<AssessmentResults | null> {
-  const doc = await assessments.findOne({ clerkUserId, ...("id" in by ? { id: by.id } : { workoutIds: by.workoutId }) });
+  const doc = await assessments.findOne({
+    clerkUserId,
+    ...("id" in by ? { id: by.id } : { workoutIds: by.workoutId }),
+  });
   if (!doc) return null;
   const newer = await assessments.findOne({ clerkUserId, lastStartedAt: { $gt: doc.lastStartedAt } });
   return resultsOf(doc, !newer);

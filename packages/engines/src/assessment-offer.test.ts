@@ -25,13 +25,13 @@ const workout = (
     startedAt: `2026-10-${day}T09:00:00.000Z`,
     isPending,
     workoutExercises: [
-    measured
-      ? { slug: "plank", loadType: "timed" as const, sets: [{ kind: "timed" as const, seconds: 60, loggedAt }] }
-      : {
-          slug: "goblet-squat",
-          loadType: "external" as const,
-          sets: [{ kind: "external" as const, kg: 10, reps: 5, rpe: 7, loggedAt }],
-        },
+      measured
+        ? { slug: "plank", loadType: "timed" as const, sets: [{ kind: "timed" as const, seconds: 60, loggedAt }] }
+        : {
+            slug: "goblet-squat",
+            loadType: "external" as const,
+            sets: [{ kind: "external" as const, kg: 10, reps: 5, rpe: 7, loggedAt }],
+          },
     ],
     ...(assessment && { assessment }),
   };
