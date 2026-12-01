@@ -12,12 +12,14 @@ export async function strengthExercises(clerkUserId: string): Promise<StrengthEx
   return done
     .sort((a, b) => b.last.getTime() - a.last.getTime() || a._id.localeCompare(b._id))
     .map(({ _id: slug, first, last }) => {
+      // A rung of a ladder: the easier variant moves up to this one, as the Coach moves it (plan-workout.ts)
       const easier = exerciseBySlug(slug)?.regression;
-      const easierFirst = easier ? firstDone.get(easier) : undefined;
+      const isRung = !!easier && exerciseBySlug(easier)?.progression === slug;
+      const easierFirst = isRung ? firstDone.get(easier) : undefined;
       return {
         slug,
         lastDone: last.toISOString(),
-        movedUpFrom: easier && easierFirst && easierFirst < first ? { slug: easier, date: first.toISOString() } : null,
+        movedUpFrom: isRung && easierFirst && easierFirst < first ? { slug: easier, date: first.toISOString() } : null,
       };
     });
 }

@@ -179,6 +179,15 @@ describe("GET /progress/strength", () => {
     ]);
   });
 
+  // The floor press lists push-ups as easier, but push-ups move up to decline push-ups, not to it
+  it("links only the easier variant whose harder one this is", async () => {
+    const user = await api.signIn();
+    await user.post("/workouts", workout(50, [{ slug: "push-up", sets: [repsDone(15)] }]));
+    await user.post("/workouts", workout(2, [{ slug: "dumbbell-floor-press", sets: [lifted(12, 10)] }]));
+
+    expect((await exercisesOf(user)).map(({ movedUpFrom }) => movedUpFrom)).toEqual([null, null]);
+  });
+
   it("links no easier variant the user only did after the harder one", async () => {
     const user = await api.signIn();
     await user.post("/workouts", workout(50, [{ slug: "decline-push-up", sets: [repsDone(6)] }]));
