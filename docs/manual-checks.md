@@ -19,6 +19,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
 - **Assessment results leave Today (#218), on the phones:** AR1–AR4.
 - **Strength graph (#219), on the phones' Release builds:** SG1–SG7.
+- **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT5.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -508,6 +509,20 @@ Needs an account with Workouts over a few months: weighted, bodyweight and timed
 - [ ] **SG6** 3 months | 6 months | All work as on the weight trend, the Working Level line held from the range's left edge.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **SG7** With the graph loaded once, turn on airplane mode, force-quit and reopen on Progress: the same Exercise's graph under the banner. Pick an Exercise never opened online: "This Exercise's graph needs a connection." Sign out, sign in as another account, airplane mode, open Progress: none of the first account's graph, and "The strength graph needs a connection."
+
+## Measured TDEE on Progress, Profile and the Week Summary (#221)
+
+Needs accounts in each state of Measured TDEE, seeded through the API on a movable clock (`DEV_NOW`) as `routes/measured-tdee.test.ts` does: a new one (1 Weigh-in), one with 4 Weigh-ins 2 weeks apart, one with food logged on under 80% of days, one whose value is too far from the estimate (eat 1,200 kcal a day at a steady weight), one the week its 4th Weigh-in qualified (targets still moving), one a week later (landed), and one whose logging then lapsed. Light and dark for each.
+
+- [ ] **MT1** Progress shows "Measured TDEE" between the weight trend and the strength graph. Not yet: "Needs 4 Weigh-ins and 3 weeks of food: 1 of 4 so far" for the new account; "…: 14 of 21 days so far" for 2 weeks; "Needs food logged on 17 of 21 days: 15 so far" (its own numbers) for the lapsed logger; each with "Until then your targets start from your Activity Level's estimate, 2,406 kcal a day." under it. In use: "Your data: 2,700 kcal a day", with "Your targets are moving to it, 150 kcal a week: they start from 2,556 now." the first week and "Your targets start from it, in place of your Activity Level's estimate of 2,406." once landed. Too far: "Your data gives 1,650 kcal a day, too far from the estimate to trust yet". The numbers read in the phone's locale ("2,700").
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT2** Profile's Nutrition starts with "Targets": "From your data (2,700 kcal)" once landed, "Moving to your data (2,700 kcal)" the week before, "From your Activity Level" without one, and "Moving back to your Activity Level" for the account whose logging lapsed. For the too-far account, "Your data gives 1,650 kcal, too far from the estimate to trust yet" under the row. Activity Level is still under it and still opens its picker and saves.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT3** With Progress loaded once, turn on airplane mode, force-quit and reopen on Progress: the TDEE card shows the same as before. Sign out, sign in as another account, airplane mode before Progress loads: none of the first account's card.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT4** Open the Week Summary screen for the week Measured TDEE started: a "Targets" card at the bottom reads "Your targets went up 160 kcal: your data says you burn 2,700 a day". The week it landed says the same with that week's change; the week logging lapsed "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn"; the week after "Your targets went down 160 kcal, back towards your Activity Level's estimate". A week where nothing changed has no Targets card.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT5** On a Sunday evening, the Week Summary card on Today for a week Measured TDEE changed the targets says nothing about it: its bars are as for any week.
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)

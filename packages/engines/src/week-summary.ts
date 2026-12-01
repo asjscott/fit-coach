@@ -2,9 +2,11 @@ import type {
   CheckIn,
   Goal,
   LatestAssessment,
+  MeasuredTdee,
   NutritionWeek,
   Pr,
   SetTarget,
+  TargetsChange,
   WeekAverage,
   WeekKcal,
   WeekSummary,
@@ -14,11 +16,12 @@ import type {
   Workout,
 } from "@fit/shared";
 import { weekOfBlock } from "./block";
+import { goalKcal } from "./daily-targets";
 import { readiness } from "./check-in";
 import { weekDates } from "./local-dates";
 import { nutrientRange, nutritionRanges, rangeState } from "./nutrition-ranges";
 import { localDateOf, localHourOf, mondayBefore, mondayOf, weekLedger, workoutsInWeek } from "./week-ledger";
-import { weekVerdict } from "./week-verdict";
+import { targetsChangeLine, weekVerdict } from "./week-verdict";
 import { weeklyBudget } from "./weekly-budget";
 import { partFirstWeek, weeklyStreak } from "./weekly-streak";
 
@@ -52,7 +55,12 @@ export type WeekSummaryInput = {
   // This week's Check-ins and the week before's
   checkIns: readonly CheckIn[];
   checkInsBefore: readonly CheckIn[];
+  // The week's saved Measured TDEE week (ADR 0010), and the latest one before it; null without
+  targets: { week: TargetsWeek | null; before: { measuredTdee: MeasuredTdee } | null };
 };
+
+// A week's saved Measured TDEE, and the kcal the Daily Targets started from before and after its Weigh-in
+export type TargetsWeek = { measuredTdee: MeasuredTdee; previousStartingKcal: number; startingKcal: number };
 
 // A moment on a local date in the timezone: noon UTC, moved half a day when that's another date there
 function momentOn(date: string, timeZone: string): Date {
@@ -178,6 +186,23 @@ function readinessOf({ checkIns, checkInsBefore }: WeekSummaryInput) {
   return { average, ...(previous !== undefined && { previous }) };
 }
 
+function whyTargetsChanged(inUse: boolean, wasInUse: boolean, changeKcal: number): TargetsChange["why"] | undefined {
+  if (inUse !== wasInUse) return inUse ? "started" : "stopped";
+  if (!changeKcal) return undefined;
+  return inUse ? "changed" : "back_to_estimate";
+}
+
+// What the week's Weigh-in did to the kcal target: Measured TDEE started or stopped being used, or the target moved
+// while in use or stepping back to the estimate. Undefined with no week saved, or when the target held either way
+function targetsChangeOf({ targets: { week, before }, goal }: WeekSummaryInput): TargetsChange | undefined {
+  if (!week) return undefined;
+  const changeKcal = goalKcal(week.startingKcal, goal) - goalKcal(week.previousStartingKcal, goal);
+  const why = whyTargetsChanged(week.measuredTdee.kind === "value", before?.measuredTdee.kind === "value", changeKcal);
+  if (!why) return undefined;
+  const change = { why, changeKcal, measuredTdee: week.measuredTdee };
+  return { ...change, line: targetsChangeLine(change) };
+}
+
 // The Week Summary (GLOSSARY.md) of the week starting on `monday`, part by part, but whether it's been seen. A new
 // part is worked out here from WeekSummaryInput, and left out when it has no data
 export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> {
@@ -194,6 +219,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const prs = prsOf(weekWorkouts);
   const moves = movesOf(input);
   const readiness = readinessOf(input);
+  const targetsChange = targetsChangeOf(input);
   const coach = weekVerdict({
     workouts: { done, planned },
     partWeek,
@@ -218,6 +244,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
     ...(moves.length && { moves }),
     ...(weighIn && { weighIn }),
     ...(readiness && { readiness }),
+    ...(targetsChange && { targetsChange }),
     coach,
   };
 }

@@ -136,6 +136,13 @@ function Scorecard({ summary }: { summary: WeekSummary }) {
           </View>
         </Card>
       ) : null}
+      {/* Spec #214 story 39: only the screen says what Measured TDEE did to the targets, never the card */}
+      {summary.targetsChange ? (
+        <Card>
+          <Text weight="bold">Targets</Text>
+          <Text>{summary.targetsChange.line}</Text>
+        </Card>
+      ) : null}
     </>
   );
 }

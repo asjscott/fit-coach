@@ -7,6 +7,7 @@ import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { spacing } from "@/theme";
 import { StrengthGraphCard } from "../components/strength-graph-card";
+import { TdeeCard } from "../components/tdee-card";
 import { WeightTrendCard } from "../components/weight-trend-card";
 import { useProgressData } from "../hooks/use-progress-data";
 import { useStrengthGraph } from "../hooks/use-strength-graph";
@@ -16,7 +17,6 @@ import { useStrengthGraph } from "../hooks/use-strength-graph";
 export function ProgressView() {
   const weight = useProgressData("weight", "/progress/weight", WeightTrend);
   const strength = useStrengthGraph();
-  // The TDEE card (#221) adds its own here
   const charts = [weight, ...strength.charts];
   const serverNotAnswering = useServerNotAnswering();
   const offline = charts.some((chart) => chart.isOffline);
@@ -40,7 +40,7 @@ export function ProgressView() {
         <Text color="danger">{failed.error}</Text>
       ) : null}
       <WeightTrendCard trend={weight.data} needsConnection={weight.isOffline} />
-      {/* Slot: the TDEE card (#221) */}
+      <TdeeCard />
       <StrengthGraphCard strength={strength} needsConnection={strength.charts.some((chart) => chart.isOffline)} />
     </Screen>
   );

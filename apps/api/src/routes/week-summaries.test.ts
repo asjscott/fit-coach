@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Food, Set, WeekSummary, Workout } from "@fit/shared";
+import { dayAfter, weekdayOf } from "@fit/engines";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type TestUser, ONBOARDED_PROFILE, useRouteTestApi } from "../test/route-test-api";
 import { assessmentWorkout } from "../test/workouts";
@@ -96,6 +97,9 @@ async function weighInOn(user: TestUser, date: string, weight: number) {
   setNow(`${date}T08:00:00Z`);
   expect((await user.put(`/weigh-ins/${date}`, { weight, unit: "kg" })).statusCode).toBe(200);
 }
+
+const dayAfterDays = (date: string, days: number) =>
+  Array.from({ length: days }).reduce<string>((day) => dayAfter(day), date);
 
 async function summary(user: TestUser, monday: string) {
   const { statusCode, body } = await user.get(`/week-summaries/${monday}`);
@@ -373,6 +377,65 @@ describe("GET /week-summaries/:monday, each day's kcal", () => {
       { date: "2026-11-11", kcal: 2650, state: "in" },
       { date: "2026-11-15", kcal: 3000, state: "over" },
     ]);
+  });
+});
+
+// Spec #214 story 39 and ADR 0010. ONBOARDED_PROFILE's Activity Level estimate is 2,406 kcal and its kcal target 2,650
+// (measured-tdee.test.ts); from a starting kcal the target is that × 1.1 to 10 kcal. The user weighs in at 80 kg every
+// Monday from onboarding on Monday 2 November and eats 2,700 kcal a day until 29 November, so Measured TDEE is 2,700
+// from the 4th Weigh-in, on 23 November, until logging lapses below 80% on 14 December
+describe("GET /week-summaries/:monday, the targets change", () => {
+  it("has targetsChange in a week the targets moved, or Measured TDEE started or stopped, and not otherwise", async () => {
+    const user = await signInAt("2026-11-02T12:00:00Z");
+    for (let day = 0; day < 50; day++) {
+      const date = dayAfterDays("2026-11-02", day);
+      if (weekdayOf(date) === "monday") await weighInOn(user, date, 80);
+      if (date < "2026-11-30") await eatAt(user, `${date}T20:00:00Z`, date, 1350);
+    }
+
+    setNow("2026-12-22T12:00:00Z");
+    const changes = Object.fromEntries(
+      await Promise.all(
+        ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map(
+          async (monday) => [monday, (await summary(user, monday)).targetsChange] as const,
+        ),
+      ),
+    );
+    const value = { kind: "value", kcal: 2700 };
+    expect(changes).toEqual({
+      // 3 Weigh-ins: not yet, and the targets on the estimate
+      "2026-11-16": undefined,
+      // Started, starting from 2,406 + 150 = 2,556: 2,810 kcal
+      "2026-11-23": {
+        why: "started",
+        changeKcal: 160,
+        measuredTdee: value,
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+      },
+      // Landing on 2,700: 2,970 kcal
+      "2026-11-30": {
+        why: "changed",
+        changeKcal: 160,
+        measuredTdee: value,
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+      },
+      // Still 2,700, exactly 80% of days logged: nothing changed
+      "2026-12-07": undefined,
+      // Stopped, back to 2,550: 2,810 kcal
+      "2026-12-14": {
+        why: "stopped",
+        changeKcal: -160,
+        measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 42 },
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn",
+      },
+      // Back on the estimate, 2,406: 2,650 kcal
+      "2026-12-21": {
+        why: "back_to_estimate",
+        changeKcal: -160,
+        measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 49 },
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate",
+      },
+    });
   });
 });
 
