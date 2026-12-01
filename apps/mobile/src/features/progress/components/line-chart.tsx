@@ -35,7 +35,7 @@ const decorative = {
 } as const;
 
 // Progress's shared chart (spec #214): dated points joined by a line over a time axis, with vertical markers (Block
-// starts, Assessments) and shaded bands (deload weeks) behind them. lineChart in ../chart places everything; this
+// starts, Assessments), shaded bands (deload weeks) and a dashed step line (the Working Level) behind them. lineChart in ../chart places everything; this
 // only draws it. Each point's slot, the part of the plot nearer it than its neighbours, is its button. Markers and bands
 // can be tapped too when given a handler, from a strip above the plot, as points take the plot's whole height
 export function LineChart({
@@ -149,6 +149,16 @@ export function LineChart({
                     stroke={selected === marker.id ? colors.accent : colors.subtle}
                     strokeWidth={1}
                     strokeDasharray="3 3"
+                  />
+                ))}
+                {chart.steps.map((piece) => (
+                  <Polyline
+                    key={`${piece[0]!.x}`}
+                    points={piece.map((corner) => `${xOf(corner.x)},${yOf(corner.y)}`).join(" ")}
+                    fill="none"
+                    stroke={colors.subtle}
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
                   />
                 ))}
                 {chart.points.length > 1 ? (

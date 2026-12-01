@@ -17,6 +17,8 @@ export type ChartPoint = { id: string; date: string; value: number };
 export type ChartMarker = { id: string; date: string };
 // Its days from `from` to `to`, both whole
 export type ChartBand = { id: string; from: string; to: string };
+// A level held from its date until the next step's, the last until today; none where value is null
+export type ChartStep = { date: string; value: number | null };
 
 const AXIS_STEPS = [1, 2, 2.5, 5, 10];
 // The most steps up the value axis
@@ -71,17 +73,20 @@ function monthStarts(start: number, end: number) {
 }
 
 // Where everything on a chart goes for the range: All from the first point to today, otherwise 3 or 6 months back from
-// today. Points, markers and bands outside it are left out, a band starting before it cut at its edge
+// today. Points, markers and bands outside it are left out, a band starting before it cut at its edge. Steps draw a
+// level as a stepped line, in pieces broken where it has no value, the step before the range held from its start
 export function lineChart({
   points,
   markers = [],
   bands = [],
+  steps = [],
   range,
   today,
 }: {
   points: ChartPoint[];
   markers?: ChartMarker[];
   bands?: ChartBand[];
+  steps?: ChartStep[];
   range: ChartRange;
   today: string;
 }) {
@@ -94,7 +99,16 @@ export function lineChart({
   const inRange = (date: string) => dayNumber(date) >= start && dayNumber(date) <= end;
 
   const shown = points.filter((point) => inRange(point.date));
-  const axis = shown.length ? valueAxis(shown.map((point) => point.value)) : null;
+  // Each step's stretch of the plot, in days
+  const held = steps.flatMap(({ date, value }, i) => {
+    const next = steps[i + 1];
+    const [from, to] = [Math.max(dayNumber(date), start), Math.min(next ? dayNumber(next.date) : end, end)];
+    // The last on today itself still shows, as the line's end
+    return to > from || (!next && to === from) ? [{ from, to, value }] : [];
+  });
+  const values = [...shown.map((point) => point.value), ...held.flatMap(({ value }) => value ?? [])];
+  const axis = values.length ? valueAxis(values) : null;
+  const yOf = (value: number) => (axis ? (value - axis.bottom) / (axis.top - axis.bottom) : 0.5);
   const xs = shown.map((point) => xOf(point.date));
   // Each point's tap target runs halfway to its neighbours, the first's from the left edge, the last's to the right
   const edges = [0, ...xs.slice(1).map((x, i) => (xs[i]! + x) / 2), 1];
@@ -103,7 +117,7 @@ export function lineChart({
     points: shown.map((point, i) => ({
       id: point.id,
       x: xs[i]!,
-      y: axis ? (point.value - axis.bottom) / (axis.top - axis.bottom) : 0.5,
+      y: yOf(point.value),
       slot: { left: edges[i]!, width: edges[i + 1]! - edges[i]! },
     })),
     markers: markers.filter((marker) => inRange(marker.date)).map(({ id, date }) => ({ id, x: xOf(date) })),
@@ -111,6 +125,18 @@ export function lineChart({
       const [left, right] = [Math.max(dayNumber(from), start), Math.min(dayNumber(to) + 1, end)];
       return right > left ? [{ id, x: (left - start) / span, width: (right - left) / span }] : [];
     }),
+    steps: held.reduce<{ x: number; y: number }[][]>((pieces, { from, to, value }, i) => {
+      if (value === null) return pieces;
+      const level = [
+        { x: (from - start) / span, y: yOf(value) },
+        { x: (to - start) / span, y: yOf(value) },
+      ];
+      // Joined to the step before when it ends where this starts
+      const before = held[i - 1];
+      if (before && before.value !== null && before.to === from) pieces.at(-1)!.push(...level);
+      else pieces.push(level);
+      return pieces;
+    }, []),
     valueTicks: axis
       ? Array.from({ length: axis.steps + 1 }, (_, i) => ({
           at: i / axis.steps,

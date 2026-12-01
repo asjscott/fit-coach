@@ -118,4 +118,54 @@ describe("a Progress chart", () => {
       { id: "started before", x: 0, width: 3 / 30 },
     ]);
   });
+
+  // A level, such as the Working Level (spec #214 story 55): held from each step until the next, the last until today
+  it("draws a step line from each step to the next, the one before the range held from its start", () => {
+    const chart = lineChart({
+      points: [point("2026-09-11", 20), point("2026-09-21", 30)],
+      steps: [
+        { date: "2026-08-01", value: 10 },
+        { date: "2026-09-21", value: 40 },
+      ],
+      range: "all",
+      today: "2026-10-01",
+    });
+
+    // The value axis takes in the line too: 10 to 40 in steps of 10
+    expect(chart.valueTicks.map(({ value }) => value)).toEqual([10, 20, 30, 40]);
+    expect(chart.steps).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0 },
+        { x: 0.5, y: 1 },
+        { x: 1, y: 1 },
+      ],
+    ]);
+  });
+
+  it("breaks the step line where a step has no value, and leaves out steps after today", () => {
+    const chart = lineChart({
+      points: [point("2026-09-01", 10), point("2026-09-21", 20)],
+      steps: [
+        { date: "2026-09-01", value: 10 },
+        { date: "2026-09-11", value: null },
+        { date: "2026-09-21", value: 20 },
+        { date: "2026-10-05", value: 30 },
+      ],
+      range: "all",
+      today: "2026-10-01",
+    });
+
+    expect(chart.valueTicks.map(({ value }) => value)).toEqual([10, 12.5, 15, 17.5, 20]);
+    expect(chart.steps).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 1 / 3, y: 0 },
+      ],
+      [
+        { x: 2 / 3, y: 1 },
+        { x: 1, y: 1 },
+      ],
+    ]);
+  });
 });
