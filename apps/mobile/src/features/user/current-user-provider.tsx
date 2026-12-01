@@ -11,6 +11,7 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { AppState } from "react-native";
 import { ApiError, useApi } from "@/api";
 import { onComingToFront } from "@/features/workouts/coming-to-front";
+import { progressCache } from "@/features/progress/stored-progress";
 import { deviceStorage } from "@/features/workouts/device-storage";
 import { errorMessage } from "@/utils/error-message";
 import { useSendTimeZone } from "./hooks/use-send-time-zone";
@@ -77,8 +78,12 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     } else {
       setUserOnly(null);
       setError(null);
-      // Undefined is Clerk still loading, when the user may yet turn out to be signed in
-      if (isSignedIn === false) storedUser.forget().catch(() => {});
+      // Undefined is Clerk still loading, when the user may yet turn out to be signed in. Progress's charts go too, so
+      // the next user of a shared phone never sees them
+      if (isSignedIn === false) {
+        storedUser.forget().catch(() => {});
+        progressCache.forgetAll().catch(() => {});
+      }
     }
   }, [isSignedIn, refresh]);
 
