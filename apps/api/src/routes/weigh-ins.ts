@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAuth, userIdOf } from "../auth";
 import { keepTodaysTargets } from "../daily-targets";
 import { requireLoggableDate } from "../loggable-date";
+import { recalculateMeasuredTdee } from "../measured-tdee";
 import { findUser } from "../users";
 import { keepWeighIn } from "../weigh-ins";
 import { userResponse } from "./users";
@@ -34,6 +35,8 @@ export const weighInRoutes: FastifyPluginAsyncZod = async (app) => {
       requireLoggableDate(date, user.timeZone, "A Weigh-in");
       // The exact kg of what was entered, as onboarding stores it, so 180 lb reads back as 180 lb
       await keepWeighIn(clerkUserId, date, bodyWeightKg(req.body.weight, req.body.unit));
+      // Measured TDEE first, as today's targets start from it
+      await recalculateMeasuredTdee((await findUser(clerkUserId))!);
       await keepTodaysTargets(clerkUserId);
       return userResponse((await findUser(clerkUserId))!);
     },

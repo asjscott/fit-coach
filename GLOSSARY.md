@@ -229,8 +229,12 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
+
+**Measured TDEE**:
+The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 Weigh-ins. It needs 4 Weigh-ins spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
+_Avoid_: Adaptive TDEE, maintenance, metabolism
 
 **Nutrition History**:
 A week, Monday to Sunday, of the calories or protein the user ate each day against that day's range, with their daily average. The average leaves out today and days with no Food Entry; water alone doesn't count as one.

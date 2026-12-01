@@ -4,6 +4,7 @@ import {
   BLOCK_WEEKS,
   hasAssessmentResult,
   keptByRetake,
+  levelTarget,
   migrateWorkingLevel,
   workoutsToAssess,
   type LegacyWorkingLevel,
@@ -12,13 +13,15 @@ import { MongoServerError, type ClientSession } from "mongodb";
 import {
   Assessment,
   AssessmentMarker,
-  LatestAssessment,
+  AssessmentResults,
+  type LatestAssessment,
   WorkingLevel,
   type WorkingLevelMover,
   type Workout,
 } from "@fit/shared";
 import { client, db } from "./db";
 import { equipmentProfilesOf, findUser, type OnboardedUser } from "./users";
+import { logMoves } from "./working-level-log";
 import { toWorkout, workouts } from "./workouts";
 
 // One document per Assessment, a snapshot: deleting an Assessment Workout leaves it be
@@ -103,7 +106,8 @@ export async function assessIfComplete(clerkUserId: string, workout: Workout, us
       if (newest?.id !== id) return;
       // A retake keeps the last Block's progress (#137): the levels of Exercises it didn't test that have Sets logged
       // in that Block stay. Every other level is replaced, or goes when the new Assessment leaves its Exercise out
-      const kept = (await isRetake(clerkUserId, id, session))
+      const retest = await isRetake(clerkUserId, id, session);
+      const kept = retest
         ? keptByRetake({
             workouts: await workouts
               .find(
@@ -127,14 +131,33 @@ export async function assessIfComplete(clerkUserId: string, workout: Workout, us
         .find({ clerkUserId, slug: { $in: [...kept] } }, { projection: { slug: 1 }, session })
         .toArray();
       const keptSlugs = stored.map(({ slug }) => slug);
-      await workingLevels.deleteMany({ clerkUserId, slug: { $nin: keptSlugs } }, { session });
       const replaced = result.workingLevels.filter(({ slug }) => !keptSlugs.includes(slug));
+      // The Working Level log (#215): each level this Assessment sets, from the one it replaces, if one was stored
+      const before = new Map(
+        (
+          await workingLevels
+            .find({ clerkUserId, slug: { $in: replaced.map(({ slug }) => slug) } }, { session })
+            .toArray()
+        ).map((level) => [level.slug, levelTarget(level)]),
+      );
+      await workingLevels.deleteMany({ clerkUserId, slug: { $nin: keptSlugs } }, { session });
       if (replaced.length) {
         await workingLevels.insertMany(
           replaced.map((level) => ({ ...level, clerkUserId, assessmentId: id })),
           { session },
         );
       }
+      await logMoves(
+        clerkUserId,
+        replaced.map((level) => ({
+          date: result.assessment.lastStartedAt,
+          slug: level.slug,
+          from: before.get(level.slug) ?? null,
+          to: levelTarget(level),
+          cause: { kind: "assessment", assessmentId: id, retest },
+        })),
+        session,
+      );
     }),
   );
 }
@@ -197,9 +220,27 @@ export async function migrateWorkingLevels() {
 // The newest Assessment (its last Workout started last) with its Working Levels, or null before the first
 export async function findLatestAssessment(clerkUserId: string): Promise<LatestAssessment> {
   const doc = await assessments.findOne({ clerkUserId }, { sort: { lastStartedAt: -1 } });
+  return doc && resultsOf(doc, true);
+}
+
+// One of the user's Assessments by its id, or by one of the Workouts it came from (#218), with the Working Levels when
+// it's the newest; null when the user has no such Assessment
+export async function findAssessmentResults(
+  clerkUserId: string,
+  by: { id: string } | { workoutId: string },
+): Promise<AssessmentResults | null> {
+  const doc = await assessments.findOne({
+    clerkUserId,
+    ...("id" in by ? { id: by.id } : { workoutIds: by.workoutId }),
+  });
   if (!doc) return null;
-  const levels = await workingLevels.find({ clerkUserId }).toArray();
-  return LatestAssessment.parse({
+  const newer = await assessments.findOne({ clerkUserId, lastStartedAt: { $gt: doc.lastStartedAt } });
+  return resultsOf(doc, !newer);
+}
+
+async function resultsOf(doc: AssessmentDoc, isNewest: boolean): Promise<AssessmentResults> {
+  const levels = isNewest ? await workingLevels.find({ clerkUserId: doc.clerkUserId }).toArray() : [];
+  return AssessmentResults.parse({
     assessment: Assessment.parse({
       ...doc,
       createdAt: doc.createdAt.toISOString(),

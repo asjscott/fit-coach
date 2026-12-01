@@ -5,6 +5,7 @@ import {
   EquipmentProfile,
   type EquipmentProfileInput,
   type InjuryTag,
+  type TargetsStart,
   OnboardingProfile,
   User,
   UserProfile,
@@ -198,10 +199,11 @@ async function markOnboardedIfComplete(user: WithId<UserDoc>) {
   return updated ?? (await users.findOne({ _id: user._id })) ?? user;
 }
 
-// Convert a database document into the shape the app expects, with what its Weigh-ins say
-export function toUser(user: WithId<UserDoc>, weighIns: WeighInSummary): User {
+// Convert a database document into the shape the app expects, with what its Weigh-ins say and where its Daily Targets
+// start from
+export function toUser(user: WithId<UserDoc>, read: WeighInSummary & { targetsStart?: TargetsStart }): User {
   return User.parse({
-    ...weighIns,
+    ...read,
     id: user._id.toHexString(),
     profile: user.profile,
     onboardedAt: user.onboardedAt?.toISOString() ?? null,

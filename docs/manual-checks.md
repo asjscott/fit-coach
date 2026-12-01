@@ -17,6 +17,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC1–WC4.
 - **Today polish (#213), on the phones' Release builds:** TP1–TP6.
 - **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
+- **Assessment results leave Today (#218), on the phones:** AR1–AR4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -474,6 +475,19 @@ Needs an account with several weekly Weigh-ins over a few months (the dev accoun
 - [ ] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same week replaces the first.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **PG7** With the chart loaded once, turn on airplane mode, force-quit and reopen on Progress: "No connection. Showing your charts as they last loaded." over the same chart, with Try again. With the Mac's API stopped instead: "Can't reach Fit Coach. …". Sign out, sign in as another account without opening the tab, turn on airplane mode, then open Progress: none of the first account's chart, and "The weight trend needs a connection."
+  - iOS: Result: · Android: Result: · Notes:
+
+## Assessment results leave Today (#218)
+
+Needs an account that has just done its Assessment Workout, with nothing logged since, and History scrolled far enough back for an older Assessment Workout in AR4 (or a second Assessment done since). Light and dark for each.
+
+- [ ] **AR1** Right after the Assessment Workout uploads, Today shows "Assessment results ›" and it opens the results, Working Levels included. Leave and come back: still there.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR2** Finish any other Workout (a Planned one, a Manual one, a Recovery Workout): back on Today, "Assessment results" is gone, and stays gone once it syncs. Again with a past Workout logged for a day before the Assessment: it goes too. In airplane mode, a Workout still Pending ends it as well.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR3** With the results still on Today, dismiss them (×): they stay gone after leaving Today and force-quitting.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR4** Open the Assessment Workout in History: "Assessment results ›" sits under Volume, Sets and Time and opens that Assessment's results. For an older Assessment, its tests show and no Starting Working Levels. Back returns to the Workout. A Workout that isn't an Assessment Workout, or one still waiting to sync, has no such link.
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)
