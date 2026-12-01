@@ -54,6 +54,51 @@ describe("workingLevelLine", () => {
     ]);
   });
 
+  // The new Block's first Workout can move the level the day before its retest (#214 Simulator re-run)
+  it("skips a Workout's move that an Assessment replaces within a day", () => {
+    const monday: WorkingLevelLogEntry = {
+      date: "2026-12-14T17:00:00.000Z",
+      slug: "push-up",
+      from: { unit: "reps", reps: 12 },
+      to: { unit: "reps", reps: 13 },
+      cause: { kind: "workout", workoutId: "2f7f1c43-6a0e-4b5e-8f2d-9b8a8a6f8c11" },
+    };
+    const retest: WorkingLevelLogEntry = {
+      date: "2026-12-15T17:00:00.000Z",
+      slug: "push-up",
+      from: { unit: "reps", reps: 13 },
+      to: { unit: "reps", reps: 10 },
+      cause: ASSESSMENT,
+    };
+
+    expect(workingLevelLine([deload, monday, retest], "reps", "America/New_York")).toEqual([
+      { date: "2026-12-07T05:00:00.000Z", value: 8 },
+      { date: "2026-12-15T17:00:00.000Z", value: 10 },
+    ]);
+  });
+
+  it("keeps a Workout's move when the next Assessment is more than a day later", () => {
+    const monday: WorkingLevelLogEntry = {
+      date: "2026-12-21T17:00:00.000Z",
+      slug: "push-up",
+      from: { unit: "reps", reps: 12 },
+      to: { unit: "reps", reps: 13 },
+      cause: { kind: "workout", workoutId: "2f7f1c43-6a0e-4b5e-8f2d-9b8a8a6f8c11" },
+    };
+    const retest: WorkingLevelLogEntry = {
+      date: "2026-12-23T17:00:00.000Z",
+      slug: "push-up",
+      from: { unit: "reps", reps: 13 },
+      to: { unit: "reps", reps: 10 },
+      cause: ASSESSMENT,
+    };
+
+    expect(workingLevelLine([monday, retest], "reps", "America/New_York")).toEqual([
+      { date: "2026-12-21T17:00:00.000Z", value: 13 },
+      { date: "2026-12-23T17:00:00.000Z", value: 10 },
+    ]);
+  });
+
   it("comes back up after the deload week when the next move is a week or more later", () => {
     const later: WorkingLevelLogEntry = {
       date: "2026-12-21T18:00:00.000Z",

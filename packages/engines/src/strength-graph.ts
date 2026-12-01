@@ -46,7 +46,9 @@ function levelValue(target: WorkingLevelTarget, measure: PrMeasure): number | nu
 // The Working Level line (spec #214 stories 55 and 69) from an Exercise's logged moves, oldest first: a step at each
 // move. A deload week's lighter target lasts that week, so the line comes back up to the level it lightened the Monday
 // after, unless something moved it in the meantime. Nothing is logged for that, as nothing moved. A move in the week
-// after (a retest the next day, say) is where the line goes straight to, so it doesn't spike up for a day or two
+// after (a retest the next day, say) is where the line goes straight to, so it doesn't spike up for a day or two. Nor
+// is a Workout's move that an Assessment replaces within a day drawn, such as the new Block's first Workout the day
+// before its retest
 export function workingLevelLine(
   moves: readonly WorkingLevelLogEntry[],
   measure: PrMeasure,
@@ -54,6 +56,7 @@ export function workingLevelLine(
 ): WorkingLevelStep[] {
   const steps: WorkingLevelStep[] = [];
   moves.forEach((move, i) => {
+    if (replacedByAssessment(move, moves[i + 1])) return;
     steps.push({ date: move.date, value: levelValue(move.to, measure) });
     if (move.cause.kind !== "deload" || !move.from) return;
     const weekEnd = startOfLocalDate(daysFrom(move.cause.weekStart, 7), timeZone);
@@ -65,6 +68,11 @@ export function workingLevelLine(
   });
   return steps;
 }
+
+const replacedByAssessment = (move: WorkingLevelLogEntry, next: WorkingLevelLogEntry | undefined) =>
+  move.cause.kind === "workout" &&
+  next?.cause.kind === "assessment" &&
+  Date.parse(next.date) - Date.parse(move.date) <= 24 * 60 * 60 * 1000;
 
 // An Exercise the user logged Sets on, with when its first and last Workouts started (ISO)
 export type ExerciseDone = { slug: string; first: string; last: string };

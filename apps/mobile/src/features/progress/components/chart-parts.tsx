@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { fontSizes, lineHeight, radii, spacing, useTheme } from "@/theme";
@@ -13,16 +13,30 @@ export function NotLoaded({ needsConnection, message }: { needsConnection: boole
   return needsConnection ? <Text color="muted">{message}</Text> : <Spinner />;
 }
 
-// The panel under a chart telling what was tapped, read out as it changes. It keeps the tallest height it has had, so
-// a shorter detail in place of the hint doesn't move the page under the finger (#214 Simulator checks); remount it
-// (a key) when what it can show changes
-export function ChartDetail({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
+// The tallest height a chart's detail panel has had, so a shorter detail or hint in its place doesn't move the page
+// under the finger (#214 Simulator checks). Held by a card whose panel remounts, as the strength graph's does while
+// the next Exercise loads, so it keeps the height across Exercises
+export function useDetailHeight() {
   const [minHeight, setMinHeight] = useState(DETAIL_MIN_HEIGHT);
+  return {
+    minHeight,
+    onLayout: ({ nativeEvent }: LayoutChangeEvent) =>
+      setMinHeight((height) => Math.max(height, nativeEvent.layout.height)),
+  };
+}
+
+type DetailHeight = ReturnType<typeof useDetailHeight>;
+
+// The panel under a chart telling what was tapped, read out as it changes. It keeps the tallest height it has had, or
+// the one its card holds
+export function ChartDetail({ children, height }: { children: ReactNode; height?: DetailHeight }) {
+  const { colors } = useTheme();
+  const own = useDetailHeight();
+  const { minHeight, onLayout } = height ?? own;
   return (
     <View
       accessibilityLiveRegion="polite"
-      onLayout={({ nativeEvent }) => setMinHeight((height) => Math.max(height, nativeEvent.layout.height))}
+      onLayout={onLayout}
       style={[styles.detail, { backgroundColor: colors.surface, minHeight }]}
     >
       {children}
