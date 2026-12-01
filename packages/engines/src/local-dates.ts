@@ -40,3 +40,31 @@ export function weekDates(date: string): string[] {
 export function mondayOfDate(date: string): string {
   return daysFrom(date, -((calendarDay(date).getUTCDay() + 6) % 7));
 }
+
+// How far the timezone's clocks are ahead of UTC at this moment, in ms
+function offsetMs(at: number, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    })
+      .formatToParts(new Date(at))
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  const { year, month, day, hour, minute, second } = parts as Record<string, number>;
+  return Date.UTC(year!, month! - 1, day!, hour!, minute!, second!) - Math.floor(at / 1000) * 1000;
+}
+
+// The moment a calendar date starts in the timezone, its midnight: UTC midnight taken back by the timezone's offset,
+// worked out twice in case the clocks change between the two
+export function startOfLocalDate(date: string, timeZone: string): Date {
+  const midnightUtc = Date.parse(`${date}T00:00:00Z`);
+  const guess = midnightUtc - offsetMs(midnightUtc, timeZone);
+  return new Date(midnightUtc - offsetMs(guess, timeZone));
+}

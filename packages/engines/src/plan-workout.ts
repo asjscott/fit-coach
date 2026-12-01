@@ -10,6 +10,7 @@ import {
   type SetTarget,
   type WeightUnit,
   type WorkingLevel,
+  type WorkingLevelTarget,
 } from "@fit/shared";
 import { withAlternatives, type Candidate } from "./alternative-exercises";
 import { exerciseBySlug, EXERCISES } from "./data/exercises";
@@ -48,7 +49,7 @@ import {
   type WeeklyBudget,
 } from "./weekly-budget";
 import { asDone } from "./working-level-sections";
-import { workingLevelsOn } from "./working-levels";
+import { isSameTarget, levelTarget, workingLevelsOn } from "./working-levels";
 import { secondsForSets } from "./workout-length";
 
 // Always the Long version: the day's Workout cuts it to length (daysWorkout)
@@ -138,6 +139,24 @@ function deloaded(target: SetTarget, exercise: Exercise, equipmentProfile: Profi
     case "seconds":
       return { ...target, seconds: deloadedSeconds(target.seconds) };
   }
+}
+
+// Each Working Level the deload week makes lighter on this profile, from its usual target to the deload's, as the
+// Working Level log records them (#215): every level the planner could prescribe, as possibleExercises finds them,
+// whether or not this week's plan picks it
+export function deloadTargets(
+  input: Pick<PlanWorkoutInput, "workingLevels" | "assessment" | "equipmentProfile">,
+): { slug: string; from: WorkingLevelTarget; to: WorkingLevelTarget }[] {
+  const { equipmentProfile } = input;
+  return [...workingLevelsOn(input).values()].flatMap((level) => {
+    const exercise = exerciseBySlug(level.slug);
+    if (!exercise || exercise.recovery || isJump(exercise) || !isAvailable(exercise, equipmentProfile)) return [];
+    const target = targetFrom(level, exercise, equipmentProfile);
+    if (!target) return [];
+    const from = levelTarget(level);
+    const to = deloaded(target, exercise, equipmentProfile);
+    return isSameTarget(from, to) ? [] : [{ slug: level.slug, from, to }];
+  });
 }
 
 // An Exercise whose Working Level has outgrown it, such as a bodyweight seed above 15 reps, gives way to its
