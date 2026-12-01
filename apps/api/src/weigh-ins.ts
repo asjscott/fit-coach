@@ -86,7 +86,7 @@ export async function weightTrend(clerkUserId: string): Promise<WeightTrend> {
   const trend = all.map(({ date, week, kg }) => ({ date, week, kg }));
   const latest = trend.at(-1);
   const fourWeeksBefore = latest && daysFrom(latest.week, -28);
-  const start = fourWeeksBefore && trend.findLast((weighIn) => weighIn.week <= fourWeeksBefore);
+  const start = fourWeeksBefore && trend.filter((weighIn) => weighIn.week <= fourWeeksBefore).at(-1);
   return {
     weighIns: trend,
     sinceFirstKg: latest && trend.length > 1 ? kgChange(latest.kg, trend[0]!.kg) : null,
