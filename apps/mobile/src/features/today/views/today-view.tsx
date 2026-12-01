@@ -18,7 +18,7 @@ import { Screen } from "@/components/screen";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useChosenTests } from "@/features/assessment/hooks/use-chosen-tests";
-import { useLatestAssessment } from "@/features/assessment/hooks/use-latest-assessment";
+import { useAssessmentResults } from "@/features/assessment/hooks/use-assessment-results";
 import { useCurrentUser, useTimeZone, useWeightUnit } from "@/features/user/current-user-provider";
 import { ForgottenWorkoutModal } from "@/features/workouts/components/forgotten-workout-modal";
 import { PastWorkoutSheet } from "@/features/workouts/components/past-workout-sheet";
@@ -101,7 +101,7 @@ export default function TodayView() {
   const daysPerWeek = user?.profile.daysPerWeek;
   const unit = useWeightUnit();
   const timeZone = useTimeZone();
-  const { latest: latestAssessment } = useLatestAssessment();
+  const { results: latestAssessment } = useAssessmentResults();
   const { plannedWorkout: latestPlan, stale: planIsStale } = usePlannedWorkout();
   const { dismissed, dismiss } = useDismissedOffer();
   const tests = useChosenTests();
