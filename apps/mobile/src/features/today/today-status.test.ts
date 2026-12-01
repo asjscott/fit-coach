@@ -4,6 +4,7 @@ import {
   mobilityTotalLine,
   asksActivityLevel,
   lastWorkoutHeadline,
+  streakBadge,
   checkInLighterRow,
   showsCheckIn,
   supersetWithLabel,
@@ -321,5 +322,17 @@ describe("lastWorkoutHeadline", () => {
 
   it("gives the weekday within the week, and calls a Workout with no known Exercise a Workout", () => {
     expect(lastWorkoutHeadline(workout(22, [["not-in-the-library", 2]]), now)).toBe("Last workout · Workout · Sunday");
+  });
+});
+
+describe("streakBadge", () => {
+  it("shows the Weekly Streak beside today's date from 1 week", () => {
+    expect(streakBadge(1)).toBe("🔥 1");
+    expect(streakBadge(3)).toBe("🔥 3");
+  });
+
+  it("is hidden at 0, and when the streak can't be worked out", () => {
+    expect(streakBadge(0)).toBeNull();
+    expect(streakBadge(null)).toBeNull();
   });
 });

@@ -198,3 +198,6 @@ export const showsCheckIn = ({
 // The last Workout on Today, in one line: "Last workout · Chest, back and quads · Yesterday"
 export const lastWorkoutHeadline = (workout: FinishedWorkoutSets, now: Date) =>
   `Last workout · ${workoutName(workout)} · ${relativeDayLabel(workout.startedAt, now)}`;
+
+// The Weekly Streak at the right of today's date: "🔥 3", or null at 0 and when it can't be worked out (offline)
+export const streakBadge = (streak: number | null) => (streak ? `🔥 ${streak}` : null);
