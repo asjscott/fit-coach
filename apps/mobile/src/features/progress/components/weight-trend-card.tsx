@@ -2,19 +2,18 @@ import { WeightTrend } from "@fit/shared";
 import { localDateOf } from "@fit/engines";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useTimeZone, useWeightUnit } from "@/features/user/current-user-provider";
-import { radii, spacing, useTheme } from "@/theme";
+import { spacing } from "@/theme";
 import { type ChartRange, DEFAULT_RANGE } from "../chart";
 import { weightTrendView } from "../weight-trend";
+import { ChartDetail, NotLoaded } from "./chart-parts";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
 // The weight trend (spec #214 stories 10 to 18): the two changes as its headline, then a point for each Weigh-in. The
 // trend is undefined until it loads or the phone's copy is read; with neither offline, it needs a connection
 export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTrend; needsConnection: boolean }) {
-  const { colors } = useTheme();
   const unit = useWeightUnit();
   const timeZone = useTimeZone();
   const [range, setRange] = useState<ChartRange>(DEFAULT_RANGE);
@@ -28,11 +27,7 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
         Weight trend
       </Text>
       {!view ? (
-        needsConnection ? (
-          <Text color="muted">The weight trend needs a connection.</Text>
-        ) : (
-          <Spinner />
-        )
+        <NotLoaded needsConnection={needsConnection} message="The weight trend needs a connection." />
       ) : view.kind === "empty" ? (
         <Text color="muted">{view.message}</Text>
       ) : (
@@ -61,7 +56,7 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
           ) : (
             <Text color="muted">{view.noneInRange}</Text>
           )}
-          <View accessibilityLiveRegion="polite" style={[styles.detail, { backgroundColor: colors.surface }]}>
+          <ChartDetail>
             {detail ? (
               <>
                 <Text size="sm" color="muted">
@@ -74,7 +69,7 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
                 Tap a point for its date and weight.
               </Text>
             )}
-          </View>
+          </ChartDetail>
         </>
       )}
     </View>
@@ -85,5 +80,4 @@ const styles = StyleSheet.create({
   card: { gap: spacing[3] },
   changes: { flexDirection: "row", gap: spacing[6] },
   change: { gap: 2 },
-  detail: { padding: spacing[4], borderRadius: radii.md, gap: 2 },
 });

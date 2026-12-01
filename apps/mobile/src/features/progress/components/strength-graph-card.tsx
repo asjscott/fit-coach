@@ -16,14 +16,14 @@ import {
   SelectScrollView,
   SelectTrigger,
 } from "@/components/select";
-import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useTimeZone, useWeightUnit } from "@/features/user/current-user-provider";
 import { exerciseName } from "@/features/workouts/library";
-import { radii, spacing, useTheme } from "@/theme";
+import { spacing } from "@/theme";
 import { type ChartRange, DEFAULT_RANGE } from "../chart";
 import type { StrengthGraphData } from "../hooks/use-strength-graph";
 import { strengthGraphView } from "../strength-graph";
+import { ChartDetail, NotLoaded } from "./chart-parts";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
@@ -38,7 +38,6 @@ export function StrengthGraphCard({
   strength: StrengthGraphData;
   needsConnection: boolean;
 }) {
-  const { colors } = useTheme();
   const unit = useWeightUnit();
   const timeZone = useTimeZone();
   const [range, setRange] = useState<ChartRange>(DEFAULT_RANGE);
@@ -67,11 +66,7 @@ export function StrengthGraphCard({
         Strength
       </Text>
       {!exercises ? (
-        needsConnection ? (
-          <Text color="muted">The strength graph needs a connection.</Text>
-        ) : (
-          <Spinner />
-        )
+        <NotLoaded needsConnection={needsConnection} message="The strength graph needs a connection." />
       ) : !slug ? (
         <Text color="muted">Your strength graph shows once you've logged a Set.</Text>
       ) : (
@@ -96,11 +91,7 @@ export function StrengthGraphCard({
             </SelectPortal>
           </Select>
           {!view ? (
-            needsConnection ? (
-              <Text color="muted">This Exercise's graph needs a connection.</Text>
-            ) : (
-              <Spinner />
-            )
+            <NotLoaded needsConnection={needsConnection} message="This Exercise's graph needs a connection." />
           ) : (
             <>
               <View style={styles.headline}>
@@ -131,7 +122,7 @@ export function StrengthGraphCard({
               ) : (
                 <Text color="muted">No Workouts with this Exercise in this range.</Text>
               )}
-              <View accessibilityLiveRegion="polite" style={[styles.detail, { backgroundColor: colors.surface }]}>
+              <ChartDetail>
                 {detail ? (
                   <>
                     <Text weight="bold">{detail.label}</Text>
@@ -165,7 +156,7 @@ export function StrengthGraphCard({
                       .join(" ")}
                   </Text>
                 )}
-              </View>
+              </ChartDetail>
             </>
           )}
         </>
@@ -177,6 +168,5 @@ export function StrengthGraphCard({
 const styles = StyleSheet.create({
   card: { gap: spacing[3] },
   headline: { gap: 2 },
-  detail: { padding: spacing[4], borderRadius: radii.md, gap: 2 },
   link: { alignSelf: "flex-start" },
 });
