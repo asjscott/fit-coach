@@ -170,7 +170,8 @@ ones still parse, sync and pair, but none is started any more.
 Today offer (packages/engines/src/assessment-offer.ts assessmentOffer, rendered by
   apps/mobile/src/features/today/components/assessment-section.tsx): start, naming the untested
   Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link
-  while no other Workout was logged (latest Set's loggedAt) after the Assessment's lastStartedAt (#218), each dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
+  while no other Workout was logged (latest Set's loggedAt) after the Assessment's lastStartedAt (#218), each
+  dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
 Retake: Profile (features/user/views/profile-view.tsx) starts it, unless canAssess is false
 Starting (features/assessment/hooks/use-start-assessment.ts → Logbook.startAssessment in packages/engines/src/logbook.ts)
   └─ chooseTests (packages/engines/src/assessment-tests.ts): ranked list per Pattern, first available and safe;

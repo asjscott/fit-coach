@@ -35,9 +35,10 @@ const decorative = {
 } as const;
 
 // Progress's shared chart (spec #214): dated points joined by a line over a time axis, with solid vertical lines (Block
-// starts), dashed vertical markers (Assessments), shaded bands (deload weeks) and a dashed step line (the Working Level) behind them. lineChart in ../chart places everything; this
-// only draws it. Each point's slot, the part of the plot nearer it than its neighbours, is its button. Markers and bands
-// can be tapped too when given a handler, from a strip above the plot, as points take the plot's whole height
+// starts), dashed vertical markers (Assessments), shaded bands (deload weeks) and a dashed step line (the Working Level)
+// behind them. lineChart in ../chart places everything; this only draws it. Each point's slot, the part of the plot
+// nearer it than its neighbours, is its button. Markers and bands can be tapped too when given a handler, from a strip
+// above the plot, as points take the plot's whole height
 export function LineChart({
   chart,
   selected,

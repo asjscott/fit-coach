@@ -170,6 +170,10 @@ _Avoid_: Baseline, test results, fitness test
 What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and no range for a carry), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
 _Avoid_: Exercise state, starting load, current weight
 
+**Working Level log**:
+Every move of one Exercise's Working Level, dated, with what moved it: a Workout's progression, an Assessment or retest, or a deload week lightening it. The strength graph on Progress draws its Working Level line from it, back up at the end of a deload week though nothing is logged then. Kept since the strength graph arrived, so earlier moves aren't in it.
+_Avoid_: Level history, progression history
+
 **Reference Strength**:
 The user's estimated one-rep maximum in kg on a Pattern's barbell lift (for core, the seconds they can hold a plank), from which the Working Levels of every Exercise in that Pattern follow.
 _Avoid_: Strength score, base e1RM
