@@ -205,6 +205,11 @@ Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in w
   (the stored one, as a retried onboarding save sends, is taken). A Weigh-in never touches Working Levels. The date
   window (today and the 6 days before, in the user's timezone) is `loggableDates` / `isLoggableDate` in `@fit/engines`,
   for Food Entries and water too; routes check it with `requireLoggableDate` (`apps/api/src/loggable-date.ts`).
+- **The Daily Targets' kcal start from Measured TDEE once it's in use** (#217, ADR 0010, `apps/api/src/measured-tdee.ts`):
+  `PUT /weigh-ins/:date` runs `recalculateMeasuredTdee` for the latest Weigh-in's week before `keepTodaysTargets`, which
+  passes the latest week's `startingKcal` to `dailyTargets` (none while `onEstimate`). Food logging never recalculates
+  it. `GET /user`'s `targetsStart` says where they start from. Route tests walk a fake clock a day at a time
+  (`routes/measured-tdee.test.ts` `live`), since Weigh-ins and food are only loggable for 7 days.
 - **Only weighted tests are rated.** A bodyweight or timed test is one unrated Set to the most reps or seconds the user
   can do, and that Set is its maximum; the Logbook refuses an unrated weighted test Set.
 - **A done test takes no more Sets** (#52): the Logbook refuses one once `hasTestResult` (a bodyweight or timed test's

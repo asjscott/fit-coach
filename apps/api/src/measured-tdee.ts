@@ -84,10 +84,7 @@ export async function recalculateMeasuredTdee(user: OnboardedDoc): Promise<void>
   const estimateKcal = estimateOf(user);
   const [result, before] = await Promise.all([measuredTdeeNow(user, estimateKcal), latestWeek(clerkUserId, monday)]);
   const previousStartingKcal = before && !before.onEstimate ? before.startingKcal : estimateKcal;
-  const startingKcal = stepStartingKcal(
-    previousStartingKcal,
-    result.kind === "value" ? result.kcal : estimateKcal,
-  );
+  const startingKcal = stepStartingKcal(previousStartingKcal, result.kind === "value" ? result.kcal : estimateKcal);
   const week = {
     measuredTdee: result,
     estimateKcal,
@@ -110,7 +107,8 @@ export async function startingKcalOf(user: OnboardedDoc): Promise<number | undef
 export async function targetsStartOf(user: OnboardedDoc): Promise<TargetsStart> {
   const estimateKcal = estimateOf(user);
   const latest = await latestWeek(user.clerkUserId);
-  if (!latest) return { measuredTdee: await measuredTdeeNow(user, estimateKcal), estimateKcal, startingKcal: estimateKcal };
+  if (!latest)
+    return { measuredTdee: await measuredTdeeNow(user, estimateKcal), estimateKcal, startingKcal: estimateKcal };
   return {
     measuredTdee: latest.measuredTdee,
     estimateKcal,
@@ -120,9 +118,6 @@ export async function targetsStartOf(user: OnboardedDoc): Promise<TargetsStart> 
 
 // The week's Measured TDEE document, and the one before it, for what the week did to the targets; null without one
 export async function findMeasuredTdeeWeeks(clerkUserId: string, monday: string) {
-  const [week, before] = await Promise.all([
-    weeks.findOne({ clerkUserId, monday }),
-    latestWeek(clerkUserId, monday),
-  ]);
+  const [week, before] = await Promise.all([weeks.findOne({ clerkUserId, monday }), latestWeek(clerkUserId, monday)]);
   return { week, before };
 }
