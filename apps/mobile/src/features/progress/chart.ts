@@ -14,7 +14,9 @@ const MONTHS_BACK: Record<Exclude<ChartRange, "all">, number> = { "3m": 3, "6m":
 
 // A local date ("2026-09-01") on each
 export type ChartPoint = { id: string; date: string; value: number };
+// A marker can be tapped; a line, such as a Block start, only shows where something began
 export type ChartMarker = { id: string; date: string };
+export type ChartLine = { id: string; date: string };
 // Its days from `from` to `to`, both whole
 export type ChartBand = { id: string; from: string; to: string };
 // A level held from its date until the next step's, the last until today; none where value is null
@@ -73,11 +75,12 @@ function monthStarts(start: number, end: number) {
 }
 
 // Where everything on a chart goes for the range: All from the first point to today, otherwise 3 or 6 months back from
-// today. Points, markers and bands outside it are left out, a band starting before it cut at its edge. Steps draw a
+// today. Points, markers, lines and bands outside it are left out, a band starting before it cut at its edge. Steps draw a
 // level as a stepped line, in pieces broken where it has no value, the step before the range held from its start
 export function lineChart({
   points,
   markers = [],
+  lines = [],
   bands = [],
   steps = [],
   range,
@@ -85,6 +88,7 @@ export function lineChart({
 }: {
   points: ChartPoint[];
   markers?: ChartMarker[];
+  lines?: ChartLine[];
   bands?: ChartBand[];
   steps?: ChartStep[];
   range: ChartRange;
@@ -121,6 +125,7 @@ export function lineChart({
       slot: { left: edges[i]!, width: edges[i + 1]! - edges[i]! },
     })),
     markers: markers.filter((marker) => inRange(marker.date)).map(({ id, date }) => ({ id, x: xOf(date) })),
+    lines: lines.filter((line) => inRange(line.date)).map(({ id, date }) => ({ id, x: xOf(date) })),
     bands: bands.flatMap(({ id, from, to }) => {
       const [left, right] = [Math.max(dayNumber(from), start), Math.min(dayNumber(to) + 1, end)];
       return right > left ? [{ id, x: (left - start) / span, width: (right - left) / span }] : [];

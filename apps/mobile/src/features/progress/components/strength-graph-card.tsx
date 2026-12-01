@@ -27,8 +27,9 @@ import { strengthGraphView } from "../strength-graph";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
-// The strength graph (spec #214 stories 42 to 58): pick an Exercise, then its best Set from each Workout as points and
+// The strength graph (spec #214 stories 42 to 62): pick an Exercise, then its best Set from each Workout as points and
 // the Working Level as a dashed line. A tapped point tells its Set and date, with a link to its Workout in History.
+// Block starts are lines and deload weeks shaded, tapped for "Deload"; an Assessment's marker opens its results.
 // Offline with nothing loaded yet, it needs a connection
 export function StrengthGraphCard({
   strength: { exercises, slug, graph, choose },
@@ -53,6 +54,7 @@ export function StrengthGraphCard({
       timeZone,
     });
   const detail = view && selected ? view.details[selected] : undefined;
+  const deload = view && selected ? view.deloads[selected] : undefined;
 
   const pick = (picked: string) => {
     setSelected(null);
@@ -121,6 +123,10 @@ export function StrengthGraphCard({
                   onSelect={setSelected}
                   valueLabel={view.valueLabel}
                   pointLabel={(id) => view.details[id]!.label}
+                  bandLabel={(id) => `${view.deloads[id]!.label}, ${view.deloads[id]!.dates}`}
+                  onSelectBand={setSelected}
+                  markerLabel={(id) => view.assessments[id]!.label}
+                  onSelectMarker={(id) => router.push({ pathname: "/assessment-results", params: { id } })}
                 />
               ) : (
                 <Text color="muted">No Workouts with this Exercise in this range.</Text>
@@ -139,11 +145,24 @@ export function StrengthGraphCard({
                       onPress={() => router.push({ pathname: "/history/[id]", params: { id: detail.workoutId } })}
                     />
                   </>
+                ) : deload ? (
+                  <>
+                    <Text weight="bold">{deload.label}</Text>
+                    <Text size="sm" color="muted">
+                      {deload.dates}
+                    </Text>
+                  </>
                 ) : (
                   <Text size="sm" color="muted">
-                    {view.chart.steps.length
-                      ? "Tap a point for its Set and date. The dashed line is your Working Level."
-                      : "Tap a point for its Set and date."}
+                    {[
+                      "Tap a point for its Set and date.",
+                      view.chart.steps.length ? "The dashed line is your Working Level." : null,
+                      view.chart.lines.length ? "A solid line starts each Block." : null,
+                      view.chart.bands.length ? "Shaded weeks are deload weeks." : null,
+                      view.chart.markers.length ? "Tap a dot above the graph for that Assessment's results." : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                   </Text>
                 )}
               </View>

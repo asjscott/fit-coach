@@ -102,6 +102,10 @@ describe("a Progress chart", () => {
         { id: "before", date: "2026-08-01" },
         { id: "block", date: "2026-09-11" },
       ],
+      lines: [
+        { id: "line before", date: "2026-08-31" },
+        { id: "line", date: "2026-09-06" },
+      ],
       bands: [
         { id: "deload", from: "2026-09-16", to: "2026-09-22" },
         { id: "earlier", from: "2026-07-01", to: "2026-07-07" },
@@ -112,6 +116,8 @@ describe("a Progress chart", () => {
     });
 
     expect(chart.markers).toEqual([{ id: "block", x: 1 / 3 }]);
+    // Plain lines, such as Block starts, go where markers do
+    expect(chart.lines).toEqual([{ id: "line", x: 5 / 30 }]);
     // A band covers its days whole: 16 to 22 September ends where 23 September starts
     expect(chart.bands).toEqual([
       { id: "deload", x: 15 / 30, width: 7 / 30 },

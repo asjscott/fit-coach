@@ -24,6 +24,9 @@ const squats: StrengthGraph = {
     },
   ],
   workingLevel: [{ date: "2026-11-25T10:00:00.000Z", value: 114 }],
+  blockStarts: [],
+  deloadWeeks: [],
+  assessments: [],
 };
 
 const exercise = (slug: string, movedUpFrom: StrengthExercise["movedUpFrom"] = null): StrengthExercise => ({
@@ -104,6 +107,54 @@ describe("the strength graph", () => {
     );
     expect(view({ ...squats, measure: "load", points: [] }).noPoints).toBe(
       "Points show for Sets of 8 reps or more, as they do for PRs.",
+    );
+  });
+});
+
+// Blocks, deload weeks and Assessments (stories 59 to 62, ticket #220): a Block that started on 2 November with its
+// Assessment on Tuesday 3 November, the deload week of 30 November and the next Block from 7 December
+describe("the strength graph's Blocks and Assessments", () => {
+  const assessmentId = "00000000-0000-4000-8000-0000000000aa";
+  const blocks: StrengthGraph = {
+    ...squats,
+    points: [
+      { ...squats.points[0]!, date: "2026-11-03T10:00:00.000Z" },
+      { ...squats.points[1]!, date: "2026-12-08T10:00:00.000Z" },
+    ],
+    blockStarts: ["2026-11-02", "2026-12-07"],
+    deloadWeeks: [{ from: "2026-11-30", to: "2026-12-06" }],
+    assessments: [{ id: assessmentId, date: "2026-11-03T09:00:00.000Z" }],
+  };
+  const today = "2026-12-12";
+
+  // Story 59, on the plot from the first point: 2 November's Block start is before it
+  it("draws a line at each Block start on the plot", () => {
+    const { chart } = view(blocks, { today });
+
+    expect(chart.lines).toEqual([{ id: "block-2026-12-07", x: 34 / 39 }]);
+  });
+
+  // Story 60
+  it("shades each deload week, labelled Deload with its dates when tapped", () => {
+    const shown = view(blocks, { today });
+
+    expect(shown.chart.bands).toEqual([{ id: "deload-2026-11-30", x: 27 / 39, width: 7 / 39 }]);
+    expect(shown.deloads["deload-2026-11-30"]).toEqual({ label: "Deload", dates: "30 Nov\u2009–\u20096 Dec" });
+  });
+
+  // Stories 61 and 62: on the Assessment's day, its results to open by its id
+  it("marks each Assessment that tested the Exercise, by its id, on its day", () => {
+    const shown = view(blocks, { today });
+
+    expect(shown.chart.markers).toEqual([{ id: assessmentId, x: 0 }]);
+    expect(shown.assessments[assessmentId]).toEqual({ label: "Assessment on 3 Nov, open its results" });
+  });
+
+  it("dates an Assessment by the user's day, not UTC's", () => {
+    const late = { ...blocks, assessments: [{ id: assessmentId, date: "2026-11-04T03:00:00.000Z" }] };
+
+    expect(view(late, { today, timeZone: "America/New_York" }).assessments[assessmentId]!.label).toBe(
+      "Assessment on 3 Nov, open its results",
     );
   });
 });

@@ -19,6 +19,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
 - **Assessment results leave Today (#218), on the phones:** AR1–AR4.
 - **Strength graph (#219), on the phones' Release builds:** SG1–SG7.
+- **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT5.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
@@ -509,6 +510,19 @@ Needs an account with Workouts over a few months: weighted, bodyweight and timed
 - [ ] **SG6** 3 months | 6 months | All work as on the weight trend, the Working Level line held from the range's left edge.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **SG7** With the graph loaded once, turn on airplane mode, force-quit and reopen on Progress: the same Exercise's graph under the banner. Pick an Exercise never opened online: "This Exercise's graph needs a connection." Sign out, sign in as another account, airplane mode, open Progress: none of the first account's graph, and "The strength graph needs a connection."
+
+## Blocks, deloads and Assessments on the strength graph (#220)
+
+Needs an account with an Assessment at least 6 weeks ago and a retest since, a Workout of a tested Exercise in most weeks, and an Exercise no Assessment tested (the dev account seeded through the API, or yours). Light and dark.
+
+- [ ] **BG1** On a tested Exercise's graph (All), a solid vertical line starts each Block: the Monday of each Assessment's week, then every 5 weeks until the retest's week starts a new one. The hint under the chart says "A solid line starts each Block."
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG2** Each deload week (the 5th of a Block the retest didn't cut short) is shaded across the plot, with a bar above it. Tap the bar: the panel reads "Deload" and the week's dates, and the shading darkens. Tap a point: the panel goes back to its Set.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG3** A dashed line with a dot above the plot marks each Assessment on the day it finished. Tap the first dot: that Assessment's results open (its top Sets, not the retest's); Back returns to Progress. The retest's dot opens the retest's results with its Working Levels.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG4** The Exercise no Assessment tested has the Block lines and deload shading but no Assessment dots. 3 months | 6 months leave out lines, shading and dots before the range, a deload week cut at its left edge. With VoiceOver / TalkBack, the bars read "Deload, <dates>" and the dots "Assessment on <date>, open its results".
+  - iOS: Result: · Android: Result: · Notes:
 
 ## Measured TDEE on Progress, Profile and the Week Summary (#221)
 
