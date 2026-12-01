@@ -51,6 +51,7 @@ export * from "./up-next";
 export * from "./week-ledger";
 export * from "./weekly-streak";
 export * from "./weekly-budget";
+export * from "./weight-trend";
 export * from "./week-summary";
 export * from "./week-verdict";
 export * from "./workout-length";

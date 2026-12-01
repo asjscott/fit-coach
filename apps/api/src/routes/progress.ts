@@ -1,9 +1,10 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { weightTrend } from "@fit/engines";
 import { ErrorResponse, StrengthExercises, StrengthGraph, WeightTrend } from "@fit/shared";
 import { z } from "zod";
 import { requireAuth, userIdOf } from "../auth";
 import { strengthExercises, strengthGraph } from "../strength-graph";
-import { weightTrend } from "../weigh-ins";
+import { findWeighIns } from "../weigh-ins";
 
 // The signed-in user's Progress: what the charts on the Progress tab draw
 export const progressRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -12,7 +13,7 @@ export const progressRoutes: FastifyPluginAsyncZod = async (app) => {
 
   // The weight trend: every Weigh-in oldest first, kg on the wire, and its headline changes. None before onboarding
   app.get("/progress/weight", { schema: { response: { 200: WeightTrend } } }, async (req) =>
-    weightTrend(userIdOf(req)!),
+    weightTrend(await findWeighIns(userIdOf(req)!)),
   );
   // The strength graph's Exercises: those with Sets, except ones with no PR (carries), most recently done first
   app.get("/progress/strength", { schema: { response: { 200: StrengthExercises } } }, async (req) => ({
