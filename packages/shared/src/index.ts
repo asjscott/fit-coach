@@ -11,6 +11,7 @@ export * from "./error-reporting";
 export * from "./health";
 export * from "./nutrition";
 export * from "./planned-workouts";
+export * from "./progress";
 export * from "./progression";
 export * from "./tell-the-coach";
 export * from "./units";

@@ -7,7 +7,8 @@ export const LOGGABLE_DAYS = 7;
 // A calendar date as noon UTC, so stepping by days on it is never shifted by daylight saving
 const calendarDay = (date: string) => new Date(`${date}T12:00:00Z`);
 
-function daysFrom(date: string, days: number): string {
+// The calendar date this many days after another, before it when negative
+export function daysFrom(date: string, days: number): string {
   const day = calendarDay(date);
   day.setUTCDate(day.getUTCDate() + days);
   return day.toISOString().slice(0, 10);

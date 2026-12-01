@@ -1,5 +1,5 @@
-import { localDateOf, mondayOf, mondayOfDate } from "@fit/engines";
-import type { WeighIn } from "@fit/shared";
+import { daysFrom, localDateOf, mondayOf, mondayOfDate } from "@fit/engines";
+import type { WeighIn, WeightTrend } from "@fit/shared";
 import { db } from "./db";
 import { ignoringDuplicateKey, upsertRacing } from "./duplicate-key";
 import { users } from "./users";
@@ -74,5 +74,22 @@ export async function weighInChange(clerkUserId: string, monday: string) {
     weighIns.findOne({ clerkUserId, week: { $lt: monday } }, { sort: { week: -1 } }),
   ]);
   if (!thisWeek || !before) return null;
-  return { kg: thisWeek.kg, changeKg: Math.round((thisWeek.kg - before.kg) * 1000) / 1000 };
+  return { kg: thisWeek.kg, changeKg: kgChange(thisWeek.kg, before.kg) };
+}
+
+const kgChange = (to: number, from: number) => Math.round((to - from) * 1000) / 1000;
+
+// Every Weigh-in, oldest first, with the change since the first and over the last 4 weeks: from the latest Weigh-in in
+// a week at least 4 weeks before the latest's
+export async function weightTrend(clerkUserId: string): Promise<WeightTrend> {
+  const all = await weighIns.find({ clerkUserId }, { sort: { week: 1 } }).toArray();
+  const trend = all.map(({ date, week, kg }) => ({ date, week, kg }));
+  const latest = trend.at(-1);
+  const fourWeeksBefore = latest && daysFrom(latest.week, -28);
+  const start = fourWeeksBefore && trend.findLast((weighIn) => weighIn.week <= fourWeeksBefore);
+  return {
+    weighIns: trend,
+    sinceFirstKg: latest && trend.length > 1 ? kgChange(latest.kg, trend[0]!.kg) : null,
+    lastFourWeeksKg: latest && start ? kgChange(latest.kg, start.kg) : null,
+  };
 }

@@ -10,6 +10,7 @@ import { foodEntryRoutes } from "./routes/food-entries";
 import { foodRoutes } from "./routes/foods";
 import { nutritionHistoryRoutes } from "./routes/nutrition-history";
 import { plannedWorkoutRoutes } from "./routes/planned-workouts";
+import { progressRoutes } from "./routes/progress";
 import { savedFoodRoutes } from "./routes/saved-foods";
 import { savedMealRoutes } from "./routes/saved-meals";
 import { ensureSavedFoodIndexes } from "./saved-foods";
@@ -109,6 +110,7 @@ export async function buildApp({
   await app.register(dayRoutes);
   await app.register(nutritionHistoryRoutes);
   await app.register(weighInRoutes);
+  await app.register(progressRoutes);
   await app.register(foodRoutes, { foodSources: sources });
   await app.register(foodEntryRoutes);
   await app.register(savedFoodRoutes);
