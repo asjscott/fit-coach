@@ -6,6 +6,7 @@ import { LoadingButton } from "@/components/loading-button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { spacing } from "@/theme";
+import { TdeeCard } from "../components/tdee-card";
 import { WeightTrendCard } from "../components/weight-trend-card";
 import { useProgressData } from "../hooks/use-progress-data";
 
@@ -37,7 +38,7 @@ export function ProgressView() {
         <Text color="danger">{failed.error}</Text>
       ) : null}
       <WeightTrendCard trend={weight.data} needsConnection={weight.isOffline} />
-      {/* Slot: the TDEE card (#221) */}
+      <TdeeCard />
       {/* Slot: the strength graph (#219) */}
     </Screen>
   );

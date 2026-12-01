@@ -25,6 +25,7 @@ import {
   WeighInDayRow,
   WeighInRow,
 } from "@/features/nutrition/components/nutrition-rows";
+import { profileTargets, type ProfileTargets } from "@/features/progress/tdee-card";
 import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";
@@ -95,6 +96,7 @@ export default function ProfileView() {
         </Section>
         <Divider />
         <Section label="Nutrition">
+          {user.targetsStart ? <TargetsRow targets={profileTargets(user.targetsStart)} /> : null}
           <ActivityLevelRow />
           <FibreTargetRow />
           <DietRow />
@@ -282,6 +284,21 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
 });
+
+// What the Daily Targets' kcal start from (spec #214 stories 26 and 37), over the Activity Level, the fallback, which
+// stays editable under it
+function TargetsRow({ targets }: { targets: ProfileTargets }) {
+  return (
+    <Stack spacing={1}>
+      <Row label="Targets" value={targets.value} />
+      {targets.note ? (
+        <Text size="sm" color="muted">
+          {targets.note}
+        </Text>
+      ) : null}
+    </Stack>
+  );
+}
 
 function Row({ label, value }: { label: string; value?: string | number }) {
   return (
