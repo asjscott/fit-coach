@@ -39,6 +39,8 @@ export function LoadingButton({
   fullWidth,
   style,
 }: LoadingButtonProps) {
+  // A link's chevron follows its label, as "See workout ›" does
+  const iconAfter = icon === "chevronRight";
   const handlePress = href ? () => router.push(href) : onPress;
 
   return (
@@ -56,8 +58,9 @@ export function LoadingButton({
         <ButtonSpinner />
       ) : (
         <>
-          {!!icon && <ButtonIcon name={icon} />}
+          {!!icon && !iconAfter && <ButtonIcon name={icon} />}
           <ButtonText>{label}</ButtonText>
+          {!!icon && iconAfter && <ButtonIcon name={icon} />}
         </>
       )}
     </Button>
