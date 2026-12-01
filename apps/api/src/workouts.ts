@@ -100,6 +100,32 @@ export async function findPreviousSets(clerkUserId: string, slug: string): Promi
   return newest && previousSets([toWorkout(newest)], slug);
 }
 
+// One of the user's Workouts, or null when it isn't theirs or doesn't exist
+export async function findWorkout(clerkUserId: string, id: string): Promise<Workout | null> {
+  const doc = await workouts.findOne({ clerkUserId, id });
+  return doc && toWorkout(doc);
+}
+
+// The user's Workouts with an Exercise, oldest first (ties broken by id), for its strength graph
+export async function findWorkoutsWith(clerkUserId: string, slug: string): Promise<Workout[]> {
+  const docs = await workouts
+    .find({ clerkUserId, "workoutExercises.slug": slug })
+    .sort({ startedAt: 1, id: 1 })
+    .toArray();
+  return docs.map(toWorkout);
+}
+
+// Each Exercise the user has logged Sets on, with the start of their first and latest Workout with it
+export function exercisesDone(clerkUserId: string) {
+  return workouts
+    .aggregate<{ _id: string; first: Date; last: Date }>([
+      { $match: { clerkUserId } },
+      { $unwind: "$workoutExercises" },
+      { $group: { _id: "$workoutExercises.slug", first: { $min: "$startedAt" }, last: { $max: "$startedAt" } } },
+    ])
+    .toArray();
+}
+
 // Deletes the user's Workout; false when it isn't theirs or doesn't exist. No marker is
 // kept for a deleted Workout (ADR 0001)
 export async function deleteWorkout(clerkUserId: string, id: string) {

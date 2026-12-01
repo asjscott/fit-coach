@@ -44,6 +44,7 @@ export * from "./recovery-workout";
 export { fixedRestChoice, REST_CHOICES, RestChoice } from "./rest-choice";
 export * from "./rest-day";
 export * from "./rest-timer";
+export * from "./strength-graph";
 export { supersetGroups, supersetPartner, supersetTurn, type PlannedProgress } from "./supersets";
 export * from "./training-summaries";
 export * from "./up-next";
