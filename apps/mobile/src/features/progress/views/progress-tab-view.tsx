@@ -23,10 +23,11 @@ export default function ProgressTabView() {
     <View style={[styles.tab, { backgroundColor: colors.bg }]}>
       {view ? (
         <>
-          <View style={styles.switcher}>
+          {/* Opaque down to the content, which scrolls under it and is clipped there */}
+          <View style={[styles.switcher, { backgroundColor: colors.bg }]}>
             <Segmented options={VIEWS} value={view} onChange={choose} />
           </View>
-          <View style={styles.tab}>{view === "progress" ? <ProgressView /> : <HistoryView />}</View>
+          <View style={styles.content}>{view === "progress" ? <ProgressView /> : <HistoryView />}</View>
         </>
       ) : null}
     </View>
@@ -35,5 +36,6 @@ export default function ProgressTabView() {
 
 const styles = StyleSheet.create({
   tab: { flex: 1 },
-  switcher: { paddingHorizontal: spacing[5], paddingTop: spacing[3] },
+  content: { flex: 1, overflow: "hidden" },
+  switcher: { zIndex: 1, paddingHorizontal: spacing[5], paddingTop: spacing[3], paddingBottom: spacing[2] },
 });

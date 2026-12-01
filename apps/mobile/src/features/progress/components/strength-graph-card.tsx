@@ -42,6 +42,8 @@ export function StrengthGraphCard({
   const timeZone = useTimeZone();
   const [range, setRange] = useState<ChartRange>(DEFAULT_RANGE);
   const [selected, setSelected] = useState<string | null>(null);
+  // The last graph's height, kept while the next Exercise's loads, so the page doesn't shrink and jump (#214)
+  const [graphHeight, setGraphHeight] = useState(0);
   const shownGraph = graph?.slug === slug ? graph : undefined;
   const view =
     shownGraph &&
@@ -90,75 +92,82 @@ export function StrengthGraphCard({
               </SelectContent>
             </SelectPortal>
           </Select>
-          {!view ? (
-            <NotLoaded needsConnection={needsConnection} message="This Exercise's graph needs a connection." />
-          ) : (
-            <>
-              <View style={styles.headline}>
-                <Text size="sm" color="muted">
-                  {view.measureLabel}
-                </Text>
-                {view.movedUpFrom ? (
+          <View
+            style={[styles.graph, !view && { minHeight: graphHeight }]}
+            onLayout={({ nativeEvent }) => {
+              if (view) setGraphHeight(nativeEvent.layout.height);
+            }}
+          >
+            {!view ? (
+              <NotLoaded needsConnection={needsConnection} message="This Exercise's graph needs a connection." />
+            ) : (
+              <>
+                <View style={styles.headline}>
                   <Text size="sm" color="muted">
-                    {view.movedUpFrom}
+                    {view.measureLabel}
                   </Text>
-                ) : null}
-              </View>
-              <RangeSwitcher range={range} onChange={setRange} />
-              {view.noPoints ? (
-                <Text color="muted">{view.noPoints}</Text>
-              ) : view.chart.points.length ? (
-                <LineChart
-                  chart={view.chart}
-                  selected={selected}
-                  onSelect={setSelected}
-                  valueLabel={view.valueLabel}
-                  pointLabel={(id) => view.details[id]!.label}
-                  bandLabel={(id) => `${view.deloads[id]!.label}, ${view.deloads[id]!.dates}`}
-                  onSelectBand={setSelected}
-                  markerLabel={(id) => view.assessments[id]!.label}
-                  onSelectMarker={(id) => router.push({ pathname: "/assessment-results", params: { id } })}
-                />
-              ) : (
-                <Text color="muted">No Workouts with this Exercise in this range.</Text>
-              )}
-              <ChartDetail>
-                {detail ? (
-                  <>
-                    <Text weight="bold">{detail.label}</Text>
-                    <LoadingButton
-                      label="Open Workout"
-                      icon="chevronRight"
-                      size="sm"
-                      action="secondary"
-                      variant="link"
-                      style={styles.link}
-                      onPress={() => router.push({ pathname: "/history/[id]", params: { id: detail.workoutId } })}
-                    />
-                  </>
-                ) : deload ? (
-                  <>
-                    <Text weight="bold">{deload.label}</Text>
+                  {view.movedUpFrom ? (
                     <Text size="sm" color="muted">
-                      {deload.dates}
+                      {view.movedUpFrom}
                     </Text>
-                  </>
+                  ) : null}
+                </View>
+                <RangeSwitcher range={range} onChange={setRange} />
+                {view.noPoints ? (
+                  <Text color="muted">{view.noPoints}</Text>
+                ) : view.chart.points.length ? (
+                  <LineChart
+                    chart={view.chart}
+                    selected={selected}
+                    onSelect={setSelected}
+                    valueLabel={view.valueLabel}
+                    pointLabel={(id) => view.details[id]!.label}
+                    bandLabel={(id) => `${view.deloads[id]!.label}, ${view.deloads[id]!.dates}`}
+                    onSelectBand={setSelected}
+                    markerLabel={(id) => view.assessments[id]!.label}
+                    onSelectMarker={(id) => router.push({ pathname: "/assessment-results", params: { id } })}
+                  />
                 ) : (
-                  <Text size="sm" color="muted">
-                    {[
-                      "Tap a point for its Set and date.",
-                      view.chart.steps.length ? "The dashed line is your Working Level." : null,
-                      view.chart.lines.length ? "A solid line starts each Block." : null,
-                      view.chart.bands.length ? "Shaded weeks are deload weeks." : null,
-                      view.chart.markers.length ? "Tap a dot above the graph for that Assessment's results." : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  </Text>
+                  <Text color="muted">No Workouts with this Exercise in this range.</Text>
                 )}
-              </ChartDetail>
-            </>
-          )}
+                <ChartDetail key={slug}>
+                  {detail ? (
+                    <>
+                      <Text weight="bold">{detail.label}</Text>
+                      <LoadingButton
+                        label="Open Workout"
+                        icon="chevronRight"
+                        size="sm"
+                        action="secondary"
+                        variant="link"
+                        style={styles.link}
+                        onPress={() => router.push({ pathname: "/workouts/[id]", params: { id: detail.workoutId } })}
+                      />
+                    </>
+                  ) : deload ? (
+                    <>
+                      <Text weight="bold">{deload.label}</Text>
+                      <Text size="sm" color="muted">
+                        {deload.dates}
+                      </Text>
+                    </>
+                  ) : (
+                    <Text size="sm" color="muted">
+                      {[
+                        "Tap a point for its Set and date.",
+                        view.chart.steps.length ? "The dashed line is your Working Level." : null,
+                        view.chart.lines.length ? "A solid line starts each Block." : null,
+                        view.chart.bands.length ? "Shaded weeks are deload weeks." : null,
+                        view.chart.markers.length ? "Tap a dot above the graph for that Assessment's results." : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    </Text>
+                  )}
+                </ChartDetail>
+              </>
+            )}
+          </View>
         </>
       )}
     </View>
@@ -167,6 +176,7 @@ export function StrengthGraphCard({
 
 const styles = StyleSheet.create({
   card: { gap: spacing[3] },
+  graph: { gap: spacing[3] },
   headline: { gap: 2 },
   link: { alignSelf: "flex-start" },
 });
