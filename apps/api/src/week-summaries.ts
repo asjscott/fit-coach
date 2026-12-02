@@ -1,42 +1,25 @@
 import {
   dayAfter,
   dayBefore,
-  GOAL_CHECK_WEEKS,
-  GOAL_PERCENT,
+  goalCheckWeeks,
   kcalPercentOn,
   latestWeekSummaryMonday,
   mondayBefore,
   mondayOf,
-  offTrackAdvice,
-  type OffTrackWeek,
   weekDates,
-  weekKcal,
-  weeklyAverages,
   weekSummary,
 } from "@fit/engines";
-import {
-  bodyWeightInUnit,
-  DEFAULT_WEIGHT_UNIT,
-  type Goal,
-  hasGoalWeight,
-  type NutritionWeek,
-  type OfferAnswer,
-  type TrendWeighIn,
-  UserProfile,
-  type WeekOffer,
-  type WeekSummary,
-} from "@fit/shared";
+import { type OfferAnswer, UserProfile, type WeekSummary } from "@fit/shared";
 import { keepTodaysTargets } from "./daily-targets";
 import { findLatestAssessment } from "./assessments";
 import { findCheckInsBetween } from "./check-ins";
 import { db } from "./db";
 import { ignoringDuplicateKey } from "./duplicate-key";
-import { goalCheckAsOf } from "./goal-check";
-import { findMeasuredTdeeWeeks, type OnboardedDoc, startingKcalOf, targetsProfileOf, todayOf } from "./measured-tdee";
+import { findMeasuredTdeeWeeks, startingKcalOf, targetsProfileOf, todayOf } from "./measured-tdee";
 import { findNutritionWeek } from "./nutrition-history";
 import { findAnsweredOffers, keepAnswer, weekOfferOf } from "./offers";
 import { currentOrRebuiltPlannedWorkout } from "./planned-workouts";
-import { findUser, setCalorieStep, updateUser } from "./users";
+import { findUser, setCalorieStep, unitOf, updateUser } from "./users";
 import { findWeighIns, weighInChange } from "./weigh-ins";
 import { findWorkoutsSince, toWorkout } from "./workouts";
 
@@ -55,8 +38,8 @@ export type NoWeekSummary = "not-onboarded" | "no-such-week";
 const isMonday = (date: string) => weekDates(date)[0] === date;
 
 // The Week Summary for the Monday-to-Sunday week starting on `monday`, or "latest" for the week just ended, worked out
-// live by weekSummary from History, food, Weigh-ins, Check-ins, the Working Levels and the saved Measured TDEE weeks. A
-// week before the user onboarded, or not yet started, has none
+// live by weekSummary from History, food, Weigh-ins, Check-ins, the Working Levels, the saved Measured TDEE weeks and
+// the answered offers. A week before the user onboarded, or not yet started, has none
 export async function findWeekSummary(clerkUserId: string, requested: string): Promise<WeekSummary | NoWeekSummary> {
   const user = await findUser(clerkUserId);
   const onboardedAt = user?.onboardedAt;
@@ -72,7 +55,22 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
   const weekBefore = mondayBefore(monday);
   // A day's margin before the onboarding week's Monday covers any timezone
   const since = new Date(`${dayBefore(firstWeek)}T00:00:00Z`);
-  const [docs, food, seen, latestAssessment, weighIn, checkIns, checkInsBefore, targets, weighIns] = await Promise.all([
+  // The food of the weeks before this one that the advice on being off track reads
+  const weeksBefore = goalCheckWeeks(monday).slice(0, -1);
+  const [
+    docs,
+    food,
+    seen,
+    latestAssessment,
+    weighIn,
+    checkIns,
+    checkInsBefore,
+    targets,
+    weighIns,
+    answered,
+    startingKcal,
+    ...foodBefore
+  ] = await Promise.all([
     findWorkoutsSince(clerkUserId, since),
     findNutritionWeek(clerkUserId, monday),
     seenWeeks.findOne({ clerkUserId, monday }),
@@ -82,17 +80,18 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     findCheckInsBetween(clerkUserId, weekBefore, dayBefore(monday)),
     findMeasuredTdeeWeeks(clerkUserId, monday),
     findWeighIns(clerkUserId),
+    findAnsweredOffers(clerkUserId),
+    startingKcalOf(user),
+    ...weeksBefore.map((week) => findNutritionWeek(clerkUserId, week)),
   ]);
   if (!food) return "not-onboarded";
-  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
-  const advice = await adviceOn(user, goal, monday, food, weighIns);
   const summary = weekSummary({
     onboardedAt,
     monday,
     timeZone,
     daysPerWeek,
     goal,
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    unit: unitOf(user),
     workouts: docs.map(toWorkout),
     food,
     latestAssessment,
@@ -100,86 +99,16 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     checkIns,
     checkInsBefore,
     targets,
-    goalCheck: goalCheckAsOf(goal, weighIns, sunday, unit),
+    weighIns,
+    advice: {
+      foodBefore,
+      answered: answered.map((doc) => ({ monday: doc.monday, offer: weekOfferOf(doc) })),
+      startingKcal,
+      kcalPercent: user.profile.kcalPercent,
+      goalWeightKg: user.profile.goalWeightKg,
+    },
   });
-  return {
-    ...summary,
-    ...(advice.offer && { offer: advice.offer }),
-    ...(advice.line && { offTrackLine: advice.line }),
-    seen: !!seen,
-  };
-}
-
-// The Monday `weeks` weeks before this one
-function mondayWeeksBefore(monday: string, weeks: number) {
-  let week = monday;
-  for (let i = 0; i < weeks; i++) week = mondayBefore(week);
-  return week;
-}
-
-// The offer to switch the Goal to recomp once the week's average weight reaches the Goal Weight (spec #226 story 60):
-// at or under it losing fat, at or over it building muscle. Declining clears the Goal Weight, so it isn't made again
-function goalWeightReached(
-  user: OnboardedDoc,
-  goal: Goal,
-  monday: string,
-  weighIns: readonly TrendWeighIn[],
-): WeekOffer | undefined {
-  const { goalWeightKg } = user.profile;
-  if (goalWeightKg === undefined || !hasGoalWeight(goal)) return undefined;
-  const average = weeklyAverages(weighIns).find(({ week }) => week === monday)?.kg;
-  if (average === undefined) return undefined;
-  if (goal === "lose_fat" ? average > goalWeightKg : average < goalWeightKg) return undefined;
-  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
-  const line = `You've reached ${bodyWeightInUnit(goalWeightKg, unit)} ${unit}. Switch your Goal to recomp?`;
-  return { kind: "switch_to_recomp", line, answer: null };
-}
-
-// The week's offer, or the Coach's line on 3 weeks off track (spec #226 stories 41 to 51, ADR 0011): the offer as
-// answered once the user has, otherwise worked out live from the 3 weeks ending with this one, as the data and the
-// targets are now. A new count of 3 weeks starts after the latest answered calorie step
-async function adviceOn(
-  user: OnboardedDoc,
-  goal: Goal,
-  monday: string,
-  food: NutritionWeek,
-  weighIns: readonly TrendWeighIn[],
-): Promise<{ offer?: WeekOffer; line?: string }> {
-  const { clerkUserId } = user;
-  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
-  // Oldest first, ending with this week, whose food is already loaded
-  const mondays = Array.from({ length: GOAL_CHECK_WEEKS }, (_, i) =>
-    mondayWeeksBefore(monday, GOAL_CHECK_WEEKS - 1 - i),
-  );
-  const [answered, startingKcal, ...earlierFood] = await Promise.all([
-    findAnsweredOffers(clerkUserId),
-    startingKcalOf(user),
-    ...mondays.slice(0, -1).map((week) => findNutritionWeek(clerkUserId, week)),
-  ]);
-  const own = answered.find((offer) => offer.monday === monday);
-  if (own) return { offer: weekOfferOf(own) };
-  // One offer a week: the Goal Weight reached comes before a calorie step, since the job it's for is done
-  const switchOffer = goalWeightReached(user, goal, monday, weighIns);
-  if (switchOffer) return { offer: switchOffer };
-
-  const foods = [...earlierFood, food];
-  const weeks = mondays.map((week, i): OffTrackWeek => ({
-    monday: week,
-    goalCheck: goalCheckAsOf(goal, weighIns, weekDates(week)[6], unit),
-    kcal: foods[i] ? weekKcal(foods[i]) : undefined,
-  }));
-  const lastAnswered = answered.find(({ kind }) => kind === "kcal_down" || kind === "kcal_up")?.monday;
-  const advice = offTrackAdvice(weeks, {
-    goal,
-    kcalPercent: user.profile.kcalPercent ?? GOAL_PERCENT[goal],
-    startingKcal,
-    lastAnswered,
-    unit,
-  });
-  if (!advice) return {};
-  if (advice.kind === "line") return { line: advice.line };
-  const { offer: kind, kcalPercent, kcal, line } = advice;
-  return { offer: { kind, line, kcalPercent, kcal, answer: null } };
+  return { ...summary, seen: !!seen };
 }
 
 // Why an offer can't be answered: there's none that week, or it was answered already

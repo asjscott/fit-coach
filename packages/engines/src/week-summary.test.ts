@@ -1,5 +1,6 @@
 import type { Goal, MeasuredTdee, NutritionWeek } from "@fit/shared";
 import { describe, expect, it } from "vitest";
+import { mondayOfDate } from "./local-dates";
 import { latestWeekSummaryMonday, weekSummary, type WeekSummaryInput } from "./week-summary";
 
 // Denver is UTC−7 in November 2026, while the tests run on Los Angeles time: the user's timeZone decides
@@ -36,37 +37,43 @@ const input = (parts: Partial<WeekSummaryInput> = {}): WeekSummaryInput => ({
   checkIns: [],
   checkInsBefore: [],
   targets: { week: null, before: null },
-  goalCheck: null,
+  weighIns: [],
+  advice: { foodBefore: [], answered: [] },
   ...parts,
 });
 
 // Spec #226 stories 38 and 39
 describe("weekSummary, the Goal Check", () => {
-  const targetRate = { min: 0.1, max: 0.5 };
+  // Weigh-ins a week apart, kg by date
+  const weighIns = (kgs: Record<string, number>) =>
+    Object.entries(kgs).map(([date, kg]) => ({ date, week: mondayOfDate(date), kg }));
 
-  it("carries the verdict, and says it in the Coach's sentence", () => {
-    const goalCheck = {
-      state: "verdict",
+  // 0.2 kg a week up of a mean 80.2 kg is 0.25% a week, inside build_muscle's +0.1 to +0.5%
+  it("carries the verdict as of the week's Sunday, and says it in the Coach's sentence", () => {
+    const summary = weekSummary(
+      input({ weighIns: weighIns({ "2026-11-11": 80, "2026-11-18": 80.2, "2026-11-25": 80.4, "2026-12-02": 90 }) }),
+    );
+    expect(summary.goalCheck).toEqual({
       verdict: "on_track",
       wording: "On track",
-      percentPerWeek: 0.3,
-      targetRate,
-    } as const;
-    const summary = weekSummary(input({ goalCheck }));
-    expect(summary.goalCheck).toEqual({ verdict: "on_track", wording: "On track", percentPerWeek: 0.3, targetRate });
-    expect(summary.coach.sentence).toBe("A quiet week, and on track: 0.3% up a week.");
+      percentPerWeek: 0.25,
+      targetRate: { min: 0.1, max: 0.5 },
+    });
+    expect(summary.coach.sentence).toBe("A quiet week, and on track: 0.25% up a week.");
   });
 
-  it("leaves it out while a week has no Weigh-in", () => {
-    const goalCheck = {
-      state: "missing_week",
-      week: "2026-11-09",
-      wording: "Weigh in every week",
-      targetRate,
-    } as const;
-    const summary = weekSummary(input({ goalCheck }));
+  it("leaves it out while one of the last 3 weeks has no Weigh-in", () => {
+    const summary = weekSummary(input({ weighIns: weighIns({ "2026-11-11": 80, "2026-11-25": 80.4 }) }));
     expect(summary).not.toHaveProperty("goalCheck");
     expect(summary.coach.sentence).toBe("A quiet week.");
+  });
+
+  // Story 38: the weeks before have a Weigh-in each, but the week itself none
+  it("leaves it out in a week with no Weigh-in of its own", () => {
+    const summary = weekSummary(
+      input({ weighIns: weighIns({ "2026-11-04": 80, "2026-11-11": 80.2, "2026-11-18": 80.4 }) }),
+    );
+    expect(summary).not.toHaveProperty("goalCheck");
   });
 });
 

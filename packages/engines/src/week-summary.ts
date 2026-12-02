@@ -1,15 +1,16 @@
 import type {
   CheckIn,
   Goal,
-  GoalCheck,
   LatestAssessment,
   MeasuredTdee,
   NutritionWeek,
   Pr,
   SetTarget,
   TargetsChange,
+  TrendWeighIn,
   WeekAverage,
   WeekKcal,
+  WeekOffer,
   WeekSummary,
   WeightUnit,
   WorkingLevel,
@@ -18,12 +19,15 @@ import type {
 } from "@fit/shared";
 import { WeekGoalCheck } from "@fit/shared";
 import { weekOfBlock } from "./block";
-import { goalKcal } from "./daily-targets";
+import { GOAL_PERCENT, goalKcal } from "./daily-targets";
+import { goalCheckAsOf, goalCheckWeeks, goalWeightReached } from "./goal-check";
 import { readiness } from "./check-in";
 import { weekDates } from "./local-dates";
 import { nutrientRange, nutritionRanges, rangeState } from "./nutrition-ranges";
+import { offTrackAdvice } from "./off-track-advice";
 import { localDateOf, localHourOf, mondayBefore, mondayOf, weekLedger, workoutsInWeek } from "./week-ledger";
 import { targetsChangeLine, weekVerdict } from "./week-verdict";
+import { weeklyAverages } from "./weekly-averages";
 import { weeklyBudget } from "./weekly-budget";
 import { partFirstWeek, weeklyStreak } from "./weekly-streak";
 
@@ -59,8 +63,24 @@ export type WeekSummaryInput = {
   checkInsBefore: readonly CheckIn[];
   // The week's saved Measured TDEE week (ADR 0010), and the latest one before it; null without
   targets: { week: TargetsWeek | null; before: { measuredTdee: MeasuredTdee } | null };
-  // The Goal Check as of the week's Sunday (goalCheckAsOf on the server); null with no Weigh-in by then
-  goalCheck: GoalCheck | null;
+  // Every Weigh-in, oldest first, for the Goal Check as of the week's Sunday and the Goal Weight reached
+  weighIns: readonly TrendWeighIn[];
+  // What the week's offer, or the Coach's line on 3 weeks off track, is worked out from (spec #226 stories 41 to 61)
+  advice: WeekAdviceInput;
+};
+
+// An offer a Week Summary made and the user answered, by its week's Monday
+export type AnsweredOffer = { monday: string; offer: WeekOffer };
+
+// The food of the weeks before this one among the 3 the advice reads (goalCheckWeeks), oldest first, null for a week
+// before the user onboarded; the offers the user answered; Measured TDEE's starting kcal while the targets start from
+// it; the kcal as a percentage of maintenance when a calorie step set it; and the Goal Weight
+export type WeekAdviceInput = {
+  foodBefore: readonly (NutritionWeek | null)[];
+  answered: readonly AnsweredOffer[];
+  startingKcal?: number;
+  kcalPercent?: number;
+  goalWeightKg?: number;
 };
 
 // A week's saved Measured TDEE, and the kcal the Daily Targets started from before and after its Weigh-in
@@ -207,6 +227,45 @@ function targetsChangeOf({ targets: { week, before }, goal }: WeekSummaryInput):
   return { ...change, line: targetsChangeLine(change) };
 }
 
+// The week's offer, or the Coach's line on 3 weeks off track (spec #226 stories 41 to 61, ADR 0011): the offer as
+// answered once the user has; otherwise, one offer a week, the Goal Weight reached first, since the job the calories
+// were set for is done, else the advice on the 3 weeks ending with this one, as the data and the targets are now. A new
+// count of 3 weeks starts after the latest answered calorie step
+function adviceOf(input: WeekSummaryInput): { offer?: WeekOffer; offTrackLine?: string } {
+  const { monday, goal, unit, weighIns, food, advice } = input;
+  const own = advice.answered.find((answered) => answered.monday === monday);
+  if (own) return { offer: own.offer };
+  const weekAverageKg = weeklyAverages(weighIns).find(({ week }) => week === monday)?.kg;
+  const reached = goalWeightReached(goal, advice.goalWeightKg, weekAverageKg, unit);
+  if (reached) return { offer: { ...reached, answer: null } };
+
+  const foods = [...advice.foodBefore, food];
+  const weeks = goalCheckWeeks(monday).map((week, i) => {
+    const weekFood = foods[i];
+    return {
+      monday: week,
+      goalCheck: goalCheckAsOf(goal, weighIns, weekDates(week)[6], unit),
+      kcal: weekFood ? weekKcal(weekFood) : undefined,
+    };
+  });
+  const lastAnswered = advice.answered
+    .filter(({ offer }) => offer.kind === "kcal_down" || offer.kind === "kcal_up")
+    .map((answered) => answered.monday)
+    .sort()
+    .at(-1);
+  const offTrack = offTrackAdvice(weeks, {
+    goal,
+    kcalPercent: advice.kcalPercent ?? GOAL_PERCENT[goal],
+    startingKcal: advice.startingKcal,
+    lastAnswered,
+    unit,
+  });
+  if (!offTrack) return {};
+  if (offTrack.kind === "line") return { offTrackLine: offTrack.line };
+  const { offer: kind, kcalPercent, kcal: offerKcal, line } = offTrack;
+  return { offer: { kind, line, kcalPercent, kcal: offerKcal, answer: null } };
+}
+
 // The Week Summary (GLOSSARY.md) of the week starting on `monday`, part by part, but whether it's been seen. A new
 // part is worked out here from WeekSummaryInput, and left out when it has no data
 export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> {
@@ -225,7 +284,9 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const readiness = readinessOf(input);
   const targetsChange = targetsChangeOf(input);
   // Only a verdict is shown; while a week has no Weigh-in the week has none (spec #226 story 38)
-  const goalCheck = input.goalCheck?.state === "verdict" ? input.goalCheck : undefined;
+  const asOfSunday = goalCheckAsOf(input.goal, input.weighIns, weekDates(monday)[6], unit);
+  const goalCheck = asOfSunday?.state === "verdict" ? asOfSunday : undefined;
+  const { offer, offTrackLine } = adviceOf(input);
   const coach = weekVerdict({
     workouts: { done, planned },
     partWeek,
@@ -254,6 +315,8 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
     ...(targetsChange && { targetsChange }),
     // Parsed to leave out its state, keeping whatever else a verdict carries
     ...(goalCheck && { goalCheck: WeekGoalCheck.parse(goalCheck) }),
+    ...(offer && { offer }),
+    ...(offTrackLine && { offTrackLine }),
     coach,
   };
 }

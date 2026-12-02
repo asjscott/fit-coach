@@ -411,6 +411,18 @@ describe("GET /week-summaries/:monday, the Goal Check", () => {
     expect(week.coach.sentence).toBe("A quiet week.");
   });
 
+  // Spec #226 story 38: the weeks before it have a Weigh-in each, but its own has none
+  it("has no verdict in a week with no Weigh-in of its own", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+    await weighInOn(user, "2026-11-18", 80.4);
+
+    setNow("2026-11-30T12:00:00Z");
+    const week = await summary(user, "2026-11-23");
+    expect(week).not.toHaveProperty("goalCheck");
+    expect(week.coach.sentence).toBe("A quiet week.");
+  });
+
   it("counts a Weigh-in logged late for the week", async () => {
     const user = await signInAt();
     await weighInOn(user, "2026-11-11", 80.2);

@@ -43,6 +43,9 @@ export async function migrateUsers() {
   await legacy.updateMany({ "profile.sex": { $exists: true } }, { $rename: { "profile.sex": "profile.gender" } });
 }
 
+// The unit the user chose, or DEFAULT_WEIGHT_UNIT before they have
+export const unitOf = (user: Pick<UserDoc, "unit">) => user.unit ?? DEFAULT_WEIGHT_UNIT;
+
 export function findUser(clerkUserId: string) {
   return users.findOne({ clerkUserId });
 }
@@ -50,7 +53,7 @@ export function findUser(clerkUserId: string) {
 // The stored Equipment Profiles, with a cable or machine the user hasn't set a step for stepping by the default in
 // their unit (#127). The default isn't stored, so it follows a change of unit until the user saves a step
 export const equipmentProfilesOf = (user: Pick<UserDoc, "equipmentProfiles" | "unit">) =>
-  (user.equipmentProfiles ?? []).map((profile) => withDefaultLoads(profile, user.unit ?? DEFAULT_WEIGHT_UNIT));
+  (user.equipmentProfiles ?? []).map((profile) => withDefaultLoads(profile, unitOf(user)));
 
 // What logging and planning need from a user. Onboarding requires weight and gender, and they can't be removed after
 export type OnboardedUser = {
@@ -80,7 +83,7 @@ export async function findOnboardedUser(clerkUserId: string): Promise<OnboardedU
     includeJumps: user.profile.includeJumps ?? false,
     workoutLength: usualWorkoutLength(user.profile),
     timeZone: user.timeZone ?? "UTC",
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    unit: unitOf(user),
   };
 }
 
@@ -143,16 +146,8 @@ export async function setCalorieStep(
   clerkUserId: string,
   step: Required<Pick<UserProfile, (typeof CALORIE_STEP_FIELDS)[number]>>,
 ) {
-  await users.updateOne(
-    { clerkUserId },
-    {
-      $set: {
-        "profile.kcalPercent": step.kcalPercent,
-        "profile.kcalPercentFrom": step.kcalPercentFrom,
-        "profile.kcalPercentBefore": step.kcalPercentBefore,
-      },
-    },
-  );
+  const fields = CALORIE_STEP_FIELDS.map((field) => [`profile.${field}`, step[field]]);
+  await users.updateOne({ clerkUserId }, { $set: Object.fromEntries(fields) });
 }
 
 // Users created before equipment profiles existed have no array
@@ -248,6 +243,6 @@ export function toUser(user: WithId<UserDoc>, read: WeighInSummary & { targetsSt
     onboardedAt: user.onboardedAt?.toISOString() ?? null,
     equipmentProfiles: equipmentProfilesOf(user),
     ...(user.timeZone && { timeZone: user.timeZone }),
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    unit: unitOf(user),
   });
 }

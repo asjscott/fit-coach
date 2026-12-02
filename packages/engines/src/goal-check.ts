@@ -7,6 +7,7 @@ import {
   type MeasureChange,
   type StrengthSignal,
   type TargetBand,
+  type TrendWeighIn,
   waistInUnit,
   waistUnitOf,
   type WeighIn,
@@ -14,11 +15,17 @@ import {
 } from "@fit/shared";
 import { TARGET_RATES } from "./daily-targets";
 import { daysFrom, mondayOfDate } from "./local-dates";
+import { weeklyAverages } from "./weekly-averages";
 
 // How far back the rate is fitted, up to and including the latest Weigh-in's day (ADR 0011)
 export const GOAL_RATE_DAYS = 28;
 // How many weeks, ending with the latest Weigh-in's, each need a Weigh-in for a verdict (ADR 0011)
 export const GOAL_CHECK_WEEKS = 3;
+
+// The Mondays of the 3 weeks a verdict needs a Weigh-in in, and the advice on being off track reads, oldest first,
+// ending with `monday`'s week (ADR 0011)
+export const goalCheckWeeks = (monday: string) =>
+  Array.from({ length: GOAL_CHECK_WEEKS }, (_, i) => daysFrom(monday, -7 * (GOAL_CHECK_WEEKS - 1 - i)));
 
 // The user's weekly weight change as a % of their weight, to a hundredth, or the earliest week that stops it being
 // worked out
@@ -61,11 +68,7 @@ function fit(weighIns: readonly WeighIn[], latestDate: string) {
 // none
 export function goalRate(weighIns: readonly WeighIn[], latestDate: string): GoalRate {
   const weeksWith = new Set(weighIns.filter(({ date }) => date <= latestDate).map(({ date }) => mondayOfDate(date)));
-  const latestWeek = mondayOfDate(latestDate);
-  const weeks = Array.from({ length: GOAL_CHECK_WEEKS }, (_, i) =>
-    daysFrom(latestWeek, -7 * (GOAL_CHECK_WEEKS - 1 - i)),
-  );
-  const missingWeek = weeks.find((week) => !weeksWith.has(week));
+  const missingWeek = goalCheckWeeks(mondayOfDate(latestDate)).find((week) => !weeksWith.has(week));
   if (missingWeek) return { missingWeek };
 
   // 3 weeks with a Weigh-in are at least 2 days apart, so there's always a line
@@ -79,6 +82,19 @@ export const WAIST_STEADY_CM = 0.5;
 export const BODY_FAT_STEADY = 1;
 // The fewest days between the first and last readings a Waist or Body Fat change needs
 const MEASURE_SPAN_DAYS = 14;
+
+// The two measures entered, optionally, with a Weigh-in (spec #226 stories 5 and 7), and under how much change over the
+// 28 days each is steady
+export type Measure = "waist" | "bodyFat";
+export const MEASURE_STEADY: Record<Measure, number> = { waist: WAIST_STEADY_CM, bodyFat: BODY_FAT_STEADY };
+
+// A measure's readings: the Weigh-ins it was entered with, each as its date and value as stored
+export function measureReadings(weighIns: readonly TrendWeighIn[], measure: Measure): Reading[] {
+  return weighIns.flatMap(({ date, waistCm, bodyFatPercent }) => {
+    const value = measure === "waist" ? waistCm : bodyFatPercent;
+    return value === undefined ? [] : [{ date, value }];
+  });
+}
 
 // A Waist or Body Fat change (spec #226 stories 24 and 25, ADR 0011): a line fitted through the readings in the 28 days
 // up to and including latestDate, the latest Weigh-in's, as its change over the 28 days; steady under `steady` either
@@ -263,4 +279,74 @@ export function goalCheck(input: GoalCheckInput): GoalCheck {
     return { ...base, verdict: weight, wording, ...signals };
   }
   return { ...base, ...steadyWeightCheck(goal, signals, unit), ...signals };
+}
+
+// What the Goal Check is worked out from, as the server has it: the Goal, the Weigh-ins, the latest date to judge as of,
+// the unit, and the strength signal and Goal Weight when given
+export type WeighInsCheck = {
+  goal: Goal;
+  weighIns: readonly TrendWeighIn[];
+  latestDate: string;
+  unit: WeightUnit;
+  strength?: StrengthSignal;
+  goalWeightKg?: number;
+};
+
+// The Goal Check from the Weigh-ins as of latestDate: the weight rate and the Waist and Body Fat changes, with the
+// strength signal, and the Goal Weight estimate from the latest week's average, when given
+export function weighInsGoalCheck({
+  goal,
+  weighIns,
+  latestDate,
+  unit,
+  strength,
+  goalWeightKg,
+}: WeighInsCheck): GoalCheck {
+  const change = (measure: Measure) =>
+    measureChange(measureReadings(weighIns, measure), latestDate, MEASURE_STEADY[measure]);
+  return goalCheck({
+    goal,
+    rate: goalRate(weighIns, latestDate),
+    waist: change("waist"),
+    bodyFat: change("bodyFat"),
+    strength,
+    unit,
+    goalWeightKg,
+    latestAverageKg: weeklyAverages(weighIns).at(-1)?.kg,
+  });
+}
+
+// The Goal Check as of a week (spec #226 stories 36, 38 and 41), judged from the Weigh-ins up to its Sunday as they are
+// now, as of the latest of them, so a late one counts and a later one doesn't. With the Waist and Body Fat, which can
+// decide a recomp or athletic verdict, but not the strength signal, which only adds to the wording. A week with no
+// Weigh-in of its own has no verdict; null with no Weigh-in by then
+export function goalCheckAsOf(
+  goal: Goal,
+  weighIns: readonly TrendWeighIn[],
+  sunday: string,
+  unit: WeightUnit,
+): GoalCheck | null {
+  const upTo = weighIns.filter(({ date }) => date <= sunday);
+  const latest = upTo.at(-1);
+  if (!latest) return null;
+  // Judged as of the Sunday when the week has none, so its own week is among those missing one
+  const latestDate = mondayOfDate(latest.date) === mondayOfDate(sunday) ? latest.date : sunday;
+  return weighInsGoalCheck({ goal, weighIns: upTo, latestDate, unit });
+}
+
+// The offer to switch the Goal to recomp once a week's average weight reaches the Goal Weight (spec #226 story 60): at
+// or under it losing fat, at or over it building muscle. Undefined for the other Goals, without a Goal Weight, or for a
+// week with no Weigh-in
+export function goalWeightReached(
+  goal: Goal,
+  goalWeightKg: number | undefined,
+  weekAverageKg: number | undefined,
+  unit: WeightUnit,
+): { kind: "switch_to_recomp"; line: string } | undefined {
+  if (goalWeightKg === undefined || weekAverageKg === undefined || !hasGoalWeight(goal)) return undefined;
+  if (goal === "lose_fat" ? weekAverageKg > goalWeightKg : weekAverageKg < goalWeightKg) return undefined;
+  return {
+    kind: "switch_to_recomp",
+    line: `You've reached ${bodyWeightInUnit(goalWeightKg, unit)} ${unit}. Switch your Goal to recomp?`,
+  };
 }
