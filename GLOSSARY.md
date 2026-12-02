@@ -241,7 +241,7 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). The Goal sets the calories as a percentage of that (80% to lose fat, 110% to build muscle, 100% otherwise) until the user accepts a calorie step a Week Summary offers after 3 weeks off track: 5 points of the percentage at a time, from the next day, within the Goal's bounds, shown on Profile with Reset and cleared by a change of Goal (ADR 0011). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
 
 **Measured TDEE**:

@@ -26,6 +26,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **The Goal Check in the Week Summary (#230), on the phones' Release builds:** GW1–GW3.
 - **Waist and Body Fat (#227), on the phones' Release builds:** WB1–WB3.
 - **Waist, Body Fat and strength in the Goal Check (#229), on the phones' Release builds:** GS1–GS3.
+- **The calorie offer after 3 weeks off track (#231), on the phones' Release builds:** CO1–CO4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -632,6 +633,19 @@ Needs accounts with a Weigh-in in each of the last 3 weeks, Waists and Body Fats
 - [ ] **GS2** Athletic: the same, but strength leads: "On track: 7 of 9 Exercises up, weight steady". A deload week's lighter Sets don't count an Exercise down, and carries and Jumps aren't counted.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **GS3** Build_muscle: the verdict on weight with the strength signal, "On track: +0.3% a week, 7 of 9 Exercises up, 1 down"; a Body Fat going up changes nothing. Lose_fat's card is the weight verdict alone.
+  - iOS: Result: · Android: Result: · Notes:
+
+## The calorie offer after 3 weeks off track (#231)
+
+Needs an account whose targets start from Measured TDEE (Profile's Targets), with a Weigh-in every week and food logged on most days, whose weight has been off track the same way for the 3 Week Summaries up to a week (holding steady on build_muscle is slower than planned), and another account still on the Activity Level's estimate. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **CO1** Open that week's Week Summary: under the other cards, a "Calories" card asks "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5% (3,090 kcal)?" with Accept and Not now. The account on the estimate gets an "Off track" card instead, "Your targets will correct themselves once there's 4 weeks of data.", with no buttons; with food over on many days it says so ("You were over your calories on 10 days in 21. …").
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **CO2** Tap Accept: the card reads "Accepted: 115% of maintenance, 3,090 kcal, from the day after" and the buttons go. Today's targets are as they were; tomorrow's kcal target is the offered one; Nutrition History's past days are unchanged. Profile, under Targets, shows "Calories 115% of maintenance, from 110%" with Reset. The weeks after show no offer until 3 more weeks off track.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **CO3** On another account (or a later offer), tap Not now: the card reads "Not now", nothing on Profile changes, and opening the Week Summary again on the other phone shows it answered, with no buttons.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **CO4** On Profile, tap Reset beside Calories: the row goes and today's kcal target is back to the Goal's own percentage. Accept a step again, then change Goal: the Calories row goes too.
   - iOS: Result: · Android: Result: · Notes:
 
 ## Write-up
