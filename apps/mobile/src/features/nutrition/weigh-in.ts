@@ -2,9 +2,9 @@ import { localDateOf, loggableDates, mondayOfDate, weekdayOf } from "@fit/engine
 import { DEFAULT_WEIGH_IN_DAY, type WeighIn, type Weekday } from "@fit/shared";
 import { weekdayLabel } from "../workouts/format";
 
-// Whether Today asks for this week's Weigh-in (spec #158 stories 12 and 13): on the Weigh-in Day, until the week has
-// one. Worked out from the latest Weigh-in's date rather than the user's weighedInThisWeek, since the phone's copy of
-// the user can be from last week
+// Whether Today asks for a Weigh-in (spec #158 stories 12 and 13, #226 story 3): on the Weigh-in Day, until the week
+// has one. Worked out from the latest Weigh-in's date, the latest by date, rather than the user's weighedInThisWeek,
+// since the phone's copy of the user can be from last week
 export function showsWeighInReminder({
   weighInDay = DEFAULT_WEIGH_IN_DAY,
   latestWeighIn,

@@ -25,7 +25,7 @@ type CurrentUserContextValue = {
   updateUser: (update: UserUpdate) => Promise<User>;
   // Creates a profile without an id, or updates the one with this id
   saveEquipmentProfile: (input: EquipmentProfileInput, id?: string) => Promise<User>;
-  // Replaces the date's week's Weigh-in; the user that comes back has the profile's weight following it
+  // Keeps the day's Weigh-in, replacing any it has; the user that comes back has the profile's weight following it
   // signal aborting stops waiting and leaves the user as the phone had it (closing Log weight while it saves). If the
   // server got the Weigh-in all the same, it shows the next time the user loads
   logWeighIn: (date: string, upload: WeighInUpload, signal?: AbortSignal) => Promise<User>;
