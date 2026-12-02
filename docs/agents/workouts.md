@@ -33,6 +33,13 @@ Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /we
   one moved in a later week drops out of the earlier week's moves. Today's card: useWeekSummaryCard and week-summary-card.tsx in features/today; the screen (/week-summary?monday=)
   is views/week-summary-view.tsx with its parts in week-summary-screen.ts, opened from the card and from "Last week"
   in This week (lastWeekLink)
+  The Goal Check and the offer (spec #226, ADR 0011): weekSummary judges the week with goalCheckAsOf (goal-check.ts)
+  and works out the week's offer or offTrackLine (adviceOf: an answered offer as it was, else the Goal Weight reached,
+  else offTrackAdvice in off-track-advice.ts over the 3 weeks goalCheckWeeks names). The API loads the Weigh-ins, the
+  food of the weeks before, Measured TDEE's starting kcal and the answered offers (apps/api/src/offers.ts, the offers
+  collection, unique on user and week, holding only answered offers). POST /week-summaries/:monday/offer with
+  { answer } (answerWeekOffer) answers it once: 404 with no offer, 409 when answered; accepting a calorie step sets
+  the profile's kcalPercent from tomorrow, accepting switch_to_recomp changes the Goal
 Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, weeks, weekly Volume and the Previous
   Sets selection, pure functions
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
