@@ -45,6 +45,9 @@ const TargetsProfile = UserProfile.pick({
   goal: true,
   activityLevel: true,
   fibreTargetG: true,
+  kcalPercent: true,
+  kcalPercentFrom: true,
+  kcalPercentBefore: true,
 });
 
 export type OnboardedDoc = NonNullable<Awaited<ReturnType<typeof findUser>>>;

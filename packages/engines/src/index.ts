@@ -35,6 +35,7 @@ export { nextPlannedExercise, nextStep, type NextStep } from "./next-step";
 export * from "./mobility-workout";
 export * from "./nutrition-history";
 export * from "./nutrition-ranges";
+export * from "./off-track-advice";
 export * from "./picker";
 export * from "./plan-rebuild";
 export * from "./plan-score";

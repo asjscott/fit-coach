@@ -80,6 +80,14 @@ export const UserProfile = z.object({
   weighInDay: Weekday.optional(),
   // Absent until the user chooses one, which means DEFAULT_DIET (dietOf)
   diet: Diet.optional(),
+  // The Daily Targets' kcal as a percentage of maintenance once the user accepted a calorie step (spec #226 stories 50
+  // to 55, ADR 0011); absent means the Goal's own. Only accepting an offer sets it; PATCHing null resets it, and
+  // changing Goal clears it
+  kcalPercent: z.int().optional(),
+  // The day kcalPercent applies from, the day after the step was accepted, and the percentage the days before it keep:
+  // absent means the Goal's own (story 52)
+  kcalPercentFrom: LocalDate.optional(),
+  kcalPercentBefore: z.int().optional(),
 });
 
 export type UserProfile = z.infer<typeof UserProfile>;
@@ -207,9 +215,13 @@ function isTimeZone(timeZone: string) {
   }
 }
 
-// Body for PATCH /user; profile fields are merged into the stored profile, and a fibre target of null clears it
+// Body for PATCH /user; profile fields are merged into the stored profile, and a fibre target of null clears it. The
+// calorie step is only ever reset here, with a kcalPercent of null
 export const UserUpdate = z.strictObject({
-  profile: UserProfile.partial().extend({ fibreTargetG: FibreTarget.nullable().optional() }).optional(),
+  profile: UserProfile.partial()
+    .omit({ kcalPercentFrom: true, kcalPercentBefore: true })
+    .extend({ fibreTargetG: FibreTarget.nullable().optional(), kcalPercent: z.null().optional() })
+    .optional(),
   timeZone: z.string().refine(isTimeZone, { error: "Unknown timezone" }).optional(),
   unit: WeightUnit.optional(),
 });

@@ -1,13 +1,38 @@
-import { dayBefore, latestWeekSummaryMonday, mondayBefore, mondayOf, weekDates, weekSummary } from "@fit/engines";
-import { DEFAULT_WEIGHT_UNIT, UserProfile, type WeekSummary } from "@fit/shared";
+import {
+  dayAfter,
+  dayBefore,
+  GOAL_CHECK_WEEKS,
+  GOAL_PERCENT,
+  kcalPercentOn,
+  latestWeekSummaryMonday,
+  mondayBefore,
+  mondayOf,
+  offTrackAdvice,
+  type OffTrackWeek,
+  weekDates,
+  weekKcal,
+  weekSummary,
+} from "@fit/engines";
+import {
+  DEFAULT_WEIGHT_UNIT,
+  type Goal,
+  type NutritionWeek,
+  type OfferAnswer,
+  type TrendWeighIn,
+  UserProfile,
+  type WeekOffer,
+  type WeekSummary,
+} from "@fit/shared";
+import { keepTodaysTargets } from "./daily-targets";
 import { findLatestAssessment } from "./assessments";
 import { findCheckInsBetween } from "./check-ins";
 import { db } from "./db";
 import { ignoringDuplicateKey } from "./duplicate-key";
 import { goalCheckAsOf } from "./goal-check";
-import { findMeasuredTdeeWeeks } from "./measured-tdee";
+import { findMeasuredTdeeWeeks, type OnboardedDoc, startingKcalOf, targetsProfileOf, todayOf } from "./measured-tdee";
 import { findNutritionWeek } from "./nutrition-history";
-import { findUser } from "./users";
+import { findAnsweredOffers, keepAnswer, weekOfferOf } from "./offers";
+import { findUser, setCalorieStep } from "./users";
 import { findWeighIns, weighInChange } from "./weigh-ins";
 import { findWorkoutsSince, toWorkout } from "./workouts";
 
@@ -55,6 +80,8 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     findWeighIns(clerkUserId),
   ]);
   if (!food) return "not-onboarded";
+  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
+  const advice = await adviceOn(user, goal, monday, food, weighIns);
   const summary = weekSummary({
     onboardedAt,
     monday,
@@ -69,9 +96,97 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     checkIns,
     checkInsBefore,
     targets,
-    goalCheck: goalCheckAsOf(goal, weighIns, sunday, user.unit ?? DEFAULT_WEIGHT_UNIT),
+    goalCheck: goalCheckAsOf(goal, weighIns, sunday, unit),
   });
-  return { ...summary, seen: !!seen };
+  return {
+    ...summary,
+    ...(advice.offer && { offer: advice.offer }),
+    ...(advice.line && { offTrackLine: advice.line }),
+    seen: !!seen,
+  };
+}
+
+// The Monday `weeks` weeks before this one
+function mondayWeeksBefore(monday: string, weeks: number) {
+  let week = monday;
+  for (let i = 0; i < weeks; i++) week = mondayBefore(week);
+  return week;
+}
+
+// The week's offer, or the Coach's line on 3 weeks off track (spec #226 stories 41 to 51, ADR 0011): the offer as
+// answered once the user has, otherwise worked out live from the 3 weeks ending with this one, as the data and the
+// targets are now. A new count of 3 weeks starts after the latest answered calorie step
+async function adviceOn(
+  user: OnboardedDoc,
+  goal: Goal,
+  monday: string,
+  food: NutritionWeek,
+  weighIns: readonly TrendWeighIn[],
+): Promise<{ offer?: WeekOffer; line?: string }> {
+  const { clerkUserId } = user;
+  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
+  // Oldest first, ending with this week, whose food is already loaded
+  const mondays = Array.from({ length: GOAL_CHECK_WEEKS }, (_, i) =>
+    mondayWeeksBefore(monday, GOAL_CHECK_WEEKS - 1 - i),
+  );
+  const [answered, startingKcal, ...earlierFood] = await Promise.all([
+    findAnsweredOffers(clerkUserId),
+    startingKcalOf(user),
+    ...mondays.slice(0, -1).map((week) => findNutritionWeek(clerkUserId, week)),
+  ]);
+  const own = answered.find((offer) => offer.monday === monday);
+  if (own) return { offer: weekOfferOf(own) };
+
+  const foods = [...earlierFood, food];
+  const weeks = mondays.map((week, i): OffTrackWeek => ({
+    monday: week,
+    goalCheck: goalCheckAsOf(goal, weighIns, weekDates(week)[6], unit),
+    kcal: foods[i] ? weekKcal(foods[i]) : undefined,
+  }));
+  const lastAnswered = answered.find(({ kind }) => kind === "kcal_down" || kind === "kcal_up")?.monday;
+  const advice = offTrackAdvice(weeks, {
+    goal,
+    kcalPercent: user.profile.kcalPercent ?? GOAL_PERCENT[goal],
+    startingKcal,
+    lastAnswered,
+    unit,
+  });
+  if (!advice) return {};
+  if (advice.kind === "line") return { line: advice.line };
+  const { offer: kind, kcalPercent, kcal, line } = advice;
+  return { offer: { kind, line, kcalPercent, kcal, answer: null } };
+}
+
+// Why an offer can't be answered: there's none that week, or it was answered already
+export type NoOffer = NoWeekSummary | "no-offer" | "answered";
+
+// Answers the week's offer, once (spec #226 stories 48 to 54). Accepting a calorie step moves the kcal's percentage of
+// maintenance from tomorrow: today's targets keep the percentage they had, and past days' stand. Not now changes
+// nothing. Either way a new count of 3 weeks starts. Gives the Week Summary with the offer answered
+export async function answerWeekOffer(
+  clerkUserId: string,
+  monday: string,
+  answer: OfferAnswer,
+): Promise<WeekSummary | NoOffer> {
+  const summary = await findWeekSummary(clerkUserId, monday);
+  if (typeof summary === "string") return summary;
+  const { offer } = summary;
+  if (!offer) return "no-offer";
+  if (offer.answer) return "answered";
+  if (!(await keepAnswer(clerkUserId, monday, offer, answer))) return "answered";
+
+  if (answer === "accepted" && offer.kcalPercent) {
+    const user = (await findUser(clerkUserId))!;
+    const today = todayOf(user);
+    // Today's targets stored as they are, and kept at today's percentage until tomorrow
+    await keepTodaysTargets(clerkUserId);
+    await setCalorieStep(clerkUserId, {
+      kcalPercent: offer.kcalPercent.to,
+      kcalPercentFrom: dayAfter(today),
+      kcalPercentBefore: kcalPercentOn(targetsProfileOf(user).profile, today),
+    });
+  }
+  return (await findWeekSummary(clerkUserId, monday)) as WeekSummary;
 }
 
 // Records that the user has seen the week's summary. Idempotent: the first time is the one kept

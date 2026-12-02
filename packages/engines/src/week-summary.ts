@@ -101,8 +101,8 @@ function averageOf(food: NutritionWeek, nutrient: "kcal" | "proteinG"): WeekAver
   return { average, ...range, state: rangeState(average, range).state };
 }
 
-// The kcal average, with each logged day's kcal against that day's own range
-function kcalOf(food: NutritionWeek): WeekKcal | undefined {
+// The week's kcal average, with each logged day's kcal against that day's own range
+export function weekKcal(food: NutritionWeek): WeekKcal | undefined {
   const average = averageOf(food, "kcal");
   if (!average) return undefined;
   const days = food.days
@@ -215,7 +215,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const weekWorkouts = workoutsInWeek(workouts, { monday, timeZone });
   const done = weekWorkouts.length;
   const planned = plannedWorkouts(input, partWeek);
-  const kcal = kcalOf(food);
+  const kcal = weekKcal(food);
   const protein = averageOf(food, "proteinG");
   const budget = budgetOf(input, done);
   const deload =

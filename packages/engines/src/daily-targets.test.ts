@@ -79,6 +79,30 @@ describe("dailyTargets", () => {
   ] as const)("applies %s's adjustment to a starting kcal in place of the estimate", (goal, expected) => {
     expect(dailyTargets({ ...MAN, goal, activityLevel: "sedentary" }, 80, TODAY, 2600)).toEqual(expected);
   });
+
+  // Spec #226 story 50: an accepted calorie step changes the Goal's percentage of maintenance
+  describe("with a calorie step", () => {
+    const LOSING: TargetsProfile = { ...MAN, goal: "lose_fat", activityLevel: "lightly_active" };
+
+    // 2,406.25 × 0.75 = 1,804.7 → 1,800; carbs (1,800 − 640 − 576) ÷ 4 = 146
+    it("takes the stepped percentage in place of the Goal's on the estimate", () => {
+      expect(dailyTargets({ ...LOSING, kcalPercent: 75 }, 80, TODAY)).toMatchObject({ kcal: 1800, carbsG: 146 });
+    });
+
+    // From 2,600 kcal: × 0.75 = 1,950
+    it("takes the stepped percentage on Measured TDEE's starting kcal", () => {
+      expect(dailyTargets({ ...LOSING, kcalPercent: 75 }, 80, TODAY, 2600).kcal).toBe(1950);
+    });
+
+    // Story 52: accepted today, it starts tomorrow; today keeps the percentage it had (the Goal's 80% when none)
+    it("keeps the percentage before the step on days before it applies", () => {
+      const stepped = { ...LOSING, kcalPercent: 70, kcalPercentFrom: "2026-11-19" };
+
+      expect(dailyTargets(stepped, 80, TODAY, 2600).kcal).toBe(2080);
+      expect(dailyTargets({ ...stepped, kcalPercentBefore: 75 }, 80, TODAY, 2600).kcal).toBe(1950);
+      expect(dailyTargets(stepped, 80, "2026-11-19", 2600).kcal).toBe(1820);
+    });
+  });
 });
 
 describe("activityLevelEstimate", () => {

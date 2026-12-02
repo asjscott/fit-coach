@@ -95,16 +95,33 @@ export async function createUser(clerkUserId: string) {
   return { user: result.value, created: !result.lastErrorObject?.updatedExisting };
 }
 
+// The calorie step's fields (spec #226 stories 50 to 55): a Reset removes them all, and so does a change of Goal, which
+// starts from its own percentage
+const CALORIE_STEP_FIELDS = ["kcalPercent", "kcalPercentFrom", "kcalPercentBefore"] as const;
+
+// The stored profile without these fields, as an aggregation expression
+const profileWithout = (fields: readonly string[]) => ({
+  $arrayToObject: {
+    $filter: { input: { $objectToArray: "$profile" }, cond: { $not: [{ $in: ["$$this.k", fields] }] } },
+  },
+});
+
 // Merges profile fields into the stored profile and sets the timezone and unit when given; null if the user doesn't
-// exist. A fibre target of null is removed, so the stored profile never holds one
+// exist. A fibre target of null is removed, so the stored profile never holds one, and a kcalPercent of null removes
+// the calorie step, as a Goal different from the stored one does
 export async function updateUser(clerkUserId: string, { profile = {}, timeZone, unit }: UserUpdate) {
+  const { kcalPercent, ...merged } = profile;
+  const goalChanged = merged.goal ? { $ne: ["$profile.goal", { $literal: merged.goal }] } : false;
+  const clearsStep = kcalPercent === null ? true : goalChanged;
   // $literal stops string values beginning with "$" being read as field paths
   const user = await users.findOneAndUpdate(
     { clerkUserId },
     [
+      // Before the merge, which changes the Goal it compares with
+      { $set: { profile: { $cond: [clearsStep, profileWithout(CALORIE_STEP_FIELDS), "$profile"] } } },
       {
         $set: {
-          profile: { $mergeObjects: ["$profile", { $literal: profile }] },
+          profile: { $mergeObjects: ["$profile", { $literal: merged }] },
           ...(timeZone && { timeZone: { $literal: timeZone } }),
           ...(unit && { unit: { $literal: unit } }),
         },
@@ -114,6 +131,24 @@ export async function updateUser(clerkUserId: string, { profile = {}, timeZone, 
     { returnDocument: "after" },
   );
   return user && markOnboardedIfComplete(user);
+}
+
+// Sets the calorie step the user accepted: the kcal's percentage of maintenance from a date, and the one the days
+// before it keep (spec #226 story 52)
+export async function setCalorieStep(
+  clerkUserId: string,
+  step: Required<Pick<UserProfile, (typeof CALORIE_STEP_FIELDS)[number]>>,
+) {
+  await users.updateOne(
+    { clerkUserId },
+    {
+      $set: {
+        "profile.kcalPercent": step.kcalPercent,
+        "profile.kcalPercentFrom": step.kcalPercentFrom,
+        "profile.kcalPercentBefore": step.kcalPercentBefore,
+      },
+    },
+  );
 }
 
 // Users created before equipment profiles existed have no array
