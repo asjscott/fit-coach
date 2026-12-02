@@ -63,7 +63,7 @@ The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
 **Progress**:
-The tab where the user looks back, and its first view: their weight trend from the weekly Weigh-ins, Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+The tab where the user looks back, and its first view: their weight trend (a dot for each Weigh-in and a line through each week's average), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
 _Avoid_: Stats, insights, analytics, dashboard
 
 **In-progress Workout**:
@@ -211,7 +211,7 @@ What the Coach says about the day in the evening, from 6 to 10 pm on Today: the 
 _Avoid_: Evening summary, daily summary, daily report
 
 **Week Summary**:
-What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change since the last Weigh-in, and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
+What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
 _Avoid_: Weekly review, weekly report, recap
 
 ### Nutrition and activity
@@ -237,7 +237,7 @@ The calories, protein, fat, carbs, fibre and water the Coach sets the user for e
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
 
 **Measured TDEE**:
-The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 Weigh-ins. It needs 4 Weigh-ins spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
+The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 weeks with a Weigh-in, each week's weight the average of its Weigh-ins, from the first week's Monday to the last's. It needs 4 weeks with a Weigh-in spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
 _Avoid_: Adaptive TDEE, maintenance, metabolism
 
 **Nutrition History**:
@@ -245,11 +245,11 @@ A week, Monday to Sunday, of the calories or protein the user ate each day again
 _Avoid_: History (alone, which is Workouts), food log, trends
 
 **Weigh-in**:
-The user's body weight for one week, Monday to Sunday: at most one per week, a later one replacing it. The latest is the body weight everything else reads.
+The user's body weight on one day: any day, as often as they like, at most one a day, a second that day replacing the first. The latest by date is the body weight everything else reads. Each week's weight, Monday to Sunday, is the average of its Weigh-ins: Measured TDEE, the weight trend's line and its headline changes, and the Week Summary read that.
 _Avoid_: Weight entry, weight log, body weight (for one entry)
 
 **Weigh-in Day**:
-The day of the week the user weighs in, Monday unless they choose another, when Today asks for the week's Weigh-in.
+The day of the week Today asks for a Weigh-in, Monday unless the user chooses another, when the week has none yet. It's only the reminder: a Weigh-in can be logged on any day.
 _Avoid_: Weigh day, check-in day
 
 **Diet**:

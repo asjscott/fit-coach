@@ -21,6 +21,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Strength graph (#219), on the phones' Release builds:** SG1–SG7.
 - **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT6.
+- **Weigh-ins on any day (#233), on the phones' Release builds:** WD1–WD4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -334,7 +335,7 @@ A Workout pairs Exercises only when it wouldn't otherwise fit its Length. Pairs 
 
 Run each offline check (WI6, F4, FL6, TC4) twice: once with airplane mode on before the app opens, and once turning it on with the app already open. Either way, the connection message shows at once, with no spinner first (#171), and the app doesn't call the server while the phone says it has no network.
 
-- [x] **WI4** Log a Weigh-in for an earlier day this week, then another for today: Profile shows only the second, dated today, and the rings follow it. Log one for a day last week (when the days offered reach into it): Profile still shows this week's.
+- [x] **WI4** Log a Weigh-in for an earlier day this week, then another for today: Profile shows the second, dated today, and the rings follow it. Log one for a day last week (when the days offered reach into it): Profile still shows this week's.
   - iOS: Result: · Android: Result: · Notes:
 - [x] **WI6** Offline, Log weight's Save shows "Couldn't log your weight" and Profile keeps the weight it had. Back online, logging works. Cancel, and on the iPhone a swipe down, close the sheet at any time, even while Save is loading (#172).
   - iOS: Result: · Android: Result: · Notes:
@@ -469,13 +470,13 @@ Needs an account with several weekly Weigh-ins over a few months (the dev accoun
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **PG2** History under the switcher works as before: the weeks and their rings, Weekly Volume bars, scrolling and older weeks loading at the bottom, "Waiting to sync" on a Pending Workout. Tapping a Workout opens its detail over the tabs and Back returns to the tab, still on History. From Today, a PR's note and the Last workout row open the Workout's detail and Back returns to Today (TP2). Scrolled down, nothing shows between the Progress | History switcher and the content under it.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **PG3** Progress shows "Weight trend" with the change since the first Weigh-in and over the last 4 weeks ("−1.3 lb", with a real minus), then 3 months | 6 months | All on All, then a point for each Weigh-in joined by a line, months along the bottom and weights on the right, matching your Weigh-ins in your lb or kg setting. Switch the unit in Profile: the chart follows.
+- [ ] **PG3** Progress shows "Weight trend" with the change since the first Weigh-in and over the last 4 weeks ("−1.3 lb", with a real minus), then 3 months | 6 months | All on All, then a dot for each Weigh-in and a line through each week's average (#233), months along the bottom and weights on the right, matching your Weigh-ins in your lb or kg setting. Switch the unit in Profile: the chart follows.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"). Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **PG5** 3 months and 6 months show only the Weigh-ins since then, the line starting at the left edge; a range with none says "No Weigh-ins in the last 3 months". All shows them all again.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same week replaces the first.
+- [ ] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same day replaces the first (#233).
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **PG7** With the chart loaded once, turn on airplane mode, force-quit and reopen on Progress: "No connection. Showing your charts as they last loaded." over the same chart, with Try again. With the Mac's API stopped instead: "Can't reach Fit Coach. …". Sign out, sign in as another account without opening the tab, turn on airplane mode, then open Progress: none of the first account's chart, and "The weight trend needs a connection."
   - iOS: Result: · Android: Result: · Notes:
@@ -567,6 +568,19 @@ Not a bug, but it needs your judgement once you've done some Workouts. Details i
 - With jumps on, 2 Short days a week lose most of their upper-body work to the jumps' 15 minutes (chest 1 of 12, side delts 0 of 8 in the simulation). Should the switch warn, or jumps give way, at 2 Short days? (2026-11-10)
 - Do Workouts that fill their Length, at up to 214% of a Muscle's budget, feel like too much? Should a Workout stop at the budget? Left until after real use (2026-11-09).
 - Pistol squat at "3 sets · 15 reps per side" looked heavy on the simulators. Does it feel right? (2026-11-13)
+
+## Weigh-ins on any day (#233)
+
+Needs an account a few weeks old with Weigh-ins (yours, or the dev account seeded through the API on `DEV_NOW`), in lb and in kg. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **WD1** Log a Weigh-in today, then one for yesterday, then one for two days ago, each with a different weight. Profile shows today's, and the rings follow it, whichever was logged last. On Progress, the weight trend has a dot for each, and the line passes through the week's average (with three dots in one week, between them, not through the lowest). Log today's again with another weight: its dot moves, and there's still one for today.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WD2** The weight trend's "since your first week" and "over the last 4 weeks" read from the weekly averages: weigh in light one morning, and the headlines move by that day's share of its week's average, not the whole drop. Tap a dot: its own date and weight, as before. VoiceOver / TalkBack reads each dot, not the line.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WD3** On the Weigh-in Day with no Weigh-in this week yet, Today asks for one. Log one on an earlier day this week instead (with the Weigh-in Day later in the week): on the Weigh-in Day, Today doesn't ask. On another day of the week, Today never asks, though logging still works from the Food tab or Profile.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WD4** The Week Summary screen for a week with several Weigh-ins shows the change in the week's average "since the week before", and the Coach's sentence uses the same number. Log weight's sheet reads "another Weigh-in the same day replaces it". The Measured TDEE card, for an account short of data, reads "Needs a Weigh-in in 4 weeks and 3 weeks of food: N of 4 so far", where N counts weeks, not Weigh-ins.
+  - iOS: Result: · Android: Result: · Notes:
 
 ---
 
