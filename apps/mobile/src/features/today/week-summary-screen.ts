@@ -1,10 +1,11 @@
-import { RANGE_STATE_WORDS, weekDates } from "@fit/engines";
+import { GOAL_VERDICT_WORDS, RANGE_STATE_WORDS, weekDates } from "@fit/engines";
 import { type GoalVerdict, inUnitToStep, type WeekAverage, type WeekSummary, type WeightUnit } from "@fit/shared";
 import { muscleLabel } from "../exercises/labels";
 import { percent } from "../progress/goal-check";
 import { wholeNumber } from "../nutrition/format";
 import { prLabel, setTargetLabel } from "../workouts/format";
 import { exerciseName } from "../workouts/library";
+import { signed } from "@/utils/signed";
 
 // The Week Summary screen's parts (prototype variant B, "Scorecard"). A part the week has no data for is left out
 
@@ -19,24 +20,13 @@ export const RANGE_STATE_TONES = {
   over: "danger",
 } as const satisfies Record<WeekAverage["state"], Tone>;
 
-// How the Goal Check's verdict reads and is coloured, on the card's row and the screen's tile (spec #226 stories 38 and
-// 39)
-export const GOAL_VERDICT_WORDS = {
-  on_track: "On track",
-  slower: "Slower than planned",
-  faster: "Faster than planned",
-  wrong_way: "Going the wrong way",
-} as const satisfies Record<GoalVerdict, string>;
-
+// How the Goal Check's verdict is coloured, on the card's row and the screen's tile (spec #226 stories 38 and 39)
 export const GOAL_VERDICT_TONES = {
   on_track: "success",
   slower: "warning",
   faster: "warning",
   wrong_way: "danger",
 } as const satisfies Record<GoalVerdict, Tone>;
-
-// A signed number to a tenth, with a real minus: "−0.4", "+2"
-const signed = (value: number) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value).toLocaleString()}`;
 
 function readinessLabel({ average, previous }: NonNullable<WeekSummary["readiness"]>) {
   if (previous === undefined) return "Readiness";

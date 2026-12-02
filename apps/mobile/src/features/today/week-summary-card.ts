@@ -1,8 +1,8 @@
-import { latestWeekSummaryMonday, mondayOf, RANGE_STATE_WORDS } from "@fit/engines";
+import { GOAL_VERDICT_WORDS, latestWeekSummaryMonday, mondayOf, RANGE_STATE_WORDS } from "@fit/engines";
 import type { WeekAverage, WeekSummary } from "@fit/shared";
 import { wholeNumber } from "../nutrition/format";
 import { percent } from "../progress/goal-check";
-import { GOAL_VERDICT_TONES, GOAL_VERDICT_WORDS, RANGE_STATE_TONES } from "./week-summary-screen";
+import { GOAL_VERDICT_TONES, RANGE_STATE_TONES } from "./week-summary-screen";
 
 // The Monday of the week whose Week Summary Today should ask for, or null. It's the week just ended (from 6 pm on its
 // Sunday, in the user's timezone) until the phone knows it's been seen, here or on the other phone. A week before the

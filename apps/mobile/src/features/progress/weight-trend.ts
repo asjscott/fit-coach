@@ -1,10 +1,8 @@
 import { fromKg, inUnitToStep, type TrendWeighIn, type WeightTrend, type WeightUnit } from "@fit/shared";
 import { weighInDateLabel } from "../nutrition/weigh-in";
+import { signed } from "@/utils/signed";
 import { weightLabel } from "../workouts/format";
 import { type ChartRange, lineChart, RANGE_OPTIONS } from "./chart";
-
-// A signed number to a tenth, with a real minus: "−0.4", "+2"
-const signed = (value: number) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value).toLocaleString()}`;
 
 const change = (kg: number, unit: WeightUnit) => `${signed(inUnitToStep(kg, unit, 0.1))} ${unit}`;
 
