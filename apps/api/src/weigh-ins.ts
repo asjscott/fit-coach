@@ -1,4 +1,4 @@
-import { localDateOf, mondayOf, mondayOfDate } from "@fit/engines";
+import { kgChange, localDateOf, mondayOf, mondayOfDate } from "@fit/engines";
 import type { WeighIn } from "@fit/shared";
 import { db } from "./db";
 import { ignoringDuplicateKey, upsertRacing } from "./duplicate-key";
@@ -26,6 +26,10 @@ export async function weighInSummary(clerkUserId: string, timeZone: string): Pro
 }
 
 const latestWeighIn = (clerkUserId: string) => weighIns.findOne({ clerkUserId }, { sort: { week: -1 } });
+
+// The user's Weigh-ins, oldest first, with each one's week
+export const findWeighIns = (clerkUserId: string): Promise<(WeighIn & { week: string })[]> =>
+  weighIns.find({ clerkUserId }, { sort: { week: 1 }, projection: { _id: 0, date: 1, kg: 1, week: 1 } }).toArray();
 
 // Stores the Weigh-in for the date's week, replacing any the week already has, then keeps the profile's weight at the
 // latest Weigh-in's, which is what the Assessment and the Daily Targets read
@@ -65,4 +69,14 @@ export async function keepFirstWeighIn(user: {
 export async function migrateWeighIns() {
   const onboarded = users.find({ onboardedAt: { $ne: null }, "profile.weightKg": { $exists: true } });
   for await (const user of onboarded) await keepFirstWeighIn(user);
+}
+
+// The Weigh-in of the week starting on this Monday and its change since the Weigh-in before, in kg; null without both
+export async function weighInChange(clerkUserId: string, monday: string) {
+  const [thisWeek, before] = await Promise.all([
+    weighIns.findOne({ clerkUserId, week: monday }),
+    weighIns.findOne({ clerkUserId, week: { $lt: monday } }, { sort: { week: -1 } }),
+  ]);
+  if (!thisWeek || !before) return null;
+  return { kg: thisWeek.kg, changeKg: kgChange(thisWeek.kg, before.kg) };
 }

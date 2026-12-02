@@ -62,6 +62,10 @@ _Avoid_: Last time, previous performance, history (for this)
 The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
+**Progress**:
+The tab where the user looks back, and its first view: their weight trend from the weekly Weigh-ins, Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+_Avoid_: Stats, insights, analytics, dashboard
+
 **In-progress Workout**:
 The Workout the user has started but not yet finished; there is at most one at a time. Finishing it makes it a Pending Workout.
 _Avoid_: Active workout, current workout, draft workout
@@ -79,7 +83,7 @@ What the user is training for: losing fat, building muscle, recomposition, or at
 _Avoid_: Plan, objective, program
 
 **Manual Workout**:
-A Workout whose exercises the user chose themselves, rather than having them prescribed by the coach.
+A Workout whose exercises the user chose themselves, rather than having them prescribed by the coach. It has no rests between Sets, so the Rest Choice doesn't apply to it.
 _Avoid_: Custom workout, freestyle workout
 
 ### Planning
@@ -93,7 +97,7 @@ The Workout on offer today: the Planned Workout on the Workout Length and equipm
 _Avoid_: Today's session, adjusted plan
 
 **Rest Choice**:
-How long the user wants the rests between Sets, chosen on Today and kept on the phone: Auto, each Exercise's own rest, or one length from 30 seconds to 3 minutes for every Exercise. It decides how many of the plan's Sets fit the Workout Length, but never changes the Planned Workout. An Assessment Workout always rests on Auto.
+How long the user wants the rests between Sets, chosen in the Next Workout sheet (with the Workout Length and equipment) and kept on the phone: Auto, each Exercise's own rest, or one length from 30 seconds to 3 minutes for every Exercise. It decides how many of the plan's Sets fit the Workout Length, but never changes the Planned Workout. An Assessment Workout always rests on Auto, and a Manual Workout doesn't rest.
 _Avoid_: Rest setting, rest preference, rest timer (for the choice)
 
 **Hold timer**:
@@ -166,6 +170,10 @@ _Avoid_: Baseline, test results, fitness test
 What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and no range for a carry), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
 _Avoid_: Exercise state, starting load, current weight
 
+**Working Level log**:
+Every move of one Exercise's Working Level, dated, with what moved it: a Workout's progression, an Assessment or retest, or a deload week lightening it. The strength graph on Progress draws its Working Level line from it, back up at the end of a deload week though nothing is logged then. Kept since the strength graph arrived, so earlier moves aren't in it.
+_Avoid_: Level history, progression history
+
 **Reference Strength**:
 The user's estimated one-rep maximum in kg on a Pattern's barbell lift (for core, the seconds they can hold a plank), from which the Working Levels of every Exercise in that Pattern follow.
 _Avoid_: Strength score, base e1RM
@@ -196,6 +204,16 @@ _Avoid_: Personal best, record, PB
 How many weeks in a row the user has finished at least one fewer Workout than their days per week, Recovery Workouts included. Weeks run Monday to Sunday, as the Week Ledger does.
 _Avoid_: Streak (alone), consistency score
 
+### The day and the week
+
+**Day Summary**:
+What the Coach says about the day in the evening, from 6 to 10 pm on Today: the Workout done, or a Rest Day kept, or none; the calories and protein logged against their ranges; and tomorrow, a training day with its Planned Workout or a Rest Day, with tomorrow's calories and protein. It's never sent, only shown when the app is open. Until the day is finished it's a receipt under the Coach's Nudge, with tomorrow in one line; once the user has trained or kept a Rest Day and their calories are in range or over, tomorrow leads, and it takes the place of the Coach's Nudge and the day's Workout card.
+_Avoid_: Evening summary, daily summary, daily report
+
+**Week Summary**:
+What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change since the last Weigh-in, and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
+_Avoid_: Weekly review, weekly report, recap
+
 ### Nutrition and activity
 
 **Food Entry**:
@@ -215,8 +233,12 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
+
+**Measured TDEE**:
+The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 Weigh-ins. It needs 4 Weigh-ins spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
+_Avoid_: Adaptive TDEE, maintenance, metabolism
 
 **Nutrition History**:
 A week, Monday to Sunday, of the calories or protein the user ate each day against that day's range, with their daily average. The average leaves out today and days with no Food Entry; water alone doesn't count as one.
@@ -237,6 +259,10 @@ _Avoid_: Dietary preference, restrictions, allergies (alone)
 **Food Idea**:
 A food from the Coach's own list, with a set portion, that it suggests to fill what's left of the day's calories and protein. It never suggests one the user's Diet rules out.
 _Avoid_: Suggestion, recommendation, meal plan
+
+**Coach's Nudge**:
+The line under the rings on Today saying what's left of the day's calories and protein, and how a Food Idea could fill it. In the evening, once the day is finished, the Day Summary replaces it.
+_Avoid_: Coach's summary, summary (alone), food summary
 
 **Activity**:
 Training done outside the app, such as a run, a ride or a game of a sport: its type, duration and effort, logged by hand, told to the Coach or imported from Strava, on the day it was done. It adds Fatigue to the Muscles its type works and credits part of its calories to the day.

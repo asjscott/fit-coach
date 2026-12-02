@@ -7,7 +7,8 @@ export const LOGGABLE_DAYS = 7;
 // A calendar date as noon UTC, so stepping by days on it is never shifted by daylight saving
 const calendarDay = (date: string) => new Date(`${date}T12:00:00Z`);
 
-function daysFrom(date: string, days: number): string {
+// The calendar date this many days after another, before it when negative
+export function daysFrom(date: string, days: number): string {
   const day = calendarDay(date);
   day.setUTCDate(day.getUTCDate() + days);
   return day.toISOString().slice(0, 10);
@@ -39,4 +40,32 @@ export function weekDates(date: string): string[] {
 // The Monday of a calendar date's week, which runs Monday to Sunday as the Week Ledger's does
 export function mondayOfDate(date: string): string {
   return daysFrom(date, -((calendarDay(date).getUTCDay() + 6) % 7));
+}
+
+// How far the timezone's clocks are ahead of UTC at this moment, in ms
+function offsetMs(at: number, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    })
+      .formatToParts(new Date(at))
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  const { year, month, day, hour, minute, second } = parts as Record<string, number>;
+  return Date.UTC(year!, month! - 1, day!, hour!, minute!, second!) - Math.floor(at / 1000) * 1000;
+}
+
+// The moment a calendar date starts in the timezone, its midnight: UTC midnight taken back by the timezone's offset,
+// worked out twice in case the clocks change between the two
+export function startOfLocalDate(date: string, timeZone: string): Date {
+  const midnightUtc = Date.parse(`${date}T00:00:00Z`);
+  const guess = midnightUtc - offsetMs(midnightUtc, timeZone);
+  return new Date(midnightUtc - offsetMs(guess, timeZone));
 }

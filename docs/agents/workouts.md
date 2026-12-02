@@ -15,8 +15,24 @@ screens (apps/mobile/src/features/workouts/views)
        │    ├─ PreviousSetsSource: GET /workouts/previous-sets?slug= through useApi (4 s timeout)
        │    └─ PlannedWorkoutSource: POST /planned-workouts/current through useApi
        └─ useSyncTriggers: sync() on foreground and on reconnect (expo-network)
+useReloadOnVisit (hooks/use-reload-on-visit.ts): a screen's server data (History, the Day, the Planned Workout…) reloads
+  on each visit and each time the app comes back to the front while the screen is in front (NA1); the user reloads on
+  coming back to the front if it didn't load (current-user-provider.tsx)
 History (history-provider.tsx, hooks/use-history.ts): GET /workouts, held in memory only, paged back far enough to
-  cover the 8 weeks of weekly Volume; Pending Workouts merged in
+  cover the 8 weeks of weekly Volume and the Weekly Streak's weeks (weeklyStreakSince); Pending Workouts merged in
+Weekly Streak (packages/engines/src/weekly-streak.ts): weeklyStreak, in the user's timeZone; Today (beside its date, streakBadge) and the Week
+  Summary both call it. partFirstWeek is the one rule for the part first week: skipped by the streak, pro-rated by the
+  Week Summary, and none when the user onboarded on a Monday
+Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /week-summaries/:monday (or latest, the
+  week just ended: latestWeekSummaryMonday) worked out live; only "seen" is stored (weekSummariesSeen, unique on user
+  and week), set by PUT /week-summaries/:monday/seen. The API file only loads the week; the rules are weekSummary in
+  packages/engines/src/week-summary.ts, where a new part is worked out from WeekSummaryInput and added to WeekSummary
+  (packages/shared/src/week-summaries.ts) as optional. The Coach's sentence: weekVerdict
+  (packages/engines/src/week-verdict.ts), ordered templates, the first that matches wins. Working Level moves come from
+  each level's last move (movedBy, change), as only that is stored: a level moved again later shows as it is now, and
+  one moved in a later week drops out of the earlier week's moves. Today's card: useWeekSummaryCard and week-summary-card.tsx in features/today; the screen (/week-summary?monday=)
+  is views/week-summary-view.tsx with its parts in week-summary-screen.ts, opened from the card and from "Last week"
+  in This week (lastWeekLink)
 Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, weeks, weekly Volume and the Previous
   Sets selection, pure functions
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
@@ -91,7 +107,7 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   minimised, it's the `RestTimer` bar over Finish, and a tap on its countdown expands it again. `upNext`
   (`@fit/engines`) is the Set coming next, and `LastSetRpe` rates the logged Set on either screen. The provider looks at
   the rest every 100 ms (`restStep`), as a timeout stops while the phone sleeps: it beeps and vibrates as the countdown
-  turns to 3, 2, 1 and 0, flashes at 0 (`RestFlash`, none with reduced motion), and a rest that ended in the background
+  turns to 3, 2, 1 and 0 (no flash since #213), and a rest that ended in the background
   closes quietly. Sound is the web build's only (`rest-sound.web.ts`, unlocked by the Log set tap), so the phone apps,
   with no sound module, vibrate and don't show the switch. The switch is kept in device storage
   (`stored-rest-sound.ts`).
@@ -101,7 +117,7 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   Exercise's hold, or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
   target. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
   looks at it every 100 ms and beeps, vibrates and flashes at the bottom and top of the range (once for one number),
-  with the rest's sound, switch and `RestFlash`; a cue long past on return from the background isn't given.
+  with the rest's sound and switch, and flashes (`RestFlash`, none with reduced motion); a cue long past on return from the background isn't given.
   `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. Stop leaves whole seconds in
   `heldSeconds`, which that Exercise's new Set's stepper takes until the Set is logged; Cancel leaves them as they were.
 - **The guided flow** (#200): `guided-flow.ts` (`@fit/engines`) says whether a Workout is guided (every Exercise a Recovery
@@ -125,12 +141,13 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   wrapping round, with a superset as one step; the rest screen's "Next" goes by it too. `WorkoutView` gives the same
   action to the Exercise's box and the rest screen, and holds which Exercise Log extra set opened. A Workout's last
   planned Set has no rest (`restAfterSet`), nor does the Set that finishes an Assessment's last test; a Set past the plan rests as usual.
-- **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked on Today, stored in
-  device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the
+- **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked in the Next Workout sheet (`rest-choice-row.tsx`: Auto and a slider, under the Workout Length; #206 moved it
+  there from Today), stored in device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the
   Logbook or on the Planned Workout (ADR 0003), which is still built at Long on Auto. `restAfterSet`, `pairRestPlan`
   and `daysWorkout` (`DayChoices.rest`) take it as an input: a Set is timed as its `secondsPerSet` less its Auto rest
   plus the choice (`secondsWithRest`, `rest-choice.ts`), so a shorter rest fits more of the plan's Sets in the Length.
-  An Assessment always rests as on Auto, and the walk keeps its time and has no rest.
+  An Assessment always rests as on Auto, whatever the choice (`restAfterSet` ignores it), and the walk keeps its time and has no rest. A Manual Workout (no Assessment and
+  no Workout Exercise with `planned`) never rests (#206): `restAfterSet` gives null, so there's no rest screen or bar.
 - **Times follow the phone's 12- or 24-hour setting, not its locale** (#69): `timeLabel` and Android's time dialog both
   read `uses24HourClock` (`format.ts`, from `expo-localization`), and the dialog is 24-hour whatever the phone says
   without it. The iOS pickers follow the setting by themselves. Hermes alone goes by the language: en-GB with a Canadian
@@ -152,8 +169,9 @@ ones still parse, sync and pair, but none is started any more.
 ```text
 Today offer (packages/engines/src/assessment-offer.ts assessmentOffer, rendered by
   apps/mobile/src/features/today/components/assessment-section.tsx): start, naming the untested
-  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link,
-  each dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
+  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link
+  while no other Workout was logged (latest Set's loggedAt) after the Assessment's lastStartedAt (#218), each
+  dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
 Retake: Profile (features/user/views/profile-view.tsx) starts it, unless canAssess is false
 Starting (features/assessment/hooks/use-start-assessment.ts → Logbook.startAssessment in packages/engines/src/logbook.ts)
   └─ chooseTests (packages/engines/src/assessment-tests.ts): ranked list per Pattern, first available and safe;
@@ -172,8 +190,10 @@ Server (apps/api/src/assessments.ts assessIfComplete, called by POST /workouts i
        ├─ Working Levels: packages/engines/src/working-levels.ts seedWorkingLevels; the shape is WorkingLevel in
        │  packages/shared/src/assessments.ts, the rep ranges repRange beside the seeding
        └─ Epley both ways: packages/engines/src/e1rm.ts
-GET /assessments/latest (routes/assessments.ts) → features/assessment/hooks/use-latest-assessment.ts
-Results: features/assessment/views/assessment-results-view.tsx (route assessment-results), grouped by
+GET /assessments/latest, /assessments/:id, /assessments/by-workout/:workoutId (routes/assessments.ts; an older
+  Assessment's workingLevels are [], a newer one replaced them) → features/assessment/hooks/use-assessment-results.ts
+Results: features/assessment/views/assessment-results-view.tsx (route assessment-results; `?id=` an Assessment's id or
+  `?workoutId=` one of its Workouts, the newest without; a Workout's detail in History links with workoutId), grouped by
   packages/engines/src/working-level-sections.ts
 Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in workouts.ts
 ```
@@ -188,6 +208,11 @@ Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in w
   (the stored one, as a retried onboarding save sends, is taken). A Weigh-in never touches Working Levels. The date
   window (today and the 6 days before, in the user's timezone) is `loggableDates` / `isLoggableDate` in `@fit/engines`,
   for Food Entries and water too; routes check it with `requireLoggableDate` (`apps/api/src/loggable-date.ts`).
+- **The Daily Targets' kcal start from Measured TDEE once it's in use** (#217, ADR 0010, `apps/api/src/measured-tdee.ts`):
+  `PUT /weigh-ins/:date` runs `recalculateMeasuredTdee` for the latest Weigh-in's week before `keepTodaysTargets`, which
+  passes the latest week's `startingKcal` to `dailyTargets` (none while `onEstimate`). Food logging never recalculates
+  it. `GET /user`'s `targetsStart` says where they start from. Route tests walk a fake clock a day at a time
+  (`routes/measured-tdee.test.ts` `live`), since Weigh-ins and food are only loggable for 7 days.
 - **Only weighted tests are rated.** A bodyweight or timed test is one unrated Set to the most reps or seconds the user
   can do, and that Set is its maximum; the Logbook refuses an unrated weighted test Set.
 - **A done test takes no more Sets** (#52): the Logbook refuses one once `hasTestResult` (a bodyweight or timed test's
@@ -422,6 +447,29 @@ Schema: ProgressionChange (packages/shared/src/progression.ts), on WorkingLevel.
   Exercises it didn't test that have Sets logged in non-Assessment Workouts in the `BLOCK_WEEKS` weeks up to its first Workout.
   Their stored levels stay; every other level is replaced by the new Assessment's, or goes.
 
+## The Working Level log (#215, spec #214)
+
+- **What**: collection `workingLevelLog` (apps/api/src/working-level-log.ts), append-only, one document per move
+  `{ clerkUserId, slug, date, from, to, cause }` (`WorkingLevelLogEntry` in packages/shared/src/working-level-log.ts),
+  beside `workingLevels`, which it never changes. `from`/`to` are `levelTarget(level)` (working-levels.ts): the level
+  as stored, without its progress, so a load can be unrounded. No back-fill: it starts when M12 ships.
+- **Read**: `findWorkingLevelMoves(clerkUserId, slug)`, oldest first, for `GET /progress/strength/:slug` (#219).
+- **Progression** (progression.ts): the level's `replaceOne` and the log's insert are one transaction, logged only
+  when the replace matched or upserted and the target changed (a Miss records its Workout but isn't a move). So a
+  retry, a late Pending Workout or a racing upload logs nothing. Cause `{ kind: "workout", workoutId }`, date the
+  Workout's `startedAt`.
+- **Assessment** (`assessIfComplete`, same transaction): each level it sets (on a retake, the replaced ones only), from
+  the stored level it replaces or null. Cause `{ kind: "assessment", assessmentId, retest }`, date `lastStartedAt`.
+  A level a retake deletes (its Exercise left out) isn't logged.
+- **Deload week** (`rebuildPlannedWorkout` in planned-workouts.ts): progression never writes in the deload week, so the
+  lighter targets are logged when a plan is built in it: `deloadTargets` (plan-workout.ts) for every level the planner
+  could prescribe, whether or not the plan picks it, skipping ones the deload leaves as they are. Cause
+  `{ kind: "deload", weekStart }` (the Monday), date that Monday's midnight in the user's timezone (`startOfLocalDate`);
+  the dip lasts the week, with no move logged back. `logDeloadWeek` writes only slugs not yet logged for that week.
+  A deload week with no plan built (the app never opened, nothing uploaded) logs nothing.
+- **Once per cause**: a unique partial index per kind, on the user, the slug and `cause.workoutId`,
+  `cause.assessmentId` or `cause.weekStart`.
+
 ## PRs (#130)
 
 ```text
@@ -551,8 +599,17 @@ maps would fix that and isn't set up.
   `.expo/dev-signed-in.log`. Use it for any ticket that changes a signed-in screen.
   - To be several users from Playwright, add `x-dev-user` in `context.route` rather than from the page, since CORS
     refuses that header. A new `x-dev-user` is a new account.
+  - For a fixed clock, such as the Day Summary's 6 to 10 pm (#208), use Playwright's clock before the page loads:
+    `page.clock.install({ time })` then `page.clock.setFixedTime(new Date("2026-11-26T19:00:00-05:00"))`, with
+    `timezoneId` on the context, which the phone sends as the user's timezone. Only the phone's clock moves: the API
+    keeps the real one, so pick a time on today's real date, and upload Workouts with real past times.
+  - Its ports are fixed (8187, 3187). When another checkout already has them, run its two commands by hand on other
+    ports, with `CORS_ORIGINS` and `EXPO_PUBLIC_API_URL` to match, and onboard with the same three requests.
   - For offline, abort the API in the same route and override `navigator.onLine`. Don't use `context.setOffline`: in
     dev, routes load from Metro on demand, so it fails with a red "Failed to fetch" that a phone never shows.
+  - `DEV_NOW=<ISO time>` starts the API's clock there (it runs on from it; `dev:local` too), for what depends on the
+    day or hour, such as the Week Summary from 6 pm on Sunday. Match the browser with Playwright's `page.clock.install`
+    and `timezoneId`. The onboarded account is onboarded at that time.
   - It can't show a real sign-in, Clerk with no signal, or native storage. Those stay in `docs/manual-checks.md`.
   - Food search finds nothing without `USDA_API_KEY`. USDA's public `DEMO_KEY` gives a few real searches an hour:
     `USDA_API_KEY=DEMO_KEY pnpm --filter @fit/mobile web:signed-in`. Never commit a real key.

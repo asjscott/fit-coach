@@ -7,6 +7,7 @@ import {
   workingLevelSections,
 } from "@fit/engines";
 import type { AssessmentTest, Pattern, TestedPattern, WeightUnit, WorkingLevel } from "@fit/shared";
+import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { LoadingButton } from "@/components/loading-button";
 import { Loading } from "@/components/loading";
@@ -20,7 +21,8 @@ import { describeSet, weightLabel } from "@/features/workouts/format";
 import { exerciseName } from "@/features/workouts/library";
 import { useLogbook } from "@/features/workouts/logbook-provider";
 import { SyncingNote } from "../components/syncing-note";
-import { useLatestAssessment } from "../hooks/use-latest-assessment";
+import { useAssessmentResults } from "../hooks/use-assessment-results";
+import type { ResultsOf } from "../results-path";
 import { workingLevelLabel } from "../working-level-label";
 
 const ESTIMATED_CAPTIONS = {
@@ -41,14 +43,18 @@ function maximumLabel({ topSet, maximum, loadLimited }: AssessmentTest, unit: We
     : { value: weight, caption: "Estimated maximum" };
 }
 
-// "Results once synced" while an Assessment Workout is Pending, since the server works out the Assessment
+// The newest Assessment's results, or one's named by its id or one of its Workouts (#218). For the newest, "Results once
+// synced" while an Assessment Workout is Pending, since the server works out the Assessment. An older one shows its
+// tests alone, as a newer Assessment replaced its Working Levels
 export default function AssessmentResultsView() {
-  const { latest, error, refresh } = useLatestAssessment();
+  const named = useLocalSearchParams<ResultsOf>();
+  const isNamed = !!(named.id || named.workoutId);
+  const { results, error, refresh } = useAssessmentResults(named);
   const { pending } = useLogbook();
   const primary = usePrimaryEquipmentProfile();
   const injuries = useCurrentUser().user?.profile.injuries;
 
-  if (pendingAssessment(withPending(pending, null))) {
+  if (!isNamed && pendingAssessment(withPending(pending, null))) {
     return (
       <Screen edges={["bottom"]}>
         <SyncingNote />
@@ -56,8 +62,8 @@ export default function AssessmentResultsView() {
     );
   }
 
-  if (latest === undefined && !error) return <Loading message="Loading results..." />;
-  if (latest === undefined) {
+  if (results === undefined && !error) return <Loading message="Loading results..." />;
+  if (results === undefined) {
     return (
       <Screen edges={["bottom"]}>
         <Text color="danger">{error}</Text>
@@ -65,18 +71,22 @@ export default function AssessmentResultsView() {
       </Screen>
     );
   }
-  if (latest === null) {
+  if (results === null) {
     return (
       <Screen edges={["bottom"]}>
-        <Text color="muted">Results show once your Assessment Workout has reached the server.</Text>
+        <Text color="muted">
+          {isNamed
+            ? "These results aren't on the server."
+            : "Results show once your Assessment Workout has reached the server."}
+        </Text>
       </Screen>
     );
   }
 
-  const { patterns } = latest.assessment;
+  const { patterns } = results.assessment;
   const estimatedCaption = (pattern: Pattern) =>
     ESTIMATED_CAPTIONS[estimatedFrom(referencePatternOf(pattern), patterns)];
-  const sections = primary ? workingLevelSections(latest.workingLevels, primary, patterns, injuries ?? []) : [];
+  const sections = primary ? workingLevelSections(results.workingLevels, primary, patterns, injuries ?? []) : [];
   return (
     <Screen scroll="screen" edges={["bottom"]}>
       <SectionLabel style={styles.sectionLabel}>Tests</SectionLabel>

@@ -10,6 +10,7 @@ import { foodEntryRoutes } from "./routes/food-entries";
 import { foodRoutes } from "./routes/foods";
 import { nutritionHistoryRoutes } from "./routes/nutrition-history";
 import { plannedWorkoutRoutes } from "./routes/planned-workouts";
+import { progressRoutes } from "./routes/progress";
 import { savedFoodRoutes } from "./routes/saved-foods";
 import { savedMealRoutes } from "./routes/saved-meals";
 import { ensureSavedFoodIndexes } from "./saved-foods";
@@ -19,11 +20,13 @@ import { userRoutes } from "./routes/users";
 import { weighInRoutes } from "./routes/weigh-ins";
 import { workoutRoutes } from "./routes/workouts";
 import { waterRoutes } from "./routes/water";
+import { weekSummaryRoutes } from "./routes/week-summaries";
 import { HealthResponse } from "@fit/shared";
 import { registerAuth } from "./auth";
 import { ensureCheckInIndexes } from "./check-ins";
 import { ensureDailyTargetsIndexes } from "./daily-targets";
 import { ensureFoodEntryIndexes } from "./food-entries";
+import { ensureMeasuredTdeeIndexes } from "./measured-tdee";
 import { realFoodSources, type FoodSources } from "./food-sources";
 import { pingDb } from "./db";
 import { registerTestErrorRoute, reportRouteErrorsWithUser } from "./error-reporting";
@@ -32,6 +35,8 @@ import { ensureUserIndexes, migrateUsers } from "./users";
 import { ensureWeighInIndexes, migrateWeighIns } from "./weigh-ins";
 import { ensureWorkoutIndexes } from "./workouts";
 import { ensureWaterIndexes } from "./water";
+import { ensureWeekSummaryIndexes } from "./week-summaries";
+import { ensureWorkingLevelLogIndexes } from "./working-level-log";
 
 // The API with every route registered and its indexes made, not yet listening. Reads MONGODB_URI (db.ts) and
 // DEV_AUTH_USER_ID (auth.ts) when first imported. server.ts listens on it; the route tests inject into it, passing fake
@@ -93,7 +98,10 @@ export async function buildApp({
   await setUp("create saved food indexes", ensureSavedFoodIndexes);
   await setUp("create saved meal indexes", ensureSavedMealIndexes);
   await setUp("create daily targets indexes", ensureDailyTargetsIndexes);
+  await setUp("create Measured TDEE indexes", ensureMeasuredTdeeIndexes);
   await setUp("create water indexes", ensureWaterIndexes);
+  await setUp("create week summary indexes", ensureWeekSummaryIndexes);
+  await setUp("create working level log indexes", ensureWorkingLevelLogIndexes);
   await setUp("migrate users", migrateUsers);
   await setUp("migrate working levels", migrateWorkingLevels);
   await setUp("migrate weigh-ins", migrateWeighIns);
@@ -106,11 +114,13 @@ export async function buildApp({
   await app.register(dayRoutes);
   await app.register(nutritionHistoryRoutes);
   await app.register(weighInRoutes);
+  await app.register(progressRoutes);
   await app.register(foodRoutes, { foodSources: sources });
   await app.register(foodEntryRoutes);
   await app.register(savedFoodRoutes);
   await app.register(savedMealRoutes);
   await app.register(waterRoutes);
+  await app.register(weekSummaryRoutes);
   await app.register(tellTheCoachRoutes, { foodSources: sources });
   registerTestErrorRoute(app);
 

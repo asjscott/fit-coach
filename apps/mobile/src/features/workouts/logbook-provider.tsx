@@ -138,7 +138,7 @@ type LogbookContextValue = {
   // Times a Recovery Exercise's next Set by itself, as the guided flow would, and logs it
   startGuideAlone: (workoutExerciseId: string) => Promise<void>;
   leaveGuide: () => void;
-  // True for a moment as a rest ends or a hold's target is reached, for the screen to flash
+  // True for a moment as a hold's target is reached, for the screen to flash; a rest ending doesn't flash (#213)
   restFlashing: boolean;
   // Whether a rest beeps as it ends and a hold at its target, remembered on the phone
   restSoundOn: boolean;
@@ -193,7 +193,7 @@ function vibrate(end: boolean) {
   try {
     Vibration.vibrate(end ? 600 : 200);
   } catch {
-    // It still beeps and flashes
+    // It still beeps, and a hold still flashes
   }
 }
 
@@ -485,10 +485,8 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
         vibrate(ended);
         if (restSoundOn) playRestBeep(ended);
       }
-      if (ended) {
-        setRest(null);
-        setRestFlashing(alerts);
-      }
+      // No flash at the end of a rest (#213): the beep and vibration are enough
+      if (ended) setRest(null);
     }, REST_STEP_MS);
     return () => clearInterval(timer);
   }, [restEndsAt, restSoundOn]);

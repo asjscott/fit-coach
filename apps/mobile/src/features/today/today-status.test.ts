@@ -3,6 +3,8 @@ import {
   mobilityHoldLine,
   mobilityTotalLine,
   asksActivityLevel,
+  lastWorkoutHeadline,
+  streakBadge,
   checkInLighterRow,
   showsCheckIn,
   supersetWithLabel,
@@ -96,6 +98,7 @@ describe("todayCard", () => {
     assessmentFirst: false,
     finishedToday: false,
     restDay: null,
+    dayFinished: false,
   } as const;
 
   it("offers the plan on an ordinary day", () => {
@@ -134,6 +137,15 @@ describe("todayCard", () => {
 
   it("offers a Manual Workout with nothing else to show", () => {
     expect(todayCard({ ...ready, plan: "none" })).toBe("manual");
+  });
+
+  it("gives way to the Day Summary on a finished day, after training or on a Rest Day kept", () => {
+    expect(todayCard({ ...ready, finishedToday: true, dayFinished: true })).toBe("day-summary");
+    expect(todayCard({ ...ready, restDay: "trained-yesterday", dayFinished: true })).toBe("day-summary");
+  });
+
+  it("still puts a Workout under way first on a finished day", () => {
+    expect(todayCard({ ...ready, workoutInProgress: true, dayFinished: true })).toBe("resume");
   });
 });
 
@@ -265,11 +277,62 @@ describe("a Mobility Workout's list", () => {
   it("gives each hold's time, its sides and changes included", () => {
     expect(mobilityHoldLine(hold("pigeon", 1, 45), "45 s per side")).toBe("1 min 50 s · 45 s per side");
     expect(mobilityHoldLine(hold("cat-cow", 1, 45), "45 s")).toBe("55 s · 45 s");
-    expect(mobilityHoldLine(hold("foam-roll-quads", 2, 50), "50 s")).toBe("2 min · 2 sets · 50 s");
+    expect(mobilityHoldLine(hold("foam-roll-quads", 2, 50), "50 s")).toBe("2 min · 2 Sets · 50 s");
   });
 
   it("gives the total", () => {
     expect(mobilityTotalLine([hold("pigeon", 1, 45), hold("cat-cow", 1, 45)])).toBe("2 holds · About 3 min");
     expect(mobilityTotalLine([hold("pigeon", 1, 45)])).toBe("1 hold · About 2 min");
+  });
+});
+
+describe("lastWorkoutHeadline", () => {
+  // Wednesday 25 November 2026, 7 pm on the phone
+  const now = new Date(2026, 10, 25, 19);
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
+  const sets = (count: number, kind: "external" | "timed", loggedAt: string) =>
+    Array.from({ length: count }, () =>
+      kind === "external" ? { kind, kg: 20, reps: 8, loggedAt } : { kind, seconds: 45, loggedAt },
+    );
+  const workout = (day: number, exercises: [slug: string, count: number, kind?: "external" | "timed"][]) => ({
+    startedAt: at(day, 9),
+    endedAt: at(day, 10),
+    workoutExercises: exercises.map(([slug, count, kind = "external"]) => ({
+      slug,
+      sets: sets(count, kind, at(day, 9)),
+    })),
+  });
+
+  it("names a Workout by its three most-credited Muscles, as the Day Summary does, and says when", () => {
+    const fullBody = workout(24, [
+      ["dumbbell-bench-press", 3],
+      ["goblet-squat", 4],
+      ["one-arm-dumbbell-row", 3],
+    ]);
+    expect(lastWorkoutHeadline(fullBody, now)).toBe("Last workout · Quads, glutes and chest · Yesterday");
+  });
+
+  it("names a Recovery Workout by its kind", () => {
+    const mobility = workout(25, [
+      ["cat-cow", 2, "timed"],
+      ["open-book", 2, "timed"],
+    ]);
+    expect(lastWorkoutHeadline(mobility, now)).toBe("Last workout · Mobility · Today");
+  });
+
+  it("gives the weekday within the week, and calls a Workout with no known Exercise a Workout", () => {
+    expect(lastWorkoutHeadline(workout(22, [["not-in-the-library", 2]]), now)).toBe("Last workout · Workout · Sunday");
+  });
+});
+
+describe("streakBadge", () => {
+  it("shows the Weekly Streak beside today's date from 1 week", () => {
+    expect(streakBadge(1)).toBe("🔥 1");
+    expect(streakBadge(3)).toBe("🔥 3");
+  });
+
+  it("is hidden at 0, and when the streak can't be worked out", () => {
+    expect(streakBadge(0)).toBeNull();
+    expect(streakBadge(null)).toBeNull();
   });
 });

@@ -1,1 +1,1 @@
-export { default } from "@/features/workouts/views/history-view";
+export { default } from "@/features/progress/views/progress-tab-view";

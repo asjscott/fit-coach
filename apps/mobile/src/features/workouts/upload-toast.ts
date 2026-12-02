@@ -31,7 +31,7 @@ export function toastWhenUploaded(
           type: "success",
           action: {
             label: "See workout",
-            onPress: () => router.push({ pathname: "/history/[id]", params: { id: workoutId } }),
+            onPress: () => router.push({ pathname: "/workouts/[id]", params: { id: workoutId } }),
           },
         });
       } else if (ok) showToast("Workout saved", { type: "success" });

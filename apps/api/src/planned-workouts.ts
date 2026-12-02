@@ -1,10 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { WithId } from "mongodb";
-import { isSamePlan, planInputsKey, planIsDue, planWorkout, weekOfBlock } from "@fit/engines";
+import {
+  deloadTargets,
+  isSamePlan,
+  mondayOf,
+  planInputsKey,
+  planIsDue,
+  planWorkout,
+  startOfLocalDate,
+  weekOfBlock,
+} from "@fit/engines";
 import { PlannedWorkout } from "@fit/shared";
 import { findLatestAssessment } from "./assessments";
 import { client, db } from "./db";
 import { findOnboardedUser, type OnboardedUser } from "./users";
+import { logDeloadWeek } from "./working-level-log";
 import { findWorkoutsSince, toWorkout } from "./workouts";
 
 // builtFrom and builtAt are absent on a plan from before they existed, which counts as due for a rebuild. builtAt is
@@ -54,6 +64,7 @@ async function rebuildPlannedWorkout(clerkUserId: string, user: OnboardedUser) {
   if (!latest || !inputs) return;
 
   const now = new Date();
+  const isDeloadWeek = weekOfBlock(latest.assessment, now, user.timeZone)?.deload ?? false;
   const recent = await findWorkoutsSince(clerkUserId, new Date(now.getTime() - PLAN_LOOKBACK_MS));
   const built = planWorkout({
     workouts: recent.map(toWorkout),
@@ -67,8 +78,23 @@ async function rebuildPlannedWorkout(clerkUserId: string, user: OnboardedUser) {
     daysPerWeek: user.daysPerWeek,
     includeJumps: user.includeJumps,
     unit: user.unit,
-    deloadWeek: weekOfBlock(latest.assessment, now, user.timeZone)?.deload ?? false,
+    deloadWeek: isDeloadWeek,
   });
+
+  // The Working Level log (#215): the deload week's lighter targets, once each, when the Coach first prescribes them
+  if (isDeloadWeek) {
+    const monday = mondayOf(now, user.timeZone);
+    const date = startOfLocalDate(monday, user.timeZone).toISOString();
+    await logDeloadWeek(
+      clerkUserId,
+      monday,
+      deloadTargets({ ...latest, equipmentProfile: inputs.equipmentProfile }).map((move) => ({
+        ...move,
+        date,
+        cause: { kind: "deload", weekStart: monday },
+      })),
+    );
+  }
 
   // The Muscles held back are stored as the recovering reason
   const { weekStart, plannedExercises, cue, deloadWeek, reasons } = built;

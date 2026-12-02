@@ -8,6 +8,7 @@ import {
   type TestedPattern,
   type WorkingLevel,
   type WorkingLevelMover,
+  type WorkingLevelTarget,
 } from "@fit/shared";
 import { EXERCISES, exerciseBySlug } from "./data/exercises";
 import {
@@ -219,6 +220,28 @@ export function workingLevelsOn({
     if (!seed || seed.unit === stored.unit) levels.set(stored.slug, stored);
   }
   return levels;
+}
+
+// What a Working Level prescribes, without its progress, as the Working Level log records it
+export function levelTarget(level: WorkingLevel): WorkingLevelTarget {
+  switch (level.unit) {
+    case "kg":
+      return { unit: "kg", kg: level.kg, reps: level.reps };
+    case "reps":
+      return { unit: "reps", reps: level.reps };
+    case "seconds":
+      return { unit: "seconds", seconds: level.seconds };
+    case "band":
+      return { unit: "band", level: level.level, reps: level.reps };
+  }
+}
+
+// Whether two targets prescribe the same: a Workout that changes nothing still moves a level's progress, but not its
+// target, and isn't a move in the log
+export function isSameTarget(a: WorkingLevelTarget, b: WorkingLevelTarget) {
+  const fields: Record<string, unknown> = a;
+  const others: Record<string, unknown> = b;
+  return Object.keys({ ...a, ...b }).every((key) => fields[key] === others[key]);
 }
 
 // ─── The one-off migration (#131) ───

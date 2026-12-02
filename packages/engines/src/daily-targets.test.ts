@@ -1,6 +1,6 @@
 import type { ActivityLevel, Goal } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { dailyTargets, type TargetsProfile } from "./daily-targets";
+import { activityLevelEstimate, dailyTargets, type TargetsProfile } from "./daily-targets";
 
 const TODAY = "2026-11-18";
 
@@ -67,5 +67,24 @@ describe("dailyTargets", () => {
   // 37 in 2027: BMR 1,745, × 1.375 = 2,399.375
   it("counts the age from the birth year and today's year", () => {
     expect(dailyTargets(MAN, 80, "2027-01-01").kcal).toBe(2400);
+  });
+
+  // Spec #214 stories 29 and 30. From 2,600 kcal: × 0.8 = 2,080, × 1.1 = 2,860. Protein, fat and water as from the
+  // estimate; carbs fill the rest and fibre stays 40 g per 1,000 kcal, so both follow the kcal
+  it.each([
+    ["lose_fat", { kcal: 2080, proteinG: 160, fatG: 64, carbsG: 216, fibreG: 83, waterMl: 2750 }],
+    ["build_muscle", { kcal: 2860, proteinG: 160, fatG: 64, carbsG: 411, fibreG: 114, waterMl: 2750 }],
+    ["recomp", { kcal: 2600, proteinG: 160, fatG: 64, carbsG: 346, fibreG: 104, waterMl: 2750 }],
+    ["athletic", { kcal: 2600, proteinG: 128, fatG: 64, carbsG: 378, fibreG: 104, waterMl: 2750 }],
+  ] as const)("applies %s's adjustment to a starting kcal in place of the estimate", (goal, expected) => {
+    expect(dailyTargets({ ...MAN, goal, activityLevel: "sedentary" }, 80, TODAY, 2600)).toEqual(expected);
+  });
+});
+
+describe("activityLevelEstimate", () => {
+  // 1,750 × 1.375 = 2,406.25; 1,315.25 × 1.2 = 1,578.3
+  it("is the BMR × the Activity Level, to the kcal", () => {
+    expect(activityLevelEstimate({ ...MAN, activityLevel: "lightly_active" }, 80, TODAY)).toBe(2406);
+    expect(activityLevelEstimate({ ...WOMAN, activityLevel: "sedentary" }, 60, TODAY)).toBe(1578);
   });
 });

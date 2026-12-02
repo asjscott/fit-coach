@@ -3,6 +3,7 @@
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import Bell from "lucide-react-native/icons/bell";
 import Calendar from "lucide-react-native/icons/calendar";
+import ChartLine from "lucide-react-native/icons/chart-line";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
@@ -46,6 +47,7 @@ export const IconMap = {
   arrowLeft: ArrowLeft,
   bell: Bell,
   calendar: Calendar,
+  chart: ChartLine,
   check: Check,
   chevronDown: ChevronDown,
   chevronLeft: ChevronLeft,

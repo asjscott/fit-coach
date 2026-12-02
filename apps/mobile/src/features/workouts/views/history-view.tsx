@@ -108,7 +108,7 @@ function WorkoutRow({ workout, now }: { workout: Row; now: Date }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: "/history/[id]", params: { id: workout.id } })}
+      onPress={() => router.push({ pathname: "/workouts/[id]", params: { id: workout.id } })}
       style={({ pressed }) => [
         styles.row,
         { borderTopColor: colors.line },

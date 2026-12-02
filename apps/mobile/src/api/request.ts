@@ -15,6 +15,13 @@ export class ApiError extends Error {
   }
 }
 
+// A request for one thing by id, answering null when the server says there's no such thing of the user's (404)
+export const orNullWhenMissing = <T>(answer: Promise<T>): Promise<T | null> =>
+  answer.catch((err: unknown) => {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  });
+
 // Thrown, with no request made, when the phone says it has no network (#171). Like a timeout it isn't an ApiError,
 // so screens show their "needs a connection" message, only at once
 export class NoNetworkError extends Error {

@@ -2,6 +2,7 @@ import { exerciseBySlug } from "@fit/engines";
 import type { LatestAssessment, PlannedWorkout, Set } from "@fit/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type TestUser, useRouteTestApi } from "../test/route-test-api";
+import { at } from "../test/uploads";
 import { assessmentPair, held, hoursAgo, lifted, repsDone, workout } from "../test/workouts";
 
 const api = useRouteTestApi();
@@ -104,6 +105,38 @@ describe("POST /workouts", () => {
 
 // #143: History's delete. The clock is a Thursday noon in UTC, the test users' timezone, so the Assessment Workouts fall
 // on Tuesday and Wednesday and, with 3 days a week, a Workout this morning is the week's work done. Only Date is faked
+// Any of the user's Workouts by id, for a link from Progress to one older than History has loaded (#219)
+describe("GET /workouts/:id", () => {
+  it("answers with the user's Workout, however old, with its PRs", async () => {
+    const user = await api.signIn();
+    // Logged 120 days ago, past the weeks History loads at first
+    const old = at(24 * 120, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }]);
+    expect((await user.post("/workouts", old)).statusCode).toBe(201);
+
+    const response = await user.get(`/workouts/${old.id}`);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual({ ...old, prs: [] });
+  });
+
+  it("is 404 for another user's Workout or one that doesn't exist", async () => {
+    const user = await api.signIn();
+    const other = await api.signIn();
+    const theirs = workout(2, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }]);
+    await other.post("/workouts", theirs);
+
+    expect((await user.get(`/workouts/${theirs.id}`)).statusCode).toBe(404);
+    expect((await user.get(`/workouts/${crypto.randomUUID()}`)).statusCode).toBe(404);
+  });
+
+  // A Workout's id is the uuid the phone gave it, as the Assessment routes read theirs
+  it("is 400 for an id that can't be a Workout's", async () => {
+    const user = await api.signIn();
+
+    expect((await user.get("/workouts/not-a-workout")).statusCode).toBe(400);
+  });
+});
+
 describe("DELETE /workouts/:id", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-05T12:00:00Z"), shouldAdvanceTime: true });

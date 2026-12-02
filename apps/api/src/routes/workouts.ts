@@ -7,7 +7,15 @@ import { requireAuth, userIdOf } from "../auth";
 import { finishPlannedWorkout, rebuildAfterDelete, rebuildAfterUpload } from "../planned-workouts";
 import { progressWorkingLevels } from "../progression";
 import { findOnboardedUser } from "../users";
-import { createWorkout, deleteWorkout, findPreviousSets, findWorkouts, recordPrs, toWorkout } from "../workouts";
+import {
+  createWorkout,
+  deleteWorkout,
+  findPreviousSets,
+  findWorkout,
+  findWorkouts,
+  recordPrs,
+  toWorkout,
+} from "../workouts";
 
 // The signed-in user's finished Workouts. Checks shape only: an Exercise slug the
 // server's library doesn't know is accepted, so an upload can never get stuck
@@ -26,6 +34,15 @@ export const workoutRoutes: FastifyPluginAsyncZod = async (app) => {
     "/workouts/previous-sets",
     { schema: { querystring: PreviousSetsQuery, response: { 200: PreviousSets.nullable() } } },
     async (req) => findPreviousSets(userIdOf(req)!, req.query.slug),
+  );
+
+  // One of the user's Workouts by id, however far back, for a link to one History hasn't loaded (#219); 404 when it
+  // isn't theirs or doesn't exist
+  app.get(
+    "/workouts/:id",
+    { schema: { params: z.object({ id: z.uuid() }), response: { 200: Workout, 404: ErrorResponse } } },
+    async (req, reply) =>
+      (await findWorkout(userIdOf(req)!, req.params.id)) ?? reply.code(404).send({ error: "workout not found" }),
   );
 
   // Idempotent on the phone-generated id: 201 when stored, 200 with the stored Workout when it was already uploaded.
