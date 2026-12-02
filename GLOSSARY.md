@@ -252,6 +252,14 @@ _Avoid_: Weight entry, weight log, body weight (for one entry)
 The day of the week Today asks for a Weigh-in, Monday unless the user chooses another, when the week has none yet. It's only the reminder: a Weigh-in can be logged on any day.
 _Avoid_: Weigh day, check-in day
 
+**Waist**:
+The user's waist measurement, entered optionally with any Weigh-in: at the navel, relaxed, tape level. In inches with lb and cm with kg, stored in cm. Progress charts it once there are 2. With weight held steady, it's what shows a recomp or athletic Goal working.
+_Avoid_: Waistline, girth, measurements
+
+**Body Fat**:
+The user's body-fat percentage, as a smart scale shows it (3–60, to one decimal), entered optionally with any Weigh-in. Progress charts it once there are 2.
+_Avoid_: BF%, body composition, lean mass
+
 **Diet**:
 What the user eats and avoids: any, pescatarian, vegetarian or vegan, and the foods they avoid, such as dairy, gluten, nuts or pork. It only decides which Food Ideas the Coach offers.
 _Avoid_: Dietary preference, restrictions, allergies (alone)

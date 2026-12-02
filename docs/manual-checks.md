@@ -22,6 +22,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT6.
 - **Weigh-ins on any day (#233), on the phones' Release builds:** WD1–WD4.
+- **Waist and Body Fat (#227), on the phones' Release builds:** WB1–WB3.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -580,6 +581,17 @@ Needs an account a few weeks old with Weigh-ins (yours, or the dev account seede
 - [ ] **WD3** On the Weigh-in Day with no Weigh-in this week yet, Today asks for one. Log one on an earlier day this week instead (with the Weigh-in Day later in the week): on the Weigh-in Day, Today doesn't ask. On another day of the week, Today never asks, though logging still works from the Food tab or Profile.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **WD4** The Week Summary screen for a week with several Weigh-ins shows the change in the week's average "since the week before", and the Coach's sentence uses the same number. Log weight's sheet reads "another Weigh-in the same day replaces it". The Measured TDEE card, for an account short of data, reads "Needs a Weigh-in in 4 weeks and 3 weeks of food: N of 4 so far", where N counts weeks, not Weigh-ins.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Waist and Body Fat (#227)
+
+Needs an account with Weigh-ins over at least 5 weeks, in lb and in kg (Profile's "Weights in"). While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **WB1** Open Log weight with "Weights in" lb: under the weight are Waist (optional), in inches, with "At your navel, relaxed, tape level", and Body fat (optional), in %. Log 34 in and 18.5%, then switch to kg: the Waist chart's dot for that day reads 86.4 cm, and back in lb, 34 in. Log one in kg at 86.5 cm.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WB2** Out of range is refused with a message under its field, the rest kept: 15 in ("Must be 16 in or more"), 201 cm ("Must be 200 cm or less"), 2.9% ("Must be 3% or more"), 61% and 18.25% ("To one decimal, such as 18.5"). Leaving both blank saves the weight alone, as before.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WB3** On an account that never entered either, Progress is as it was: no Waist or Body fat chart. With one Waist, still none; with a second, the Waist chart shows under the weight trend, and the Body fat chart under that once it has 2. Each headlines its change "over the last 4 weeks" once a reading is 4 weeks older than the latest (in in or cm, and in %), and tapping a dot shows its date and value. A second Weigh-in the same day without a Waist takes that day's Waist off the chart.
   - iOS: Result: · Android: Result: · Notes:
 
 ---
