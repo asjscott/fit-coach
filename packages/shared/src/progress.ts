@@ -4,8 +4,15 @@ import { PrMeasure, Set } from "./workouts";
 
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 
-// One Weigh-in on the weight trend: the day it was weighed, the Monday of its week and the weight in kg
-export const TrendWeighIn = z.object({ date: LocalDate, week: LocalDate, kg: z.number() });
+// One Weigh-in on the weight trend: the day it was weighed, the Monday of its week and the weight in kg, with the
+// Waist in cm and the Body Fat % when they were entered with it (spec #226 stories 5 and 7)
+export const TrendWeighIn = z.object({
+  date: LocalDate,
+  week: LocalDate,
+  kg: z.number(),
+  waistCm: z.number().optional(),
+  bodyFatPercent: z.number().optional(),
+});
 export type TrendWeighIn = z.infer<typeof TrendWeighIn>;
 
 // One week's weight: the mean of its Weigh-ins in kg, to the gram, by the week's Monday

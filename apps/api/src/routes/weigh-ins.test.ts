@@ -136,6 +136,96 @@ describe("Weigh-ins on any day", () => {
   });
 });
 
+// Spec #226 stories 5 to 8: waist and body-fat %, optional with any Weigh-in
+describe("waist and body fat with a Weigh-in", () => {
+  // The server's clock only: Wednesday 16 September 2026, when onboarding weighs in at 80 kg. Test users are in UTC
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-16T12:00:00Z"));
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("keeps a waist in cm with kg and a body-fat %, and reads them back with the Weigh-in", async () => {
+    const user = await api.signIn();
+
+    const { statusCode } = await user.put("/weigh-ins/2026-09-15", {
+      weight: 80.5,
+      unit: "kg",
+      waist: 86.5,
+      bodyFatPercent: 18.4,
+    });
+
+    expect(statusCode).toBe(200);
+    expect((await weighInsOf(user))[0]).toEqual({
+      date: "2026-09-15",
+      week: "2026-09-14",
+      kg: 80.5,
+      waistCm: 86.5,
+      bodyFatPercent: 18.4,
+    });
+  });
+
+  // Inches with lb, stored as their exact cm: 34 in is 86.36 cm
+  it("keeps a waist in inches with lb as its exact cm", async () => {
+    const user = await api.signIn();
+
+    await user.put("/weigh-ins/2026-09-15", { weight: 180, unit: "lb", waist: 34 });
+
+    expect((await weighInsOf(user))[0]!.waistCm).toBeCloseTo(86.36, 10);
+  });
+
+  // Spec #226 story 8: everything as before without them
+  it("keeps a Weigh-in without them as it was", async () => {
+    const user = await api.signIn();
+
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.5, unit: "kg" });
+
+    expect((await weighInsOf(user))[0]).toEqual({ date: "2026-09-15", week: "2026-09-14", kg: 80.5 });
+  });
+
+  // A second Weigh-in that day replaces the first, so a waist it doesn't have isn't kept from the first
+  it("replaces the day's waist and body fat with a second Weigh-in that day", async () => {
+    const user = await api.signIn();
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.5, unit: "kg", waist: 86, bodyFatPercent: 18 });
+
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.2, unit: "kg", bodyFatPercent: 17.5 });
+
+    expect((await weighInsOf(user))[0]).toEqual({
+      date: "2026-09-15",
+      week: "2026-09-14",
+      kg: 80.2,
+      bodyFatPercent: 17.5,
+    });
+  });
+
+  it("refuses a waist or body fat out of range, with a message", async () => {
+    const user = await api.signIn();
+    const refused = async (upload: object, message: string) => {
+      const { statusCode, body } = await user.put("/weigh-ins/2026-09-15", upload);
+      expect(statusCode).toBe(400);
+      expect(JSON.stringify(body)).toContain(message);
+    };
+
+    await refused({ weight: 80, unit: "kg", waist: 39 }, "Must be 40 cm or more");
+    await refused({ weight: 80, unit: "kg", waist: 201 }, "Must be 200 cm or less");
+    await refused({ weight: 176, unit: "lb", waist: 15 }, "Must be 16 in or more");
+    await refused({ weight: 176, unit: "lb", waist: 79 }, "Must be 78 in or less");
+    await refused({ weight: 80, unit: "kg", bodyFatPercent: 2.9 }, "Must be 3% or more");
+    await refused({ weight: 80, unit: "kg", bodyFatPercent: 60.1 }, "Must be 60% or less");
+    await refused({ weight: 80, unit: "kg", bodyFatPercent: 18.25 }, "To one decimal, such as 18.5");
+    expect(await weighInsOf(user)).toEqual([{ date: "2026-09-16", week: "2026-09-14", kg: 80 }]);
+  });
+
+  it("keeps each user's waist and body fat to themselves", async () => {
+    const user = await api.signIn();
+    const other = await api.signIn();
+
+    await user.put("/weigh-ins/2026-09-16", { weight: 80, unit: "kg", waist: 86, bodyFatPercent: 18 });
+
+    expect(await weighInsOf(other)).toEqual([{ date: "2026-09-16", week: "2026-09-14", kg: 80 }]);
+  });
+});
+
 describe("PUT /weigh-ins/:date", () => {
   // Spec #158 story 17: a forgotten Weigh-in Day still counts for its own week
   it("logs a Weigh-in for any of the last 7 days into that day's week", async () => {
