@@ -83,6 +83,20 @@ describe("GET /progress/weight", () => {
       weeklyAverages: [{ week: "2026-08-31", kg: 80 }],
       sinceFirstKg: null,
       lastFourWeeksKg: null,
+      targetBand: null,
+    });
+  });
+
+  // Spec #226 story 11: the Target Rate from 4 weeks before the latest Weigh-in
+  it("answers the Goal's Target Rate band, from the Goal Check's line 4 weeks before the latest Weigh-in", async () => {
+    // build_muscle: 80, 79.6, 79.2 and 78.8 on Wednesdays fall 0.4 kg a week, so the line is at 80.4 on 26 August;
+    // 0.1 to 0.5% of 80.4 kg
+    const user = await weighedInWeekly([79.6, 79.2, 78.8]);
+
+    expect((await trend(user)).targetBand).toEqual({
+      from: "2026-08-26",
+      kg: 80.4,
+      kgPerWeek: { min: 0.08, max: 0.402 },
     });
   });
 
@@ -142,6 +156,12 @@ describe("GET /progress/weight", () => {
   it("answers no Weigh-ins before onboarding", async () => {
     const user = await api.signIn({ onboarded: false });
 
-    expect(await trend(user)).toEqual({ weighIns: [], weeklyAverages: [], sinceFirstKg: null, lastFourWeeksKg: null });
+    expect(await trend(user)).toEqual({
+      weighIns: [],
+      weeklyAverages: [],
+      sinceFirstKg: null,
+      lastFourWeeksKg: null,
+      targetBand: null,
+    });
   });
 });

@@ -8,7 +8,7 @@ export const kgChange = (to: number, from: number) => Math.round((to - from) * 1
 // The weight trend from every Weigh-in, oldest first: each for its dot, the weekly averages for the line, and the
 // changes read from those averages, since the first week and over the last 4 weeks: from the latest week with a
 // Weigh-in at least 4 weeks before the latest's, so one light morning doesn't move them (spec #226 stories 9 and 10)
-export function weightTrend(weighIns: readonly TrendWeighIn[]): WeightTrend {
+export function weightTrend(weighIns: readonly TrendWeighIn[]): Omit<WeightTrend, "targetBand"> {
   const weeks = weeklyAverages(weighIns);
   const latest = weeks.at(-1);
   const fourWeeksBefore = latest && daysFrom(latest.week, -28);

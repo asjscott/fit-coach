@@ -23,6 +23,7 @@ export * from "./equipment";
 export * from "./fatigue";
 export * from "./food-ideas";
 export * from "./food-portion";
+export * from "./goal-check";
 export * from "./guided-flow";
 export * from "./hold-timer";
 export * from "./saved-meal";

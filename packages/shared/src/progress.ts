@@ -16,11 +16,22 @@ export type WeeklyAverage = z.infer<typeof WeeklyAverage>;
 // line; and the headline changes in kg (negative is weight lost), read from the weekly averages. Since the first is the
 // latest week's less the first's, null under 2 weeks with a Weigh-in; over the last 4 weeks is the latest week's less
 // that of the latest week at least 4 weeks before it, null without one
+// The Goal's Target Rate on the weight chart (spec #226 story 11): from a date 4 weeks before the latest Weigh-in, at the
+// weight the Goal Check's fitted line is that day, sloping at the Target Rate's two ends in kg a week, to the gram
+export const TargetBand = z.object({
+  from: LocalDate,
+  kg: z.number(),
+  kgPerWeek: z.object({ min: z.number(), max: z.number() }),
+});
+export type TargetBand = z.infer<typeof TargetBand>;
+
+// The Target Rate band is null with under 2 days' Weigh-ins in the 28 days up to the latest, or before onboarding
 export const WeightTrend = z.object({
   weighIns: z.array(TrendWeighIn),
   weeklyAverages: z.array(WeeklyAverage),
   sinceFirstKg: z.number().nullable(),
   lastFourWeeksKg: z.number().nullable(),
+  targetBand: TargetBand.nullable(),
 });
 export type WeightTrend = z.infer<typeof WeightTrend>;
 
@@ -69,3 +80,27 @@ export const StrengthGraph = z.object({
   assessments: z.array(GraphAssessment),
 });
 export type StrengthGraph = z.infer<typeof StrengthGraph>;
+
+// A Goal's Target Rate (ADR 0011): the band of weekly weight change it aims for, as % of body weight a week, min the
+// more negative end: lose_fat −1.0 to −0.5, build_muscle 0.1 to 0.5, recomp and athletic −0.25 to 0.25
+export const TargetRate = z.object({ min: z.number(), max: z.number() });
+export type TargetRate = z.infer<typeof TargetRate>;
+
+// How the weight rate sits against the Goal's Target Rate (spec #226 story 26)
+export const GoalVerdict = z.enum(["on_track", "slower", "faster", "wrong_way"]);
+export type GoalVerdict = z.infer<typeof GoalVerdict>;
+
+// GET /progress/goal-check (spec #226 story 37, ADR 0011): the verdict, its wording ("On track"), the rate as % of body
+// weight a week to a hundredth and the Goal's Target Rate; or, while one of the last 3 weeks has no Weigh-in, the
+// earliest such week's Monday and what to do about it
+export const GoalCheck = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("verdict"),
+    verdict: GoalVerdict,
+    wording: z.string(),
+    percentPerWeek: z.number(),
+    targetRate: TargetRate,
+  }),
+  z.object({ state: z.literal("missing_week"), week: LocalDate, wording: z.string(), targetRate: TargetRate }),
+]);
+export type GoalCheck = z.infer<typeof GoalCheck>;

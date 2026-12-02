@@ -3,6 +3,7 @@ import {
   type DailyTargets,
   DEFAULT_ACTIVITY_LEVEL,
   type Goal,
+  type TargetRate,
   type UserProfile,
   WATER_GLASS_ML,
 } from "@fit/shared";
@@ -21,6 +22,15 @@ const ACTIVITY_PER_MILLE: Record<ActivityLevel, number> = {
 
 // The calories as a percentage of maintenance: a 20% cut, a 10% surplus, or maintenance
 const GOAL_PERCENT: Record<Goal, number> = { lose_fat: 80, build_muscle: 110, recomp: 100, athletic: 100 };
+
+// Each Goal's Target Rate (ADR 0011): the weekly weight change it aims for, as % of body weight, both ends included.
+// Today's GOAL_PERCENT lands inside them: a 20% cut is about −0.6% a week at 80 kg, a 10% surplus about +0.3%
+export const TARGET_RATES: Record<Goal, TargetRate> = {
+  lose_fat: { min: -1, max: -0.5 },
+  build_muscle: { min: 0.1, max: 0.5 },
+  recomp: { min: -0.25, max: 0.25 },
+  athletic: { min: -0.25, max: 0.25 },
+};
 
 const PROTEIN_G_PER_KG: Record<Goal, number> = { lose_fat: 2, build_muscle: 2, recomp: 2, athletic: 1.6 };
 const FAT_G_PER_KG = 0.8;
