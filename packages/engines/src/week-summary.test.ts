@@ -1,7 +1,7 @@
 import type { Goal, MeasuredTdee, NutritionWeek } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { mondayOfDate } from "./local-dates";
-import { latestWeekSummaryMonday, weekSummary, type WeekSummaryInput } from "./week-summary";
+import { latestWeekSummaryMonday, weekGoal, weekSummary, type WeekSummaryInput } from "./week-summary";
 
 // Denver is UTC−7 in November 2026, while the tests run on Los Angeles time: the user's timeZone decides
 const timeZone = "America/Denver";
@@ -13,6 +13,27 @@ describe("latestWeekSummaryMonday", () => {
     expect(latestWeekSummaryMonday(new Date("2026-11-30T01:00:00Z"), timeZone)).toBe("2026-11-23");
     // Monday 30 November just after midnight
     expect(latestWeekSummaryMonday(new Date("2026-11-30T07:30:00Z"), timeZone)).toBe("2026-11-23");
+  });
+});
+
+describe("weekGoal", () => {
+  // The week of 23 November is due at 6 pm on Sunday 29 November in Denver, 1 am on the 30th UTC
+  const changes = [
+    { at: new Date("2026-11-25T12:00:00Z"), from: "lose_fat" as const },
+    { at: new Date("2026-11-30T01:00:01Z"), from: "build_muscle" as const },
+    { at: new Date("2026-12-03T12:00:00Z"), from: "recomp" as const },
+  ];
+
+  it("is the Goal the first change after the week was due replaced", () => {
+    expect(weekGoal("athletic", changes, "2026-11-23", timeZone)).toBe("build_muscle");
+    expect(weekGoal("athletic", changes.slice(1).reverse(), "2026-11-23", timeZone)).toBe("build_muscle");
+  });
+
+  it("takes a change made up to 6 pm on its Sunday, and is the current Goal with no change since", () => {
+    const atDue = [{ at: new Date("2026-11-30T01:00:00Z"), from: "lose_fat" as const }];
+    expect(weekGoal("recomp", atDue, "2026-11-23", timeZone)).toBe("recomp");
+    expect(weekGoal("athletic", changes, "2026-11-30", timeZone)).toBe("athletic");
+    expect(weekGoal("athletic", [], "2026-11-23", timeZone)).toBe("athletic");
   });
 });
 

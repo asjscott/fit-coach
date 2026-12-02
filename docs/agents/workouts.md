@@ -39,7 +39,9 @@ Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /we
   food of the weeks before, Measured TDEE's starting kcal and the answered offers (apps/api/src/offers.ts, the offers
   collection, unique on user and week, holding only answered offers). POST /week-summaries/:monday/offer with
   { answer } (answerWeekOffer) answers it once: 404 with no offer, 409 when answered; accepting a calorie step sets
-  the profile's kcalPercent from tomorrow, accepting switch_to_recomp changes the Goal
+  the profile's kcalPercent from tomorrow, accepting switch_to_recomp changes the Goal. A week is judged against the
+  Goal it had when due (weekGoal, from the user's goalChanges, which updateUser records), and makes no new offer once
+  the Goal has changed since
 Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, weeks, weekly Volume and the Previous
   Sets selection, pure functions
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and

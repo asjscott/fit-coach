@@ -191,3 +191,63 @@ describe("PATCH /user, the calorie step", () => {
     expect(await kcalOn(user)).toBe(2690);
   });
 });
+
+// A Week Summary is judged against the Goal the user had when it was due, at 6 pm on its Sunday, so answering an offer
+// or changing Goal later leaves the weeks before as they were (ADR 0011). Each is read on the Monday after WEEK
+describe("A past week's Week Summary, once the Goal or the calories change", () => {
+  const WEEKS = ["2026-11-16", "2026-11-23", WEEK];
+
+  // Everything but the offer, which the answer changes, and whether it's been seen
+  const judged = async (user: TestUser) =>
+    Promise.all(WEEKS.map(async (monday) => ({ ...(await summary(user, monday)), offer: undefined, seen: undefined })));
+
+  // A Goal Weight just under the weeks' steady 80 kg, so WEEK offers the switch to recomp, ahead of the calorie step
+  async function reachedGoalWeight() {
+    const user = await heldSteady();
+    expect((await user.patch("/user", { profile: { goalWeightKg: 79.5 }, unit: "kg" })).statusCode).toBe(200);
+    setNow("2026-12-07T12:00:00Z");
+    expect((await summary(user, WEEK)).offer).toMatchObject({ kind: "switch_to_recomp", answer: null });
+    return user;
+  }
+
+  // Build_muscle holding steady is slower than planned, where recomp would be on track; Measured TDEE's move from
+  // 2,556 to 2,690 kcal is 150 kcal at 110%, where it would be 130 at recomp's 100%
+  it("stays as judged after accepting the switch to recomp", async () => {
+    const user = await reachedGoalWeight();
+    const before = await judged(user);
+    expect(before[2]).toMatchObject({ goalCheck: { verdict: "slower" }, targetsChange: { changeKcal: 150 } });
+
+    expect((await answer(user, WEEK, "accepted")).statusCode).toBe(200);
+    expect((await profileOf(user)).goal).toBe("recomp");
+    expect(await judged(user)).toEqual(before);
+  });
+
+  it("stays as judged after a change of Goal on Profile", async () => {
+    const user = await reachedGoalWeight();
+    const before = await judged(user);
+
+    expect((await user.patch("/user", { profile: { goal: "recomp" } })).statusCode).toBe(200);
+    expect(await judged(user)).toEqual(before);
+    expect(await summary(user, WEEK)).not.toHaveProperty("offer");
+  });
+
+  it("stays as judged after accepting a calorie step", async () => {
+    const user = await heldSteady();
+    setNow("2026-12-07T12:00:00Z");
+    const before = await judged(user);
+
+    expect((await answer(user, WEEK, "accepted")).statusCode).toBe(200);
+    expect(await judged(user)).toEqual(before);
+  });
+
+  // The Week Summary is due at 6 pm on its Sunday: a change of Goal before then is the week's own
+  it("takes a change of Goal made before its Sunday evening", async () => {
+    const user = await heldSteady();
+    setNow(`${SUNDAY}T17:00:00Z`);
+    expect((await user.patch("/user", { profile: { goal: "recomp" } })).statusCode).toBe(200);
+
+    setNow("2026-12-07T12:00:00Z");
+    expect((await summary(user, WEEK)).goalCheck).toMatchObject({ verdict: "on_track" });
+    expect((await summary(user, "2026-11-23")).goalCheck).toMatchObject({ verdict: "slower" });
+  });
+});

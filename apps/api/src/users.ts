@@ -1,5 +1,5 @@
 import { ObjectId, type WithId } from "mongodb";
-import { usualWorkoutLength, withDefaultLoads } from "@fit/engines";
+import { type GoalChange, usualWorkoutLength, withDefaultLoads } from "@fit/engines";
 import {
   BodyProfile,
   EquipmentProfile,
@@ -29,6 +29,9 @@ type UserDoc = {
   timeZone?: string;
   // The unit loads show in; absent until the user chooses, which means DEFAULT_WEIGHT_UNIT. Loads are stored in kg
   unit?: WeightUnit;
+  // Each change of a Goal already set, oldest first, so a past Week Summary is judged against the Goal it had then
+  // (ADR 0011); absent until the first
+  goalChanges?: GoalChange[];
 };
 
 export const users = db.collection<UserDoc>("users");
@@ -112,7 +115,7 @@ const profileWithout = (fields: readonly string[]) => ({
 // Merges profile fields into the stored profile and sets the timezone and unit when given; null if the user doesn't
 // exist. A fibre target of null is removed, so the stored profile never holds one, a kcalPercent of null removes
 // the calorie step and a Goal Weight of null the Goal Weight. A Goal different from the stored one removes both, and a
-// Goal Weight sent with it is kept
+// Goal Weight sent with it is kept; the change is recorded with the Goal it replaced
 export async function updateUser(clerkUserId: string, { profile = {}, timeZone, unit }: UserUpdate) {
   const { kcalPercent, goalWeightKg, ...rest } = profile;
   const merged = { ...rest, ...(goalWeightKg != null && { goalWeightKg }) };
@@ -124,6 +127,17 @@ export async function updateUser(clerkUserId: string, { profile = {}, timeZone, 
     { clerkUserId },
     [
       // Before the merge, which changes the Goal it compares with
+      {
+        $set: {
+          goalChanges: {
+            $cond: [
+              { $and: [{ $ne: [{ $type: "$profile.goal" }, "missing"] }, goalChanged] },
+              { $concatArrays: [{ $ifNull: ["$goalChanges", []] }, [{ at: new Date(), from: "$profile.goal" }]] },
+              "$goalChanges",
+            ],
+          },
+        },
+      },
       { $set: { profile: { $cond: [clearsStep, profileWithout(CALORIE_STEP_FIELDS), "$profile"] } } },
       { $set: { profile: { $cond: [clearsGoalWeight, profileWithout(["goalWeightKg"]), "$profile"] } } },
       {

@@ -7,6 +7,7 @@ import {
   mondayBefore,
   mondayOf,
   weekDates,
+  weekGoal,
   weekSummary,
 } from "@fit/engines";
 import { type OfferAnswer, UserProfile, type WeekSummary } from "@fit/shared";
@@ -39,7 +40,7 @@ const isMonday = (date: string) => weekDates(date)[0] === date;
 
 // The Week Summary for the Monday-to-Sunday week starting on `monday`, or "latest" for the week just ended, worked out
 // live by weekSummary from History, food, Weigh-ins, Check-ins, the Working Levels, the saved Measured TDEE weeks and
-// the answered offers. A week before the user onboarded, or not yet started, has none
+// the answered offers, against the Goal the user had then. A week before the user onboarded, or not yet started, has none
 export async function findWeekSummary(clerkUserId: string, requested: string): Promise<WeekSummary | NoWeekSummary> {
   const user = await findUser(clerkUserId);
   const onboardedAt = user?.onboardedAt;
@@ -50,7 +51,9 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
   const firstWeek = mondayOf(onboardedAt, timeZone);
   if (!isMonday(monday) || monday < firstWeek || monday > mondayOf(now, timeZone)) return "no-such-week";
 
-  const { goal, daysPerWeek } = UserProfile.pick({ goal: true, daysPerWeek: true }).required().parse(user.profile);
+  const profile = UserProfile.pick({ goal: true, daysPerWeek: true }).required().parse(user.profile);
+  const { daysPerWeek } = profile;
+  const goal = weekGoal(profile.goal, user.goalChanges ?? [], monday, timeZone);
   const sunday = weekDates(monday)[6];
   const weekBefore = mondayBefore(monday);
   // A day's margin before the onboarding week's Monday covers any timezone
@@ -106,6 +109,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
       startingKcal,
       kcalPercent: user.profile.kcalPercent,
       goalWeightKg: user.profile.goalWeightKg,
+      goalChanged: goal !== profile.goal,
     },
   });
   return { ...summary, seen: !!seen };
