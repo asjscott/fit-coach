@@ -1,6 +1,6 @@
 import { type TrendWeighIn, waistInUnit, waistUnitOf, type WeightUnit } from "@fit/shared";
 import { type Measure, MEASURE_STEADY, measureChange, measureReadings } from "@fit/engines";
-import { signed } from "@/utils/signed";
+import { signed } from "../../utils/signed";
 import { weighInDateLabel } from "../nutrition/weigh-in";
 import { type ChartRange, lineChart, RANGE_OPTIONS } from "./chart";
 

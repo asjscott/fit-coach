@@ -1,6 +1,6 @@
 import { bodyFatWords, strengthWords, waistWords } from "@fit/engines";
 import type { GoalCheck, TargetRate, WeightUnit } from "@fit/shared";
-import { sign } from "@/utils/signed";
+import { sign } from "../../utils/signed";
 import { targetRateEnds } from "../user/target-rate";
 
 // A percentage to a tenth, or a hundredth where it has one, signed with a real minus: "−0.7", "+0.05", "0.0"

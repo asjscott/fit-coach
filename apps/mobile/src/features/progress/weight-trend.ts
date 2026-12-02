@@ -1,6 +1,6 @@
 import { fromKg, inUnitToStep, type TrendWeighIn, type WeightTrend, type WeightUnit } from "@fit/shared";
 import { weighInDateLabel } from "../nutrition/weigh-in";
-import { signed } from "@/utils/signed";
+import { signed } from "../../utils/signed";
 import { weightLabel } from "../workouts/format";
 import { type ChartRange, lineChart, RANGE_OPTIONS } from "./chart";
 

@@ -5,7 +5,7 @@ import { percent } from "../progress/goal-check";
 import { wholeNumber } from "../nutrition/format";
 import { prLabel, setTargetLabel } from "../workouts/format";
 import { exerciseName } from "../workouts/library";
-import { signed } from "@/utils/signed";
+import { signed } from "../../utils/signed";
 
 // The Week Summary screen's parts (prototype variant B, "Scorecard"). A part the week has no data for is left out
 
