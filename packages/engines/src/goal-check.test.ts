@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalCheck, goalRate, targetBand } from "./goal-check";
+import { BODY_FAT_STEADY, goalCheck, goalRate, measureChange, targetBand, WAIST_STEADY_CM } from "./goal-check";
 
 const weighIn = (date: string, kg: number) => ({ date, kg });
 
@@ -101,6 +101,60 @@ describe("targetBand", () => {
   });
 });
 
+const reading = (date: string, value: number) => ({ date, value });
+
+// A Waist or Body Fat change (spec #226 stories 24 and 25): a line fitted through the readings in the 28 days up to the
+// latest Weigh-in, as its change over the 28 days
+describe("measureChange", () => {
+  it("is the fitted line's change over 28 days", () => {
+    // 0.5 cm down in 14 days is 1 cm over 28
+    expect(
+      measureChange([reading("2026-10-07", 88), reading("2026-10-21", 87.5)], "2026-10-28", WAIST_STEADY_CM),
+    ).toEqual({ direction: "down", change: -1 });
+    // Days 0, 7, 21 at 88, 88, 87: mean day 9.33, mean 87.67; Σxy −11.67, Σxx 228.67, so −0.051 cm a day, −1.43 over 28
+    expect(
+      measureChange(
+        [reading("2026-10-07", 88), reading("2026-10-14", 88), reading("2026-10-28", 87)],
+        "2026-10-28",
+        WAIST_STEADY_CM,
+      ),
+    ).toEqual({ direction: "down", change: -1.43 });
+  });
+
+  it("counts a Waist under 0.5 cm over the 28 days as steady", () => {
+    const waist = (kg: number) =>
+      measureChange([reading("2026-10-07", 88), reading("2026-10-21", kg)], "2026-10-28", WAIST_STEADY_CM);
+
+    // 0.25 cm in 14 days is 0.5 over 28
+    expect(waist(88.25)).toEqual({ direction: "up", change: 0.5 });
+    expect(waist(88.24)).toEqual({ direction: "steady", change: 0.48 });
+    expect(waist(87.76)).toEqual({ direction: "steady", change: -0.48 });
+    expect(waist(87.75)).toEqual({ direction: "down", change: -0.5 });
+  });
+
+  it("counts Body Fat under 1 point over the 28 days as steady", () => {
+    const bodyFat = (percent: number) =>
+      measureChange([reading("2026-10-07", 20), reading("2026-10-21", percent)], "2026-10-28", BODY_FAT_STEADY);
+
+    expect(bodyFat(20.5)).toEqual({ direction: "up", change: 1 });
+    expect(bodyFat(20.49)).toEqual({ direction: "steady", change: 0.98 });
+    expect(bodyFat(19.51)).toEqual({ direction: "steady", change: -0.98 });
+    expect(bodyFat(19.5)).toEqual({ direction: "down", change: -1 });
+  });
+
+  it("needs 2 readings in the 28 days at least 14 days apart", () => {
+    const change = (readings: { date: string; value: number }[]) =>
+      measureChange(readings, "2026-10-28", WAIST_STEADY_CM);
+
+    expect(change([reading("2026-10-28", 88)])).toBeNull();
+    expect(change([reading("2026-10-15", 88), reading("2026-10-28", 86)])).toBeNull();
+    // 30 September is 28 days before the 28th, outside them
+    expect(change([reading("2026-09-30", 90), reading("2026-10-21", 88), reading("2026-10-28", 86)])).toBeNull();
+    // Nor after the latest Weigh-in
+    expect(change([reading("2026-10-14", 88), reading("2026-10-29", 86)])).toBeNull();
+  });
+});
+
 const rate = (percentPerWeek: number) => ({ percentPerWeek });
 const verdictOf = (goal: Parameters<typeof goalCheck>[0]["goal"], percentPerWeek: number) => {
   const check = goalCheck({ goal, rate: rate(percentPerWeek) });
@@ -153,13 +207,182 @@ describe("goalCheck", () => {
 
   // Spec #226 story 32: the direction with the verdict
   it("says which way recomp and athletic are going, and that weight is steady when it is", () => {
-    expect(goalCheck({ goal: "recomp", rate: rate(0.1) })).toMatchObject({ wording: "On track: weight steady" });
+    expect(goalCheck({ goal: "recomp", rate: rate(0.1) })).toMatchObject({
+      wording: expect.stringMatching(/^On track: weight steady/),
+    });
     expect(goalCheck({ goal: "recomp", rate: rate(0.4) })).toMatchObject({
       wording: "Going the wrong way: gaining 0.4% a week",
       targetRate: { min: -0.25, max: 0.25 },
     });
     expect(goalCheck({ goal: "athletic", rate: rate(-0.35) })).toMatchObject({
       wording: "Going the wrong way: losing 0.35% a week",
+    });
+  });
+
+  // Spec #226 stories 29 and 30: lose_fat and build_muscle on weight alone, build_muscle with strength beside it
+  describe("with Waist, Body Fat and strength", () => {
+    const up = (change: number) => ({ direction: "up" as const, change });
+    const down = (change: number) => ({ direction: "down" as const, change });
+    const steady = (change: number) => ({ direction: "steady" as const, change });
+    const strength = (upCount: number, downCount: number, compared: number) => ({
+      up: upCount,
+      down: downCount,
+      compared,
+    });
+
+    it("judges lose_fat on weight alone, Body Fat going up or not, and gives none of the signals", () => {
+      const check = goalCheck({
+        goal: "lose_fat",
+        rate: rate(-0.7),
+        waist: up(2),
+        bodyFat: up(1.5),
+        strength: strength(1, 4, 5),
+      });
+
+      expect(check).toEqual({
+        state: "verdict",
+        verdict: "on_track",
+        wording: "On track",
+        percentPerWeek: -0.7,
+        targetRate: { min: -1, max: -0.5 },
+      });
+    });
+
+    it("judges build_muscle on weight alone, with the strength signal beside the verdict", () => {
+      expect(goalCheck({ goal: "build_muscle", rate: rate(0.3), bodyFat: up(2), strength: strength(7, 1, 9) })).toEqual(
+        {
+          state: "verdict",
+          verdict: "on_track",
+          wording: "On track: +0.3% a week, 7 of 9 Exercises up, 1 down",
+          percentPerWeek: 0.3,
+          targetRate: { min: 0.1, max: 0.5 },
+          strength: { up: 7, down: 1, compared: 9 },
+        },
+      );
+      expect(goalCheck({ goal: "build_muscle", rate: rate(0.05), strength: strength(2, 0, 4) })).toMatchObject({
+        verdict: "slower",
+        wording: "Slower than planned: +0.05% a week, 2 of 4 Exercises up",
+      });
+      // Nothing compared, nothing to say
+      expect(goalCheck({ goal: "build_muscle", rate: rate(0.3), strength: strength(0, 0, 0) })).toEqual(
+        expect.not.objectContaining({ strength: expect.anything() }),
+      );
+      expect(goalCheck({ goal: "build_muscle", rate: rate(0.3), strength: strength(0, 0, 0) })).toMatchObject({
+        wording: "On track",
+      });
+    });
+
+    // Spec #226 story 31
+    it("has recomp on track with weight steady and neither Waist nor Body Fat going up, naming what improved", () => {
+      expect(
+        goalCheck({
+          goal: "recomp",
+          rate: rate(0.1),
+          waist: down(-1.5),
+          bodyFat: down(-1.2),
+          strength: strength(3, 2, 6),
+        }),
+      ).toEqual({
+        state: "verdict",
+        verdict: "on_track",
+        wording: "On track: weight steady, waist down 1.5 cm, body fat down 1.2%, 3 of 6 Exercises up, 2 down",
+        percentPerWeek: 0.1,
+        targetRate: { min: -0.25, max: 0.25 },
+        waist: { direction: "down", change: -1.5 },
+        bodyFat: { direction: "down", change: -1.2 },
+        strength: { up: 3, down: 2, compared: 6 },
+      });
+      // Steady isn't named; strength that didn't go up more than down didn't improve
+      expect(
+        goalCheck({
+          goal: "recomp",
+          rate: rate(0),
+          waist: down(-0.8),
+          bodyFat: steady(0.4),
+          strength: strength(1, 1, 4),
+        }),
+      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, waist down 0.8 cm" });
+    });
+
+    it("writes the Waist in inches with lb", () => {
+      // 2.54 cm is 1 in
+      expect(goalCheck({ goal: "recomp", rate: rate(0), waist: down(-2.54), unit: "lb" })).toMatchObject({
+        wording: "On track: weight steady, waist down 1 in",
+      });
+    });
+
+    it("says what isn't moving yet when nothing has improved", () => {
+      expect(
+        goalCheck({ goal: "recomp", rate: rate(0.2), waist: steady(0.3), strength: strength(1, 2, 5) }),
+      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, waist and strength not moving yet" });
+      expect(goalCheck({ goal: "recomp", rate: rate(0.2), bodyFat: steady(-0.5) })).toMatchObject({
+        wording: "On track: weight steady, body fat not moving yet",
+      });
+      // With no readings or Workouts to compare, what to watch
+      expect(goalCheck({ goal: "recomp", rate: rate(0.2), waist: null, bodyFat: null })).toMatchObject({
+        wording: "On track: weight steady, waist and strength not moving yet",
+      });
+    });
+
+    // Spec #226 story 32
+    it("has recomp going the wrong way when Waist or Body Fat goes up with weight steady", () => {
+      expect(goalCheck({ goal: "recomp", rate: rate(-0.1), waist: up(1), bodyFat: steady(0.2) })).toMatchObject({
+        verdict: "wrong_way",
+        wording: "Going the wrong way: weight steady, but waist up 1 cm",
+        waist: { direction: "up", change: 1 },
+      });
+      expect(
+        goalCheck({ goal: "recomp", rate: rate(-0.1), bodyFat: up(1.25), strength: strength(5, 0, 5) }),
+      ).toMatchObject({
+        verdict: "wrong_way",
+        wording: "Going the wrong way: weight steady, but body fat up 1.3%",
+      });
+      expect(goalCheck({ goal: "recomp", rate: rate(0), waist: up(1.2), bodyFat: up(1.1) })).toMatchObject({
+        verdict: "wrong_way",
+        wording: "Going the wrong way: weight steady, but waist up 1.2 cm and body fat up 1.1%",
+      });
+    });
+
+    it("has weight out of the band the wrong way whatever Waist and Body Fat do", () => {
+      expect(goalCheck({ goal: "recomp", rate: rate(0.4), waist: down(-2), bodyFat: down(-1.5) })).toMatchObject({
+        verdict: "wrong_way",
+        wording: "Going the wrong way: gaining 0.4% a week",
+      });
+    });
+
+    // Spec #226 story 33
+    it("doesn't count Waist and Body Fat disagreeing as the wrong way, and names both", () => {
+      expect(goalCheck({ goal: "recomp", rate: rate(0), waist: up(1), bodyFat: down(-1.5) })).toMatchObject({
+        verdict: "on_track",
+        wording: "On track: weight steady, waist up 1 cm, body fat down 1.5%",
+      });
+      expect(goalCheck({ goal: "athletic", rate: rate(0), waist: down(-0.6), bodyFat: up(1) })).toMatchObject({
+        verdict: "on_track",
+        wording: "On track: weight steady, waist down 0.6 cm, body fat up 1%",
+      });
+    });
+
+    // Spec #226 story 34
+    it("leads athletic's wording with strength", () => {
+      expect(
+        goalCheck({ goal: "athletic", rate: rate(0.1), waist: steady(0), strength: strength(7, 0, 9) }),
+      ).toMatchObject({ verdict: "on_track", wording: "On track: 7 of 9 Exercises up, weight steady" });
+      expect(
+        goalCheck({ goal: "athletic", rate: rate(0.1), waist: down(-1), strength: strength(7, 1, 9) }),
+      ).toMatchObject({
+        wording: "On track: 7 of 9 Exercises up, 1 down, weight steady, waist down 1 cm",
+      });
+      expect(
+        goalCheck({ goal: "athletic", rate: rate(0.1), waist: steady(0.2), strength: strength(0, 0, 3) }),
+      ).toMatchObject({
+        wording: "On track: weight steady, strength and waist not moving yet",
+      });
+      expect(
+        goalCheck({ goal: "athletic", rate: rate(0.1), waist: up(0.9), strength: strength(4, 0, 4) }),
+      ).toMatchObject({
+        verdict: "wrong_way",
+        wording: "Going the wrong way: weight steady, but waist up 0.9 cm",
+      });
     });
   });
 

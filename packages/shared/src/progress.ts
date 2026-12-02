@@ -97,8 +97,18 @@ export type TargetRate = z.infer<typeof TargetRate>;
 export const GoalVerdict = z.enum(["on_track", "slower", "faster", "wrong_way"]);
 export type GoalVerdict = z.infer<typeof GoalVerdict>;
 
-// GET /progress/goal-check (spec #226 story 37, ADR 0011): the verdict, its wording ("On track"), the rate as % of body
-// weight a week to a hundredth and the Goal's Target Rate; or, while one of the last 3 weeks has no Weigh-in, the
+// Which way a Waist or Body Fat is going over the last 28 days (spec #226 stories 24 and 25), and the fitted line's
+// change over them: cm of Waist, points of Body Fat, to a hundredth
+export const MeasureChange = z.object({ direction: z.enum(["up", "down", "steady"]), change: z.number() });
+export type MeasureChange = z.infer<typeof MeasureChange>;
+
+// The strength signal (spec #226 story 35): of the Exercises compared, how many's best Sets went up and down
+export const StrengthSignal = z.object({ up: z.number(), down: z.number(), compared: z.number() });
+export type StrengthSignal = z.infer<typeof StrengthSignal>;
+
+// GET /progress/goal-check (spec #226 story 37, ADR 0011): the verdict, its wording ("On track: weight steady, waist down
+// 1.5 cm"), the rate as % of body weight a week to a hundredth and the Goal's Target Rate, with the Waist and Body Fat
+// changes and the strength signal where there are any to give; or, while one of the last 3 weeks has no Weigh-in, the
 // earliest such week's Monday and what to do about it
 export const GoalCheck = z.discriminatedUnion("state", [
   z.object({
@@ -107,6 +117,9 @@ export const GoalCheck = z.discriminatedUnion("state", [
     wording: z.string(),
     percentPerWeek: z.number(),
     targetRate: TargetRate,
+    waist: MeasureChange.optional(),
+    bodyFat: MeasureChange.optional(),
+    strength: StrengthSignal.optional(),
   }),
   z.object({ state: z.literal("missing_week"), week: LocalDate, wording: z.string(), targetRate: TargetRate }),
 ]);

@@ -1,4 +1,15 @@
-import type { Goal, GoalCheck, GoalVerdict, TargetBand, WeighIn } from "@fit/shared";
+import {
+  type Goal,
+  type GoalCheck,
+  type GoalVerdict,
+  type MeasureChange,
+  type StrengthSignal,
+  type TargetBand,
+  waistInUnit,
+  waistUnitOf,
+  type WeighIn,
+  type WeightUnit,
+} from "@fit/shared";
 import { TARGET_RATES } from "./daily-targets";
 import { daysFrom, mondayOfDate } from "./local-dates";
 
@@ -14,20 +25,32 @@ export type GoalRate = { percentPerWeek: number } | { missingWeek: string };
 const DAY_MS = 86_400_000;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 
-// The least-squares line through the Weigh-ins in the 28 days up to and including latestDate, as its slope in kg a day
-// and its mean point. Null under 2 days apart, where there's no line to fit
-function fit(weighIns: readonly WeighIn[], latestDate: string) {
+// A reading on a day: a Weigh-in's kg, a Waist's cm or a Body Fat %
+type Reading = { date: string; value: number };
+
+// The least-squares line through the readings in the 28 days up to and including latestDate, as its slope a day, its
+// mean point and its first and last dates. Null under 2 days apart, where there's no line to fit
+function fitLine(readings: readonly Reading[], latestDate: string) {
   const first = daysFrom(latestDate, 1 - GOAL_RATE_DAYS);
-  const inWindow = weighIns.filter(({ date }) => date >= first && date <= latestDate);
+  const inWindow = readings.filter(({ date }) => date >= first && date <= latestDate);
   const xs = inWindow.map(({ date }) => dayNumber(date));
-  const ys = inWindow.map(({ kg }) => kg);
+  const ys = inWindow.map(({ value }) => value);
   if (new Set(xs).size < 2) return null;
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
   const [meanX, meanY] = [mean(xs), mean(ys)];
   const sxy = xs.reduce((sum, x, i) => sum + (x - meanX) * (ys[i]! - meanY), 0);
   const sxx = xs.reduce((sum, x) => sum + (x - meanX) ** 2, 0);
-  const firstDate = inWindow.map(({ date }) => date).sort()[0]!;
-  return { kgPerDay: sxy / sxx, meanDay: meanX, meanKg: meanY, firstDate };
+  const dates = inWindow.map(({ date }) => date).sort();
+  return { perDay: sxy / sxx, meanDay: meanX, mean: meanY, firstDate: dates[0]!, lastDate: dates.at(-1)! };
+}
+
+// The same line through Weigh-ins, in kg
+function fit(weighIns: readonly WeighIn[], latestDate: string) {
+  const line = fitLine(
+    weighIns.map(({ date, kg }) => ({ date, value: kg })),
+    latestDate,
+  );
+  return line && { kgPerDay: line.perDay, meanDay: line.meanDay, meanKg: line.mean, firstDate: line.firstDate };
 }
 
 // The user's rate (spec #226 stories 20 to 23, ADR 0011): the slope of a straight line fitted through every Weigh-in in
@@ -48,6 +71,24 @@ export function goalRate(weighIns: readonly WeighIn[], latestDate: string): Goal
   return { percentPerWeek: Math.round(((line.kgPerDay * 7) / line.meanKg) * 10_000) / 100 };
 }
 
+// Under this much change in Waist over the 28 days is steady, tape noise rather than progress (spec #226 story 24)
+export const WAIST_STEADY_CM = 0.5;
+// Under this many points of Body Fat over the 28 days is steady, a smart scale's hydration swings (story 25)
+export const BODY_FAT_STEADY = 1;
+// The fewest days between the first and last readings a Waist or Body Fat change needs
+const MEASURE_SPAN_DAYS = 14;
+
+// A Waist or Body Fat change (spec #226 stories 24 and 25, ADR 0011): a line fitted through the readings in the 28 days
+// up to and including latestDate, the latest Weigh-in's, as its change over the 28 days; steady under `steady` either
+// way. Null without 2 readings in them at least 14 days apart
+export function measureChange(readings: readonly Reading[], latestDate: string, steady: number): MeasureChange | null {
+  const line = fitLine(readings, latestDate);
+  if (!line || dayNumber(line.lastDate) - dayNumber(line.firstDate) < MEASURE_SPAN_DAYS) return null;
+  const change = Math.round(line.perDay * GOAL_RATE_DAYS * 100) / 100;
+  const direction = Math.abs(change) < steady ? "steady" : change > 0 ? "up" : "down";
+  return { direction, change };
+}
+
 const toGram = (kg: number) => Math.round(kg * 1000) / 1000;
 
 // The Target Rate drawn on the weight chart (spec #226 story 11): over the 28 days up to latestDate, the latest
@@ -64,8 +105,17 @@ export function targetBand(weighIns: readonly WeighIn[], latestDate: string, goa
   return { from, kg: toGram(kg), kgPerWeek: { min: toGram((kg * min) / 100), max: toGram((kg * max) / 100) } };
 }
 
-// What the Goal Check is worked out from. Later signals (waist, body fat, strength, Goal Weight) join it as they come
-export type GoalCheckInput = { goal: Goal; rate: GoalRate };
+// What the Goal Check is worked out from: the Goal and the weight rate, with the Waist and Body Fat changes (null
+// without enough readings) and the strength signal where there are any, and the unit the Waist is written in (cm with
+// kg, the default, inches with lb). Goal Weight joins it later
+export type GoalCheckInput = {
+  goal: Goal;
+  rate: GoalRate;
+  waist?: MeasureChange | null;
+  bodyFat?: MeasureChange | null;
+  strength?: StrengthSignal | null;
+  unit?: WeightUnit;
+};
 
 const WORDING: Record<GoalVerdict, string> = {
   on_track: "On track",
@@ -80,8 +130,10 @@ const dayMonth = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS[Number
 
 // The weight rate against the Target Rate (spec #226 stories 26 to 28): on track within it, both ends included. Recomp
 // and athletic aim to hold steady, so out of it either way is the wrong way. Lose_fat and build_muscle are faster past
-// its far end, the wrong way when going the other way beyond the steady band (±0.25%), and slower between
-function weightVerdict(goal: Goal, percentPerWeek: number): GoalVerdict {
+// its far end, the wrong way when going the other way beyond the steady band (±0.25%), and slower between. It's the
+// Goal Check's verdict for lose_fat and build_muscle; for recomp and athletic, a Waist or Body Fat going up can make an
+// on-track weight rate the wrong way
+export function weightVerdict(goal: Goal, percentPerWeek: number): GoalVerdict {
   const { min, max } = TARGET_RATES[goal];
   if (percentPerWeek >= min && percentPerWeek <= max) return "on_track";
   const steady = TARGET_RATES.recomp;
@@ -93,10 +145,65 @@ function weightVerdict(goal: Goal, percentPerWeek: number): GoalVerdict {
   return percentPerWeek * way < -steady.max ? "wrong_way" : "slower";
 }
 
-// The Goal Check (spec #226 stories 22, 26 to 28 and 37, ADR 0011): the verdict on the weight rate and its wording, or,
-// while a week has no Weigh-in, the earliest such week and what to do. Recomp and athletic say which way weight is
-// going, as holding it steady is their aim
-export function goalCheck({ goal, rate }: GoalCheckInput): GoalCheck {
+const tenth = (value: number) => Math.round(value * 10) / 10;
+// "+0.3", "−0.05", with a real minus
+const signed = (value: number) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value)}`;
+
+// "waist down 1.5 cm", "body fat up 1.2%", "7 of 9 Exercises up, 1 down"
+const waistWords = ({ direction, change }: MeasureChange, unit: WeightUnit) =>
+  `waist ${direction} ${waistInUnit(Math.abs(change), unit)} ${waistUnitOf(unit)}`;
+const bodyFatWords = ({ direction, change }: MeasureChange) => `body fat ${direction} ${tenth(Math.abs(change))}%`;
+const strengthWords = ({ up, down, compared }: StrengthSignal) =>
+  `${up} of ${compared} Exercises up${down ? `, ${down} down` : ""}`;
+
+// " and " before the last: "waist and strength"
+const listed = (words: readonly string[]) =>
+  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+type Signals = { waist?: MeasureChange; bodyFat?: MeasureChange; strength?: StrengthSignal };
+
+// Recomp and athletic with weight in the band (spec #226 stories 31 to 34): the wrong way when the Waist or Body Fat is
+// going up and the other isn't going down; otherwise on track, naming what improved (both measures when they disagree),
+// or what isn't moving yet. Athletic leads with strength, which is what it's for
+function steadyWeightCheck(
+  goal: "recomp" | "athletic",
+  { waist, bodyFat, strength }: Signals,
+  unit: WeightUnit,
+): { verdict: GoalVerdict; wording: string } {
+  const measures = [
+    ...(waist ? [{ direction: waist.direction, words: waistWords(waist, unit), name: "waist" }] : []),
+    ...(bodyFat ? [{ direction: bodyFat.direction, words: bodyFatWords(bodyFat), name: "body fat" }] : []),
+  ];
+  const goingUp = measures.filter(({ direction }) => direction === "up");
+  const disagree = goingUp.length > 0 && measures.some(({ direction }) => direction === "down");
+  if (goingUp.length > 0 && !disagree) {
+    return {
+      verdict: "wrong_way",
+      wording: `${WORDING.wrong_way}: weight steady, but ${listed(goingUp.map(({ words }) => words))}`,
+    };
+  }
+
+  const strengthFirst = goal === "athletic";
+  const named = measures.filter(({ direction }) => disagree || direction === "down").map(({ words }) => words);
+  const improved = strength && strength.up > strength.down ? [strengthWords(strength)] : [];
+  if (named.length === 0 && improved.length === 0) {
+    const names = measures.map(({ name }) => name);
+    const still = !strength ? names : strengthFirst ? ["strength", ...names] : [...names, "strength"];
+    return {
+      verdict: "on_track",
+      wording: `${WORDING.on_track}: weight steady, ${listed(still.length ? still : ["waist", "strength"])} not moving yet`,
+    };
+  }
+  const parts = strengthFirst ? [...improved, "weight steady", ...named] : ["weight steady", ...named, ...improved];
+  return { verdict: "on_track", wording: `${WORDING.on_track}: ${parts.join(", ")}` };
+}
+
+// The Goal Check (spec #226 stories 22 and 26 to 37, ADR 0011): the verdict and its wording, or, while a week has no
+// Weigh-in, the earliest such week and what to do. Lose_fat and build_muscle are judged on the weight rate alone,
+// build_muscle with the strength signal beside it; Body Fat is charted for them but not judged. Recomp and athletic say
+// which way weight is going when it leaves the band, and with it steady are judged on the Waist and Body Fat. The
+// signals that apply to the Goal come with it, the strength signal only once an Exercise was compared
+export function goalCheck({ goal, rate, waist, bodyFat, strength, unit = "kg" }: GoalCheckInput): GoalCheck {
   const targetRate = TARGET_RATES[goal];
   if ("missingWeek" in rate) {
     return {
@@ -108,12 +215,22 @@ export function goalCheck({ goal, rate }: GoalCheckInput): GoalCheck {
   }
 
   const { percentPerWeek } = rate;
-  const verdict = weightVerdict(goal, percentPerWeek);
-  const holdsSteady = goal === "recomp" || goal === "athletic";
-  const wording = !holdsSteady
-    ? WORDING[verdict]
-    : verdict === "on_track"
-      ? `${WORDING.on_track}: weight steady`
-      : `${WORDING.wrong_way}: ${percentPerWeek > 0 ? "gaining" : "losing"} ${Math.abs(percentPerWeek)}% a week`;
-  return { state: "verdict", verdict, wording, percentPerWeek, targetRate };
+  const base = { state: "verdict" as const, percentPerWeek, targetRate };
+  const compared = strength && strength.compared > 0 ? { strength } : {};
+  const weight = weightVerdict(goal, percentPerWeek);
+  if (goal === "lose_fat") return { ...base, verdict: weight, wording: WORDING[weight] };
+  if (goal === "build_muscle") {
+    const wording = compared.strength
+      ? `${WORDING[weight]}: ${signed(percentPerWeek)}% a week, ${strengthWords(compared.strength)}`
+      : WORDING[weight];
+    return { ...base, verdict: weight, wording, ...compared };
+  }
+
+  const signals: Signals = { ...(waist && { waist }), ...(bodyFat && { bodyFat }), ...compared };
+  if (weight !== "on_track") {
+    const way = percentPerWeek > 0 ? "gaining" : "losing";
+    const wording = `${WORDING.wrong_way}: ${way} ${Math.abs(percentPerWeek)}% a week`;
+    return { ...base, verdict: weight, wording, ...signals };
+  }
+  return { ...base, ...steadyWeightCheck(goal, signals, unit), ...signals };
 }
