@@ -23,6 +23,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT6.
 - **Weigh-ins on any day (#233), on the phones' Release builds:** WD1–WD4.
 - **The Goal Check card (#228), on the phones' Release builds:** GC1–GC4.
+- **The Goal Check in the Week Summary (#230), on the phones' Release builds:** GW1–GW3.
 - **Waist and Body Fat (#227), on the phones' Release builds:** WB1–WB3.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
@@ -595,6 +596,17 @@ Needs an account with a Weigh-in in each of the last 3 weeks (yours, or the dev 
 - [ ] **GC3** The weight trend shades the Target Rate from the first Weigh-in of the 4 weeks to the latest, on to today, widening from where the line through the Weigh-ins was that day, with "Shaded: your Target Rate over the 4 weeks to your latest Weigh-in, and on to today." under the chart. It starts among the dots, never kilos away from them. For lose_fat it slopes down, build_muscle up, recomp level. On 3 months and All it's the same band; the value axis takes it in. Dark and light themes both show it faintly behind the dots.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **GC4** Profile shows the Target Rate under the Goal, in the unit chosen: "Lose 0.5–1% a week: 0.9–1.8 lb at your weight" at 80 kg in lb, "0.4–0.8 kg" in kg, "Hold steady within ±0.25% a week" for recomp. Offline, the card and band show as they last loaded under the Progress banner, and with nothing kept the card reads "The Goal Check needs a connection."
+  - iOS: Result: · Android: Result: · Notes:
+
+## The Goal Check in the Week Summary (#230)
+
+Needs an account with a Weigh-in in each of the 3 weeks up to a week whose Week Summary is shown, and another account (or an earlier week) with one of those weeks missing. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **GW1** With a verdict, the Week Summary card on Today ends with a fifth row, "Goal Check", reading the verdict and rate ("On track · −0.7% a week"), its bar full and green for on track, amber for slower or faster than planned, red for the wrong way. The Week Summary screen's Coach's sentence ends with it ("A full week, and on track: 0.7% down a week.") and a tile after the weight change reads "−0.7%" over "a week · on track".
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GW2** Without a verdict (one of the week's last 3 weeks has no Weigh-in), the card has its four rows only, the screen no Goal Check tile, and the sentence reads as before ("A full week."). Today shows nothing else new.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GW3** Log a Weigh-in late for the missing week and open the Week Summary again from "Last week": the row, tile and sentence appear. A Weigh-in after the week's Sunday doesn't change that week's verdict.
   - iOS: Result: · Android: Result: · Notes:
 
 ## Waist and Body Fat (#227)

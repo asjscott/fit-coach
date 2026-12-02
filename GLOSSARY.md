@@ -219,7 +219,7 @@ What the Coach says about the day in the evening, from 6 to 10 pm on Today: the 
 _Avoid_: Evening summary, daily summary, daily report
 
 **Week Summary**:
-What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
+What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, the Goal Check's verdict and rate as of the week's Sunday when there is one (the Coach's sentence ends with it), and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
 _Avoid_: Weekly review, weekly report, recap
 
 ### Nutrition and activity
