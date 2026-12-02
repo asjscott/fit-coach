@@ -192,6 +192,24 @@ describe("adviceCard", () => {
     });
   });
 
+  // Stories 60 and 61
+  it("asks to switch the Goal to recomp once the Goal Weight is reached, and says how it was answered", () => {
+    const line = "You've reached 165 lb. Switch your Goal to recomp?";
+    const switchOffer = { kind: "switch_to_recomp" as const, line };
+
+    expect(adviceCard(week({ offer: { ...switchOffer, answer: null } }))).toEqual({
+      title: "Goal",
+      line,
+      answerable: true,
+    });
+    expect(adviceCard(week({ offer: { ...switchOffer, answer: "accepted" } }))).toMatchObject({
+      answered: "Accepted: your Goal is now recomp",
+    });
+    expect(adviceCard(week({ offer: { ...switchOffer, answer: "not_now" } }))).toMatchObject({
+      answered: "Not now: your Goal Weight is cleared",
+    });
+  });
+
   it("gives the Coach's line when there's no offer", () => {
     const line = "Your targets will correct themselves once there's 4 weeks of data.";
 

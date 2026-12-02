@@ -152,9 +152,9 @@ export function dayBars({ monday, kcal }: WeekSummary): DayBar[] {
   });
 }
 
-// The card with the Coach's advice after 3 weeks off track (spec #226 stories 41 to 48): the offer's question, with
-// Accept and Not now until it's answered, then how it was; or the Coach's line on why there's no offer. Null with
-// neither
+// The card with the Coach's advice after 3 weeks off track (spec #226 stories 41 to 48), or once the Goal Weight is
+// reached (stories 60 and 61): the offer's question, with Accept and Not now until it's answered, then how it was; or
+// the Coach's line on why there's no offer. Null with neither
 export type AdviceCard = { title: string; line: string; answerable: boolean; answered?: string };
 
 const OFFER_TITLES = { kcal_down: "Calories", kcal_up: "Calories", switch_to_recomp: "Goal" } as const;
@@ -163,6 +163,12 @@ export function adviceCard({ offer, offTrackLine }: WeekSummary): AdviceCard | n
   if (!offer) return offTrackLine ? { title: "Off track", line: offTrackLine, answerable: false } : null;
   const card = { title: OFFER_TITLES[offer.kind], line: offer.line, answerable: !offer.answer };
   if (!offer.answer) return card;
+  // Switching the Goal changes it straight away; declining clears the Goal Weight, so it's never asked again
+  if (offer.kind === "switch_to_recomp") {
+    const answered =
+      offer.answer === "accepted" ? "Accepted: your Goal is now recomp" : "Not now: your Goal Weight is cleared";
+    return { ...card, answered };
+  }
   if (offer.answer === "not_now") return { ...card, answered: "Not now" };
   const { kcalPercent, kcal } = offer;
   const step =

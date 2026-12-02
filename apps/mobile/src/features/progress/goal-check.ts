@@ -15,12 +15,19 @@ function aim({ min, max }: TargetRate) {
 }
 
 // The Goal Check card at the top of Progress (spec #226 stories 22 and 37): the verdict's wording and the rate against the
-// Target Rate ("−0.7% a week · aim −0.5 to −1.0%"); without a verdict, no verdict and what's missing in its place
-export function goalCheckView(check: GoalCheck) {
+// Target Rate ("−0.7% a week · aim −0.5 to −1.0%"), and how far away the Goal Weight is when there's an estimate
+// (story 58); without a verdict, no verdict and what's missing in its place
+export function goalCheckView(check: GoalCheck): {
+  verdict: string | null;
+  onTrack: boolean;
+  detail: string;
+  goalWeight?: string;
+} {
   if (check.state === "missing_week") return { verdict: null, onTrack: false, detail: check.wording };
   return {
     verdict: check.wording,
     onTrack: check.verdict === "on_track",
     detail: `${percent(check.percentPerWeek)}% a week · ${aim(check.targetRate)}`,
+    ...(check.goalWeight && { goalWeight: check.goalWeight.line }),
   };
 }

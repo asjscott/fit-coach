@@ -25,6 +25,25 @@ describe("the Goal Check card", () => {
     ).toEqual({ verdict: "Slower than planned", onTrack: false, detail: "+0.05% a week · aim +0.1 to +0.5%" });
   });
 
+  // Story 58
+  it("says how far away the Goal Weight is, when the server gives it", () => {
+    expect(
+      goalCheckView({
+        state: "verdict",
+        verdict: "on_track",
+        wording: "On track",
+        percentPerWeek: -0.7,
+        targetRate: { min: -1, max: -0.5 },
+        goalWeight: { kg: 74.8427411, weeks: 9, line: "About 9 weeks to 165 lb at this rate" },
+      }),
+    ).toEqual({
+      verdict: "On track",
+      onTrack: true,
+      detail: "−0.7% a week · aim −0.5 to −1.0%",
+      goalWeight: "About 9 weeks to 165 lb at this rate",
+    });
+  });
+
   it("shows a steady Target Rate as within plus or minus", () => {
     expect(
       goalCheckView({

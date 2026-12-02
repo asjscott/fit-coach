@@ -6,8 +6,8 @@ import { goalCheckView } from "../goal-check";
 import { NotLoaded } from "./chart-parts";
 
 // The Goal Check at the top of Progress (spec #226 story 37): the verdict, then the rate against the Target Rate, or
-// the week that needs a Weigh-in. Undefined until it loads or the phone's copy is read; with neither offline, it needs a
-// connection
+// the week that needs a Weigh-in, and how far away the Goal Weight is. Undefined until it loads or the phone's copy is
+// read; with neither offline, it needs a connection
 export function GoalCheckCard({ check, needsConnection }: { check?: GoalCheck; needsConnection: boolean }) {
   const view = check && goalCheckView(check);
   return (
@@ -27,6 +27,7 @@ export function GoalCheckCard({ check, needsConnection }: { check?: GoalCheck; n
           <Text size="sm" color="muted">
             {view.detail}
           </Text>
+          {view.goalWeight ? <Text size="sm">{view.goalWeight}</Text> : null}
         </>
       )}
     </View>
