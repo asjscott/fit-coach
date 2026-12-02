@@ -1,6 +1,6 @@
-import type { WeekSummary } from "@fit/shared";
+import type { OfferAnswer, WeekSummary } from "@fit/shared";
 import { useLocalSearchParams } from "expo-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useServerNotAnswering } from "@/api";
 import { Alert, AlertText } from "@/components/alert";
@@ -8,18 +8,27 @@ import { LoadingButton } from "@/components/loading-button";
 import { Screen } from "@/components/screen";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
+import { useToast } from "@/contexts/toast-context";
 import { useWeightUnit } from "@/features/user/current-user-provider";
 import { mondayWeekDatesLabel } from "@/features/workouts/format";
 import { radii, spacing, useTheme } from "@/theme";
 import { useWeekSummary } from "../hooks/use-week-summary";
-import { budgetPart, dayBars, progressRows, weekSummaryTiles, type WeekSummaryTile } from "../week-summary-screen";
+import {
+  adviceCard,
+  type AdviceCard as AdviceCardModel,
+  budgetPart,
+  dayBars,
+  progressRows,
+  weekSummaryTiles,
+  type WeekSummaryTile,
+} from "../week-summary-screen";
 
 // The Week Summary screen (spec #206 stories 47 to 56, prototype variant B "Scorecard"), opened from the Week Summary
 // card and from "Last week" in This week: the Coach's sentence, the tiles, the Muscles short of their Weekly Budget,
 // the progress, then the kcal of each day. A part with no data is left out
 export default function WeekSummaryView() {
   const { monday = "" } = useLocalSearchParams<{ monday?: string }>();
-  const { summary, error, isOffline, refresh } = useWeekSummary(monday);
+  const { summary, error, isOffline, refresh, answerOffer } = useWeekSummary(monday);
   const serverNotAnswering = useServerNotAnswering();
 
   return (
@@ -39,13 +48,15 @@ export default function WeekSummaryView() {
             <LoadingButton label="Try again" size="sm" action="secondary" variant="link" onPress={refresh} />
           </>
         ) : null}
-        {summary ? <Scorecard summary={summary} /> : error ? null : <Spinner />}
+        {summary ? <Scorecard summary={summary} answerOffer={answerOffer} /> : error ? null : <Spinner />}
       </View>
     </Screen>
   );
 }
 
-function Scorecard({ summary }: { summary: WeekSummary }) {
+type AnswerOffer = (answer: OfferAnswer) => Promise<void>;
+
+function Scorecard({ summary, answerOffer }: { summary: WeekSummary; answerOffer: AnswerOffer }) {
   const { colors } = useTheme();
   const unit = useWeightUnit();
   const dates = mondayWeekDatesLabel(summary.monday);
@@ -53,6 +64,7 @@ function Scorecard({ summary }: { summary: WeekSummary }) {
   const budget = budgetPart(summary);
   const progress = progressRows(summary, unit);
   const days = dayBars(summary);
+  const advice = adviceCard(summary);
 
   return (
     <>
@@ -143,7 +155,57 @@ function Scorecard({ summary }: { summary: WeekSummary }) {
           <Text>{summary.targetsChange.line}</Text>
         </Card>
       ) : null}
+      {advice ? <Advice card={advice} answerOffer={answerOffer} /> : null}
     </>
+  );
+}
+
+// The Coach's advice after 3 weeks off track (spec #226 stories 41 to 48): the targets only change with a tap
+function Advice({ card, answerOffer }: { card: AdviceCardModel; answerOffer: AnswerOffer }) {
+  const { showToast } = useToast();
+  // The answer being sent, while it's on its way
+  const [sending, setSending] = useState<OfferAnswer | null>(null);
+  const answer = async (choice: OfferAnswer) => {
+    setSending(choice);
+    try {
+      await answerOffer(choice);
+    } catch (err) {
+      showToast("Couldn't answer", { error: err });
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <Card>
+      <Text weight="bold">{card.title}</Text>
+      <Text>{card.line}</Text>
+      {card.answered ? (
+        <Text size="sm" color="muted">
+          {card.answered}
+        </Text>
+      ) : null}
+      {card.answerable ? (
+        <View style={styles.answers}>
+          <LoadingButton
+            label="Accept"
+            size="sm"
+            loading={sending === "accepted"}
+            disabled={sending !== null}
+            onPress={() => answer("accepted")}
+          />
+          <LoadingButton
+            label="Not now"
+            size="sm"
+            action="secondary"
+            variant="link"
+            loading={sending === "not_now"}
+            disabled={sending !== null}
+            onPress={() => answer("not_now")}
+          />
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
@@ -178,4 +240,5 @@ const styles = StyleSheet.create({
   days: { flexDirection: "row", alignItems: "flex-end", height: 110, paddingTop: spacing[2] },
   day: { alignItems: "center", justifyContent: "flex-end", gap: 4, flex: 1, height: "100%" },
   bar: { width: 18, borderRadius: 4 },
+  answers: { flexDirection: "row", alignItems: "center", gap: spacing[3], paddingTop: spacing[1] },
 });

@@ -30,9 +30,15 @@ import type { Stage, StageAction } from "../form/staged-form";
 // The profile plus the answers that become the primary equipment profile. Body weight is answered in the user's
 // unit and saved in kg (#148), by a new user only: it becomes their first Weigh-in, and after that a Weigh-in sets it
 // (#161). Onboarding always asks the Activity Level, which the server lets an older user lack. The fibre target is
-// edited on Profile, never here
+// edited on Profile, never here, and the calorie step only comes from a Week Summary
 export const onboardingValues = (unit: WeightUnit, isEditing: boolean) =>
-  UserProfile.omit({ weightKg: true, fibreTargetG: true }).extend({
+  UserProfile.omit({
+    weightKg: true,
+    fibreTargetG: true,
+    kcalPercent: true,
+    kcalPercentFrom: true,
+    kcalPercentBefore: true,
+  }).extend({
     activityLevel: ActivityLevel,
     weight: isEditing ? bodyWeightAnswer(unit).optional() : bodyWeightAnswer(unit),
     trainingSetup: TrainingSetup,

@@ -151,3 +151,21 @@ export function dayBars({ monday, kcal }: WeekSummary): DayBar[] {
     };
   });
 }
+
+// The card with the Coach's advice after 3 weeks off track (spec #226 stories 41 to 48): the offer's question, with
+// Accept and Not now until it's answered, then how it was; or the Coach's line on why there's no offer. Null with
+// neither
+export type AdviceCard = { title: string; line: string; answerable: boolean; answered?: string };
+
+const OFFER_TITLES = { kcal_down: "Calories", kcal_up: "Calories", switch_to_recomp: "Goal" } as const;
+
+export function adviceCard({ offer, offTrackLine }: WeekSummary): AdviceCard | null {
+  if (!offer) return offTrackLine ? { title: "Off track", line: offTrackLine, answerable: false } : null;
+  const card = { title: OFFER_TITLES[offer.kind], line: offer.line, answerable: !offer.answer };
+  if (!offer.answer) return card;
+  if (offer.answer === "not_now") return { ...card, answered: "Not now" };
+  const { kcalPercent, kcal } = offer;
+  const step =
+    kcalPercent && kcal !== undefined ? `: ${kcalPercent.to}% of maintenance, ${wholeNumber(kcal)} kcal` : "";
+  return { ...card, answered: `Accepted${step}${step ? ", from the day after" : ""}` };
+}

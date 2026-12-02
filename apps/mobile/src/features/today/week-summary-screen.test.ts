@@ -1,6 +1,6 @@
 import type { WeekSummary } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { budgetPart, dayBars, progressRows, weekSummaryTiles } from "./week-summary-screen";
+import { adviceCard, budgetPart, dayBars, progressRows, weekSummaryTiles } from "./week-summary-screen";
 
 const week = (parts: Partial<WeekSummary> = {}): WeekSummary => ({
   monday: "2026-11-23",
@@ -159,5 +159,46 @@ describe("dayBars", () => {
 
   it("is empty with no food logged", () => {
     expect(dayBars(week())).toEqual([]);
+  });
+});
+
+// Spec #226 stories 41 to 48: the offer, with Accept and Not now until it's answered, or the Coach's line
+describe("adviceCard", () => {
+  const offer = {
+    kind: "kcal_down" as const,
+    line: "You've hit your calories and lost slower than planned for 3 weeks. Lower your target by 5% (2,240 kcal)?",
+    kcalPercent: { from: 80, to: 75 },
+    kcal: 2240,
+  };
+
+  it("asks the offer's question until it's answered", () => {
+    expect(adviceCard(week({ offer: { ...offer, answer: null } }))).toEqual({
+      title: "Calories",
+      line: offer.line,
+      answerable: true,
+    });
+  });
+
+  it("says how it was answered", () => {
+    expect(adviceCard(week({ offer: { ...offer, answer: "accepted" } }))).toEqual({
+      title: "Calories",
+      line: offer.line,
+      answerable: false,
+      answered: "Accepted: 75% of maintenance, 2,240 kcal, from the day after",
+    });
+    expect(adviceCard(week({ offer: { ...offer, answer: "not_now" } }))).toMatchObject({
+      answerable: false,
+      answered: "Not now",
+    });
+  });
+
+  it("gives the Coach's line when there's no offer", () => {
+    const line = "Your targets will correct themselves once there's 4 weeks of data.";
+
+    expect(adviceCard(week({ offTrackLine: line }))).toEqual({ title: "Off track", line, answerable: false });
+  });
+
+  it("is absent with neither", () => {
+    expect(adviceCard(week())).toBeNull();
   });
 });

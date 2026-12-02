@@ -30,6 +30,7 @@ import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/fea
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";
 import { injuryLabel } from "@/features/user/components/form/fields/user-injuries-field";
+import { calorieStepLine } from "@/features/user/calorie-step";
 import { targetRateLine } from "@/features/user/target-rate";
 import { workoutLengthLabel } from "@/features/user/components/form/fields/user-workout-length-field";
 import { SignOutModal, signOutWarning } from "@/features/workouts/components/sign-out-modal";
@@ -106,6 +107,7 @@ export default function ProfileView() {
         <Divider />
         <Section label="Nutrition">
           {user.targetsStart ? <TargetsRow targets={profileTargets(user.targetsStart)} /> : null}
+          <CalorieStepRow />
           <ActivityLevelRow />
           <FibreTargetRow />
           <DietRow />
@@ -306,6 +308,39 @@ function TargetsRow({ targets }: { targets: ProfileTargets }) {
         </Text>
       ) : null}
     </Stack>
+  );
+}
+
+// The calorie step the user accepted on a Week Summary, with Reset back to the Goal's own percentage (spec #226 story
+// 53); absent without one
+function CalorieStepRow() {
+  const { user, updateUser } = useCurrentUser();
+  const { showToast } = useToast();
+  const [resetting, setResetting] = useState(false);
+  const line = user ? calorieStepLine(user.profile) : null;
+  if (!line) return null;
+
+  const reset = async () => {
+    setResetting(true);
+    try {
+      await updateUser({ profile: { kcalPercent: null } });
+    } catch (err) {
+      showToast("Couldn't reset your calories", { error: err });
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  return (
+    <HStack justify="between" spacing={4}>
+      <Text color="muted">Calories</Text>
+      <HStack spacing={2} style={{ flexShrink: 1, alignItems: "center" }}>
+        <Text weight="semiBold" style={{ flexShrink: 1, textAlign: "right" }}>
+          {line}
+        </Text>
+        <LoadingButton label="Reset" size="sm" action="secondary" variant="link" loading={resetting} onPress={reset} />
+      </HStack>
+    </HStack>
   );
 }
 
