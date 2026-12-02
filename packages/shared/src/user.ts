@@ -114,11 +114,59 @@ export function bodyWeightAnswer(unit: WeightUnit) {
 export const WeighIn = z.object({ date: LocalDate, kg: z.number() });
 export type WeighIn = z.infer<typeof WeighIn>;
 
-// Body for PUT /weigh-ins/:date: the weight as entered, in the unit it was entered in, so the server stores its exact kg
-export const WeighInUpload = z.object({ weight: z.number(), unit: WeightUnit }).superRefine(({ weight, unit }, ctx) => {
-  const answer = bodyWeightAnswer(unit).safeParse(weight);
-  if (!answer.success) ctx.addIssue({ code: "custom", message: answer.error.issues[0].message, path: ["weight"] });
-});
+// The Waist follows "Weights in" (spec #226 story 5): inches with lb, cm with kg. It's stored in cm
+export type WaistUnit = "in" | "cm";
+export const waistUnitOf = (unit: WeightUnit): WaistUnit => (unit === "lb" ? "in" : "cm");
+
+const CM_PER_IN = 2.54;
+const CM_PER_WAIST_UNIT: Record<WaistUnit, number> = { in: CM_PER_IN, cm: 1 };
+
+// A Waist answered in the user's unit as its exact cm, never rounded, so it reads back as entered
+export const waistCmOf = (answer: number, unit: WeightUnit) => answer * CM_PER_WAIST_UNIT[waistUnitOf(unit)];
+
+// A stored Waist in the user's unit, to a tenth: 86.36 cm shows as 34 in
+export const waistInUnit = (cm: number, unit: WeightUnit) =>
+  Math.round((cm / CM_PER_WAIST_UNIT[waistUnitOf(unit)]) * 10) / 10;
+
+// The Waists a Weigh-in takes, in cm
+const MIN_WAIST_CM = 40;
+const MAX_WAIST_CM = 200;
+
+// A Waist answered in the user's unit: inside the cm range, so every answer it takes saves (16–78 in, 40–200 cm)
+export function waistAnswer(unit: WeightUnit) {
+  const waistUnit = waistUnitOf(unit);
+  const min = Math.ceil(MIN_WAIST_CM / CM_PER_WAIST_UNIT[waistUnit]);
+  const max = Math.floor(MAX_WAIST_CM / CM_PER_WAIST_UNIT[waistUnit]);
+  return z
+    .number({ error: "Enter your waist" })
+    .min(min, `Must be ${min} ${waistUnit} or more`)
+    .max(max, `Must be ${max} ${waistUnit} or less`);
+}
+
+// A Body Fat % as a smart scale shows it: 3–60, to one decimal (spec #226 story 7)
+export const BodyFatPercent = z
+  .number({ error: "Enter your body fat" })
+  .min(3, "Must be 3% or more")
+  .max(60, "Must be 60% or less")
+  .refine((value) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-9, "To one decimal, such as 18.5");
+
+// Body for PUT /weigh-ins/:date: the weight as entered, in the unit it was entered in, so the server stores its exact kg,
+// and optionally the Waist in the unit that goes with it (in with lb, cm with kg), stored as its exact cm, and the
+// Body Fat %
+export const WeighInUpload = z
+  .object({
+    weight: z.number(),
+    unit: WeightUnit,
+    waist: z.number().optional(),
+    bodyFatPercent: BodyFatPercent.optional(),
+  })
+  .superRefine(({ weight, unit, waist }, ctx) => {
+    const answer = bodyWeightAnswer(unit).safeParse(weight);
+    if (!answer.success) ctx.addIssue({ code: "custom", message: answer.error.issues[0].message, path: ["weight"] });
+    const waistAnswered = waist === undefined ? undefined : waistAnswer(unit).safeParse(waist);
+    if (waistAnswered && !waistAnswered.success)
+      ctx.addIssue({ code: "custom", message: waistAnswered.error.issues[0].message, path: ["waist"] });
+  });
 export type WeighInUpload = z.infer<typeof WeighInUpload>;
 
 // What the Assessment's strength estimates scale with: the typical strength for this body weight and gender

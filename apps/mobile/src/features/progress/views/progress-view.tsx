@@ -7,14 +7,16 @@ import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { spacing } from "@/theme";
 import { GoalCheckCard } from "../components/goal-check-card";
+import { MeasureTrendCard } from "../components/measure-trend-card";
 import { StrengthGraphCard } from "../components/strength-graph-card";
 import { TdeeCard } from "../components/tdee-card";
 import { WeightTrendCard } from "../components/weight-trend-card";
 import { useProgressData } from "../hooks/use-progress-data";
 import { useStrengthGraph } from "../hooks/use-strength-graph";
 
-// Progress (spec #214 story 7): the Goal Check (spec #226 story 37), the weight trend, then the TDEE card, then the strength graph. Each chart loads on its
-// own through useProgressData and shows its phone's copy offline, under one banner for the screen
+// Progress (spec #214 story 7): the Goal Check (spec #226 story 37), the weight trend, the waist and body-fat charts,
+// then the TDEE card, then the strength graph. Each chart loads on its own through useProgressData and shows its
+// phone's copy offline, under one banner for the screen
 export function ProgressView() {
   const goalCheck = useProgressData("goal-check", "/progress/goal-check", GoalCheck);
   const weight = useProgressData("weight", "/progress/weight", WeightTrend);
@@ -43,6 +45,8 @@ export function ProgressView() {
       ) : null}
       <GoalCheckCard check={goalCheck.data} needsConnection={goalCheck.isOffline} />
       <WeightTrendCard trend={weight.data} needsConnection={weight.isOffline} />
+      {weight.data ? <MeasureTrendCard weighIns={weight.data.weighIns} measure="waist" /> : null}
+      {weight.data ? <MeasureTrendCard weighIns={weight.data.weighIns} measure="bodyFat" /> : null}
       <TdeeCard />
       <StrengthGraphCard strength={strength} needsConnection={strength.charts.some((chart) => chart.isOffline)} />
     </Screen>

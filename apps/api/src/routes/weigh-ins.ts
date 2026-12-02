@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { bodyWeightKg, ErrorResponse, LocalDate, User, WeighInUpload } from "@fit/shared";
+import { bodyWeightKg, ErrorResponse, LocalDate, User, waistCmOf, WeighInUpload } from "@fit/shared";
 import { z } from "zod";
 import { requireAuth, userIdOf } from "../auth";
 import { keepTodaysTargets } from "../daily-targets";
@@ -34,8 +34,14 @@ export const weighInRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await findUser(clerkUserId);
       if (!user?.onboardedAt) return reply.code(403).send({ error: "finish onboarding first" });
       requireLoggableDate(date, user.timeZone, "A Weigh-in");
-      // The exact kg of what was entered, as onboarding stores it, so 180 lb reads back as 180 lb
-      await keepWeighIn(clerkUserId, date, bodyWeightKg(req.body.weight, req.body.unit));
+      // The exact kg and cm of what was entered, as onboarding stores it, so 180 lb reads back as 180 lb and 34 in as
+      // 34 in
+      const { weight, unit, waist, bodyFatPercent } = req.body;
+      await keepWeighIn(clerkUserId, date, {
+        kg: bodyWeightKg(weight, unit),
+        waistCm: waist === undefined ? undefined : waistCmOf(waist, unit),
+        bodyFatPercent,
+      });
       // Measured TDEE first, as today's targets start from it
       await recalculateMeasuredTdee((await findUser(clerkUserId))!);
       await keepTodaysTargets(clerkUserId);

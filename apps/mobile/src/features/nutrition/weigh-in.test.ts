@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showsWeighInReminder, weighInDays } from "./weigh-in";
+import { showsWeighInReminder, weighInAnswers, weighInDays } from "./weigh-in";
 
 // Monday 16 November 2026, mid-morning in Toronto
 const monday = new Date("2026-11-16T15:00:00Z");
@@ -72,5 +72,38 @@ describe("weighInDays", () => {
       { date: "2026-11-11", label: "Wednesday" },
       { date: "2026-11-10", label: "Tuesday" },
     ]);
+  });
+});
+
+// Spec #158 story 15, #226 stories 5 to 8: the weight, and optionally the Waist and Body Fat %, as typed
+describe("weighInAnswers", () => {
+  it("takes a weight alone, as before", () => {
+    expect(weighInAnswers({ weight: "176.4", waist: "", bodyFat: " " }, "lb")).toEqual({
+      upload: { weight: 176.4, unit: "lb" },
+    });
+  });
+
+  it("takes a Waist in the unit that goes with the weight's, and a Body Fat %", () => {
+    expect(weighInAnswers({ weight: "80", waist: "86,5", bodyFat: "18.4" }, "kg")).toEqual({
+      upload: { weight: 80, unit: "kg", waist: 86.5, bodyFatPercent: 18.4 },
+    });
+    expect(weighInAnswers({ weight: "180", waist: "34", bodyFat: "" }, "lb")).toEqual({
+      upload: { weight: 180, unit: "lb", waist: 34 },
+    });
+  });
+
+  it("says what's wrong with each answer out of range", () => {
+    expect(weighInAnswers({ weight: "", waist: "15", bodyFat: "61" }, "lb")).toEqual({
+      errors: { weight: "Enter your weight", waist: "Must be 16 in or more", bodyFat: "Must be 60% or less" },
+    });
+    expect(weighInAnswers({ weight: "80", waist: "201", bodyFat: "18.25" }, "kg")).toEqual({
+      errors: { waist: "Must be 200 cm or less", bodyFat: "To one decimal, such as 18.5" },
+    });
+  });
+
+  it("refuses something that isn't a number", () => {
+    expect(weighInAnswers({ weight: "80", waist: "abc", bodyFat: "" }, "kg")).toEqual({
+      errors: { waist: "Enter your waist" },
+    });
   });
 });

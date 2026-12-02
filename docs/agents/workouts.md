@@ -208,6 +208,10 @@ Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in w
   (the stored one, as a retried onboarding save sends, is taken). A Weigh-in never touches Working Levels. The date
   window (today and the 6 days before, in the user's timezone) is `loggableDates` / `isLoggableDate` in `@fit/engines`,
   for Food Entries and water too; routes check it with `requireLoggableDate` (`apps/api/src/loggable-date.ts`).
+- **A Weigh-in's Waist and Body Fat are optional and replaced with it** (#227): `PUT /weigh-ins/:date` takes `waist` in
+  the unit that goes with `unit` (in with lb, cm with kg; `waistCmOf` / `waistInUnit` in `@fit/shared`), stored as
+  `waistCm`, and `bodyFatPercent`. A second Weigh-in that day without one `$unset`s it. `findWeighIns` and
+  `GET /progress/weight`'s `weighIns` carry both where entered; the user's `latestWeighIn` doesn't.
 - **The Daily Targets' kcal start from Measured TDEE once it's in use** (#217, ADR 0010, `apps/api/src/measured-tdee.ts`):
   `PUT /weigh-ins/:date` runs `recalculateMeasuredTdee` for the latest Weigh-in's week before `keepTodaysTargets`, which
   passes the latest week's `startingKcal` to `dailyTargets` (none while `onEstimate`). Food logging never recalculates
