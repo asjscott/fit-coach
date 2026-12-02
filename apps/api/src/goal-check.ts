@@ -14,7 +14,7 @@ export async function findGoalCheck(clerkUserId: string): Promise<GoalCheck | "n
   return goalCheck({ goal, rate: goalRate(weighIns, latest.date) });
 }
 
-// The weight trend, with the Goal's Target Rate band from 4 weeks before the latest Weigh-in (spec #226 story 11)
+// The weight trend, with the Goal's Target Rate band over the 4 weeks to the latest Weigh-in (spec #226 story 11)
 export async function findWeightTrend(clerkUserId: string): Promise<WeightTrend> {
   const [user, weighIns] = await Promise.all([findUser(clerkUserId), findWeighIns(clerkUserId)]);
   const goal = user?.onboardedAt ? user.profile?.goal : undefined;

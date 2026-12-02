@@ -63,22 +63,36 @@ describe("goalRate", () => {
 
 // The Target Rate on the weight chart (spec #226 story 11): from 4 weeks before the latest Weigh-in
 describe("targetBand", () => {
-  it("starts where the fitted line is 4 weeks before the latest Weigh-in, sloping at the Target Rate's ends", () => {
-    // The line falls 0.4 kg a week through 80.6 on 7 October, so it's at 81 on 30 September; 0.5 to 1% of 81 kg
+  it("starts where the fitted line is on the first Weigh-in of the 28 days, sloping at the Target Rate's ends", () => {
+    // The line falls 0.4 kg a week through 80.6 on 7 October; 0.5 to 1% of 80.6 kg
     expect(targetBand(wednesdays([80.6, 80.2, 79.8, 79.4]), "2026-10-28", "lose_fat")).toEqual({
-      from: "2026-09-30",
-      kg: 81,
-      kgPerWeek: { min: -0.81, max: -0.405 },
+      from: "2026-10-07",
+      kg: 80.6,
+      kgPerWeek: { min: -0.806, max: -0.403 },
     });
+  });
+
+  it("starts on the line, not the first Weigh-in's own weight, and never before the 28 days", () => {
+    // 30 September is outside. Through 80.2, 80, 79.8 on 1, 8 and 15 October and 79.2 on the 28th: mean day 12 at 79.8;
+    // Σxy −14.8, Σxx 398, so −0.03719 kg a day, at 80.246 on 1 October
+    const weighIns = [
+      weighIn("2026-09-30", 90),
+      weighIn("2026-10-01", 80.2),
+      weighIn("2026-10-08", 80),
+      weighIn("2026-10-15", 79.8),
+      weighIn("2026-10-28", 79.2),
+    ];
+
+    expect(targetBand(weighIns, "2026-10-28", "recomp")).toMatchObject({ from: "2026-10-01", kg: 80.246 });
   });
 
   it("is drawn whether or not a week was missed", () => {
     const weighIns = [weighIn("2026-10-14", 80.2), weighIn("2026-10-28", 79.4)];
 
     expect(targetBand(weighIns, "2026-10-28", "build_muscle")).toEqual({
-      from: "2026-09-30",
-      kg: 81,
-      kgPerWeek: { min: 0.081, max: 0.405 },
+      from: "2026-10-14",
+      kg: 80.2,
+      kgPerWeek: { min: 0.08, max: 0.401 },
     });
   });
 

@@ -97,7 +97,7 @@ describe("the weight trend", () => {
     ]);
   });
 
-  // Spec #226 story 11: the Target Rate from 4 weeks before the latest Weigh-in, in the user's unit
+  // Spec #226 story 11: the Target Rate over the 4 weeks to the latest Weigh-in, in the user's unit
   it("draws the Target Rate band in the user's unit", () => {
     const banded = {
       ...trend,

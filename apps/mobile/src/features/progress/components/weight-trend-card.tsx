@@ -59,7 +59,7 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
           )}
           {view.chart.slopedBand.length ? (
             <Text size="sm" color="muted">
-              Shaded: your Target Rate, from 4 weeks before your latest Weigh-in.
+              Shaded: your Target Rate over the 4 weeks to your latest Weigh-in, and on to today.
             </Text>
           ) : null}
           <ChartDetail>

@@ -11,7 +11,7 @@ Spec #226 gives every Goal a **Target Rate** and the Coach a **Goal Check**: whe
 - **One a week:** a verdict only when each of the last 3 Monday-to-Sunday weeks, ending with the latest Weigh-in's week, has a Weigh-in. Otherwise the Goal Check names the earliest that has none ("none in the week of 16 Nov").
 - **The verdict:** On track within the Target Rate. Lose_fat and build_muscle are Faster than planned past its far end, Going the wrong way when moving the other way beyond the steady band (±0.25%), and Slower than planned between, which includes holding steady. Recomp and athletic aim to hold steady, so out of the band either way is Going the wrong way, with the direction ("gaining 0.4% a week").
 - **Live:** worked out whenever it's asked for (`GET /progress/goal-check`), like the Week Summary, so a Weigh-in logged late or replaced counts at once. Nothing is stored.
-- **The band on the weight chart** starts 4 weeks before the latest Weigh-in, at the value the same fitted line has that day, and widens at the Target Rate's two ends in kg a week of that weight (`targetBand`). It's drawn whether or not a week was missed, and needs Weigh-ins on 2 days of the 28.
+- **The band on the weight chart** starts at the first Weigh-in of the 28 days up to the latest, at the value the same fitted line has that day, and widens at the Target Rate's two ends in kg a week of that weight (`targetBand`). It's drawn whether or not a week was missed, and needs Weigh-ins on 2 days of the 28.
 
 ## Why
 
@@ -20,6 +20,7 @@ Spec #226 gives every Goal a **Target Rate** and the Coach a **Goal Check**: whe
 - **At least one a week,** because a line through a gap of two weeks can still be fitted but says little about the weeks it skips. Naming the week tells the user what to do, rather than a verdict they shouldn't trust.
 - **±0.25% is steady,** for recomp and athletic's band and for what counts as "the wrong way" on a cut or a bulk. Below that, a month's change is within the scale's day-to-day noise.
 - **The band from the fitted line,** not from a single Weigh-in, so the shading and the verdict are about the same line: the user sees whether their dots have stayed inside it.
+- **From the first Weigh-in of the 28 days,** not the 28 days' first day as the spec's story 11 put it. With a Weigh-in a week the two are within days of each other; with only a few days of Weigh-ins, a line stretched back over weeks without one put the band kilos away from the dots (seen on the web build with 4 Weigh-ins in a week).
 
 ## Consequences
 

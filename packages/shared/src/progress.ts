@@ -16,7 +16,7 @@ export type WeeklyAverage = z.infer<typeof WeeklyAverage>;
 // line; and the headline changes in kg (negative is weight lost), read from the weekly averages. Since the first is the
 // latest week's less the first's, null under 2 weeks with a Weigh-in; over the last 4 weeks is the latest week's less
 // that of the latest week at least 4 weeks before it, null without one
-// The Goal's Target Rate on the weight chart (spec #226 story 11): from a date 4 weeks before the latest Weigh-in, at the
+// The Goal's Target Rate on the weight chart (spec #226 story 11): from the first Weigh-in in the 28 days up to the latest, at the
 // weight the Goal Check's fitted line is that day, sloping at the Target Rate's two ends in kg a week, to the gram
 export const TargetBand = z.object({
   from: LocalDate,

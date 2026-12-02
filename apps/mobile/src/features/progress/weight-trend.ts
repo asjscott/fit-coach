@@ -18,8 +18,8 @@ function middleDay(weighIns: readonly TrendWeighIn[]) {
 }
 
 // The weight trend on Progress (spec #214 stories 10 to 18, #226 stories 9 and 10): a dot for each Weigh-in, in the
-// user's unit, a line through each week's average, the Goal's Target Rate as a band sloping from 4 weeks before the
-// latest Weigh-in (story 11), and the two changes, from the averages, as its headline. Under 2 Weigh-ins, what it needs
+// user's unit, a line through each week's average, the Goal's Target Rate as a band sloping over the 4 weeks to
+// the latest Weigh-in (story 11), and the two changes, from the averages, as its headline. Under 2 Weigh-ins, what it needs
 // instead
 export function weightTrendView(trend: WeightTrend, unit: WeightUnit, range: ChartRange, today: string) {
   const { weighIns, weeklyAverages, sinceFirstKg, lastFourWeeksKg, targetBand } = trend;

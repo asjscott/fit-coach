@@ -63,7 +63,7 @@ The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
 **Progress**:
-The tab where the user looks back, and its first view: the Goal Check, their weight trend (a dot for each Weigh-in, a line through each week's average and the Target Rate shaded from 4 weeks before the latest), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+The tab where the user looks back, and its first view: the Goal Check, their weight trend (a dot for each Weigh-in, a line through each week's average and the Target Rate shaded over the 4 weeks to the latest), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
 _Avoid_: Stats, insights, analytics, dashboard
 
 **In-progress Workout**:
