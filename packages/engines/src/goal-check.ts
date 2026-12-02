@@ -50,7 +50,7 @@ function fit(weighIns: readonly WeighIn[], latestDate: string) {
     weighIns.map(({ date, kg }) => ({ date, value: kg })),
     latestDate,
   );
-  return line && { kgPerDay: line.perDay, meanDay: line.meanDay, meanKg: line.mean, firstDate: line.firstDate };
+  return line && { kgPerDay: line.perDay, meanDay: line.meanDay, meanKg: line.mean };
 }
 
 // The user's rate (spec #226 stories 20 to 23, ADR 0011): the slope of a straight line fitted through every Weigh-in in
@@ -91,15 +91,14 @@ export function measureChange(readings: readonly Reading[], latestDate: string, 
 
 const toGram = (kg: number) => Math.round(kg * 1000) / 1000;
 
-// The Target Rate drawn on the weight chart (spec #226 story 11): over the 28 days up to latestDate, the latest
-// Weigh-in's, from the first Weigh-in in them, starting where the line the rate is fitted with is that day, sloping at the
-// Goal's Target Rate's two ends as kg a week of that weight. From the first Weigh-in rather than the 28 days' first day,
-// so a line fitted through a few days is never stretched back over weeks with no Weigh-in (ADR 0011). Drawn whether or
-// not a week was missed; null with no line, under 2 days' Weigh-ins in the 28 days
+// The Target Rate drawn on the weight chart (spec #226 story 11, ADR 0011): from 28 days before latestDate, the latest
+// Weigh-in's, starting where the line the rate is fitted with is that day, sloping at the Goal's Target Rate's two ends
+// as kg a week of that weight. Drawn whether or not a week was missed; null with no line, under 2 days' Weigh-ins in
+// the 28 days
 export function targetBand(weighIns: readonly WeighIn[], latestDate: string, goal: Goal): TargetBand | null {
   const line = fit(weighIns, latestDate);
   if (!line) return null;
-  const from = line.firstDate;
+  const from = daysFrom(latestDate, -GOAL_RATE_DAYS);
   const kg = line.meanKg + line.kgPerDay * (dayNumber(from) - line.meanDay);
   const { min, max } = TARGET_RATES[goal];
   return { from, kg: toGram(kg), kgPerWeek: { min: toGram((kg * min) / 100), max: toGram((kg * max) / 100) } };
