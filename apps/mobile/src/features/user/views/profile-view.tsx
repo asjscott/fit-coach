@@ -334,16 +334,14 @@ function CalorieStepRow() {
     }
   };
 
+  // Reset on a line of its own, so the row wraps as the others do rather than squeezed beside it
   return (
-    <HStack justify="between" spacing={4}>
-      <Text color="muted">Calories</Text>
-      <HStack spacing={2} style={{ flexShrink: 1, alignItems: "center" }}>
-        <Text weight="semiBold" style={{ flexShrink: 1, textAlign: "right" }}>
-          {line}
-        </Text>
+    <Stack spacing={1}>
+      <Row label="Calories" value={line} />
+      <HStack justify="end">
         <LoadingButton label="Reset" size="sm" action="secondary" variant="link" loading={resetting} onPress={reset} />
       </HStack>
-    </HStack>
+    </Stack>
   );
 }
 
