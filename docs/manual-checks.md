@@ -34,10 +34,12 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 
 ## Session
 
-- Date: Thursday 26 November 2026, 3:13–5:00 pm in Denver (M8 on the iOS Simulator only, by Claude)
+- Date: Wednesday 2 December 2026 (spec #226 on the iOS Simulator only, by Claude)
 - Device(s) and OS version: iOS Simulator, iPhone 17 Pro, iOS 26.4. No Android, no phone
-- Build: Expo Go 58.0.7 with Metro (development, not Release), `CLERK_STUB=1` (signed in as the dev user, no Clerk), against the in-memory API (`dev:local`'s setup) with its clock movable while it ran, behind a proxy that picked the account and could refuse connections. History seeded through the API's own endpoints at past times
-- Branch and commit: spec/206-daily-loop at 79fb688
+- Build: Expo Go 58.0.7 with Metro (development, not Release), `CLERK_STUB=1`, against the in-memory API with its clock movable and the phone's account switchable. Accounts seeded through the API's own endpoints, a day at a time from 12 Oct, with Weigh-ins and food at each day's target. No Workouts
+- Branch and commit: spec/226-goal-check at 8d5031c
+- Not run: WD2, WB3, GS2, GS3 (no Workouts), GC4 offline, CO1's food-over wording, CO2's weeks after, GT3 with a calorie step; WI4, PG3 and PG6 as changed by #233. Everything wants the Release builds on the phones still
+- Write-up: (1) Not mergeable as it is: GT3, accepting the switch to recomp re-judges the week that offered it, every time. (4) A Weigh-in more than 7 days back can't be logged from the app, so a missed week can only be filled within the week after. (5) The recomp card repeats its signal lines under the headline (GS1); Profile's "Calories 115% of maintenance, from 110%" wraps beside Reset (CO2); the offer's kcal and the Targets card's "burn" are different days' figures (CO1); the checks' rates have one decimal where the app shows two (GC1)
 
 ## Setting up the phones
 
@@ -579,47 +581,47 @@ Not a bug, but it needs your judgement once you've done some Workouts. Details i
 
 Needs an account a few weeks old with Weigh-ins (yours, or the dev account seeded through the API on `DEV_NOW`), in lb and in kg. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **WD1** Log a Weigh-in today, then one for yesterday, then one for two days ago, each with a different weight. Profile shows today's, and the rings follow it, whichever was logged last. On Progress, the weight trend has a dot for each, and the line passes through the week's average (with three dots in one week, between them, not through the lowest). Log today's again with another weight: its dot moves, and there's still one for today.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **WD1** Log a Weigh-in today, then one for yesterday, then one for two days ago, each with a different weight. Profile shows today's, and the rings follow it, whichever was logged last. On Progress, the weight trend has a dot for each, and the line passes through the week's average (with three dots in one week, between them, not through the lowest). Log today's again with another weight: its dot moves, and there's still one for today.
+  - iOS: Result: ✅ (simulator, Expo Go, light) Three Weigh-ins in one week at different weights: three dots, the line through their average, not the lowest; Profile, the rings, the headlines and the rate followed. Re-logging today moved its dot, still one for today. · Android: Result: · Notes:
 - [ ] **WD2** The weight trend's "since your first week" and "over the last 4 weeks" read from the weekly averages: weigh in light one morning, and the headlines move by that day's share of its week's average, not the whole drop. Tap a dot: its own date and weight, as before. VoiceOver / TalkBack reads each dot, not the line.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **WD3** On the Weigh-in Day with no Weigh-in this week yet, Today asks for one. Log one on an earlier day this week instead (with the Weigh-in Day later in the week): on the Weigh-in Day, Today doesn't ask. On another day of the week, Today never asks, though logging still works from the Food tab or Profile.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **WD4** The Week Summary screen for a week with several Weigh-ins shows the change in the week's average "since the week before", and the Coach's sentence uses the same number. Log weight's sheet reads "another Weigh-in the same day replaces it". The Measured TDEE card, for an account short of data, reads "Needs a Weigh-in in 4 weeks and 3 weeks of food: N of 4 so far", where N counts weeks, not Weigh-ins.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **WD3** On the Weigh-in Day with no Weigh-in this week yet, Today asks for one. Log one on an earlier day this week instead (with the Weigh-in Day later in the week): on the Weigh-in Day, Today doesn't ask. On another day of the week, Today never asks, though logging still works from the Food tab or Profile.
+  - iOS: Result: ✅ (simulator, Expo Go, light) Weigh-in Day Wednesday with no Weigh-in this week: Today asked ("Log this week's weight"). With Monday's logged: no ask on the Wednesday. Weigh-in Day Friday, on the Wednesday: no ask. · Android: Result: · Notes:
+- [x] **WD4** The Week Summary screen for a week with several Weigh-ins shows the change in the week's average "since the week before", and the Coach's sentence uses the same number. Log weight's sheet reads "another Weigh-in the same day replaces it". The Measured TDEE card, for an account short of data, reads "Needs a Weigh-in in 4 weeks and 3 weeks of food: N of 4 so far", where N counts weeks, not Weigh-ins.
+  - iOS: Result: ✅ (simulator, Expo Go, light) The Week Summary's "since the week before" and the Coach's sentence use the week's average; the sheet and the Measured TDEE card read as written. · Android: Result: · Notes:
 
 ## The Goal Check card (#228)
 
 Needs an account with a Weigh-in in each of the last 3 weeks (yours, or the dev account seeded through the API on `DEV_NOW`), and one missing a week, in lb and in kg. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **GC1** Progress opens with the Goal Check card above the weight trend: the verdict in large type ("On track" in green; "Slower than planned", "Faster than planned" or "Going the wrong way" plain), then the rate against the Target Rate ("−0.7% a week · aim −0.5 to −1.0%"; "aim within ±0.25%" for recomp and athletic). Weigh in a few times to move the rate across an edge of the band: the verdict follows on the next visit.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GC2** With no Weigh-in in one of the last 3 weeks, the card has no verdict and reads "Weigh in every week to see if you're on track: none in the week of 16 Nov", naming the earliest such week's Monday. Log a Weigh-in late for that week: the card gives a verdict.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GC3** The weight trend shades the Target Rate from 4 weeks before the latest Weigh-in, on to today, widening from where the line through the Weigh-ins was that day, with "Shaded: your Target Rate over the 4 weeks to your latest Weigh-in, and on to today." under the chart. For lose_fat it slopes down, build_muscle up, recomp level. On 3 months and All it's the same band; the value axis takes it in. Dark and light themes both show it faintly behind the dots.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GC4** Profile shows the Target Rate under the Goal, in the unit chosen: "Lose 0.5–1% a week: 0.9–1.8 lb at your weight" at 80 kg in lb, "0.4–0.8 kg" in kg, "Hold steady within ±0.25% a week" for recomp. Offline, the card and band show as they last loaded under the Progress banner, and with nothing kept the card reads "The Goal Check needs a connection."
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **GC1** Progress opens with the Goal Check card above the weight trend: the verdict in large type ("On track" in green; "Slower than planned", "Faster than planned" or "Going the wrong way" plain), then the rate against the Target Rate ("−0.7% a week · aim −0.5 to −1.0%"; "aim within ±0.25%" for recomp and athletic). Weigh in a few times to move the rate across an edge of the band: the verdict follows on the next visit.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "On track" in green, "−0.73% a week · aim −0.5 to −1.0%". ⚠️ The rate shows two decimals where it has them (−0.73%, −0.89%), not one as the check's "−0.7%"; `percent()` in progress/goal-check.ts does this on purpose, so the check's examples need updating, not the code. · Android: Result: · Notes:
+- [x] **GC2** With no Weigh-in in one of the last 3 weeks, the card has no verdict and reads "Weigh in every week to see if you're on track: none in the week of 16 Nov", naming the earliest such week's Monday. Log a Weigh-in late for that week: the card gives a verdict.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "…none in the week of 16 Nov". A late Weigh-in for that week (logged through the API, as the app only reaches 7 days back) brought the verdict. · Android: Result: · Notes:
+- [x] **GC3** The weight trend shades the Target Rate from 4 weeks before the latest Weigh-in, on to today, widening from where the line through the Weigh-ins was that day, with "Shaded: your Target Rate over the 4 weeks to your latest Weigh-in, and on to today." under the chart. For lose_fat it slopes down, build_muscle up, recomp level. On 3 months and All it's the same band; the value axis takes it in. Dark and light themes both show it faintly behind the dots.
+  - iOS: Result: ✅ (simulator, Expo Go, light) The band slopes down for lose_fat, up for build_muscle, level for recomp, with the line under the chart. Dark checked on lose_fat: the band shows, faintly. · Android: Result: · Notes:
+- [x] **GC4** Profile shows the Target Rate under the Goal, in the unit chosen: "Lose 0.5–1% a week: 0.9–1.8 lb at your weight" at 80 kg in lb, "0.4–0.8 kg" in kg, "Hold steady within ±0.25% a week" for recomp. Offline, the card and band show as they last loaded under the Progress banner, and with nothing kept the card reads "The Goal Check needs a connection."
+  - iOS: Result: ✅ (simulator, Expo Go, light) "Lose 0.5–1% a week: 0.9–1.9 lb at your weight" at 188.5 lb, "0.4–0.9 kg" in kg; build_muscle "Gain 0.1–0.5% a week: 0.1–0.4 kg"; recomp "Hold steady within ±0.25% a week: ±0.2 kg". Offline not checked. · Android: Result: · Notes:
 
 ## The Goal Check in the Week Summary (#230)
 
 Needs an account with a Weigh-in in each of the 3 weeks up to a week whose Week Summary is shown, and another account (or an earlier week) with one of those weeks missing. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **GW1** With a verdict, the Week Summary card on Today ends with a fifth row, "Goal Check", reading the verdict and rate ("On track · −0.7% a week"), its bar full and green for on track, amber for slower or faster than planned, red for the wrong way. The Week Summary screen's Coach's sentence ends with it ("A full week, and on track: 0.7% down a week.") and a tile after the weight change reads "−0.7%" over "a week · on track".
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GW2** Without a verdict (one of the week's last 3 weeks has no Weigh-in), the card has its four rows only, the screen no Goal Check tile, and the sentence reads as before ("A full week."). Today shows nothing else new.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GW3** Log a Weigh-in late for the missing week and open the Week Summary again from "Last week": the row, tile and sentence appear. A Weigh-in after the week's Sunday doesn't change that week's verdict.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **GW1** With a verdict, the Week Summary card on Today ends with a fifth row, "Goal Check", reading the verdict and rate ("On track · −0.7% a week"), its bar full and green for on track, amber for slower or faster than planned, red for the wrong way. The Week Summary screen's Coach's sentence ends with it ("A full week, and on track: 0.7% down a week.") and a tile after the weight change reads "−0.7%" over "a week · on track".
+  - iOS: Result: ✅ (simulator, Expo Go, light) Goal Check row green for on track, amber for slower than planned; the screen's tile and sentence match. · Android: Result: · Notes:
+- [x] **GW2** Without a verdict (one of the week's last 3 weeks has no Weigh-in), the card has its four rows only, the screen no Goal Check tile, and the sentence reads as before ("A full week."). Today shows nothing else new.
+  - iOS: Result: ✅ (simulator, Expo Go, light) No row, tile or Goal Check sentence with a week missing. · Android: Result: · Notes:
+- [x] **GW3** Log a Weigh-in late for the missing week and open the Week Summary again from "Last week": the row, tile and sentence appear. A Weigh-in after the week's Sunday doesn't change that week's verdict.
+  - iOS: Result: ✅ (simulator, Expo Go, light) After a late Weigh-in the screen, opened again, shows the row, tile and sentence; Weigh-ins after the Sunday don't change the verdict. Today's card stays as first shown, by design (#206). · Android: Result: · Notes:
 
 ## Waist and Body Fat (#227)
 
 Needs an account with Weigh-ins over at least 5 weeks, in lb and in kg (Profile's "Weights in"). While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **WB1** Open Log weight with "Weights in" lb: under the weight are Waist (optional), in inches, with "At your navel, relaxed, tape level", and Body fat (optional), in %. Log 34 in and 18.5%, then switch to kg: the Waist chart's dot for that day reads 86.4 cm, and back in lb, 34 in. Log one in kg at 86.5 cm.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **WB2** Out of range is refused with a message under its field, the rest kept: 15 in ("Must be 16 in or more"), 201 cm ("Must be 200 cm or less"), 2.9% ("Must be 3% or more"), 61% and 18.25% ("To one decimal, such as 18.5"). Leaving both blank saves the weight alone, as before.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **WB1** Open Log weight with "Weights in" lb: under the weight are Waist (optional), in inches, with "At your navel, relaxed, tape level", and Body fat (optional), in %. Log 34 in and 18.5%, then switch to kg: the Waist chart's dot for that day reads 86.4 cm, and back in lb, 34 in. Log one in kg at 86.5 cm.
+  - iOS: Result: ✅ (simulator, Expo Go, light) 34 in reads 86.4 cm in kg and 34 in back in lb. · Android: Result: · Notes:
+- [x] **WB2** Out of range is refused with a message under its field, the rest kept: 15 in ("Must be 16 in or more"), 201 cm ("Must be 200 cm or less"), 2.9% ("Must be 3% or more"), 61% and 18.25% ("To one decimal, such as 18.5"). Leaving both blank saves the weight alone, as before.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "Must be 16 in or more", "Must be 3% or more", "To one decimal, such as 18.5", the rest kept. The first Save tap after dismissing the keyboard didn't register once. · Android: Result: · Notes:
 - [ ] **WB3** On an account that never entered either, Progress is as it was: no Waist or Body fat chart. With one Waist, still none; with a second, the Waist chart shows under the weight trend, and the Body fat chart under that once it has 2. Each headlines its change "over the last 4 weeks", the line through its readings in the 28 days to the latest Weigh-in, once 2 of them are at least 14 days apart (in in or cm, and in %), and tapping a dot shows its date and value. A second Weigh-in the same day without a Waist takes that day's Waist off the chart.
   - iOS: Result: · Android: Result: · Notes:
 
@@ -629,38 +631,38 @@ Needs an account with Weigh-ins over at least 5 weeks, in lb and in kg (Profile'
 
 Needs accounts with a Weigh-in in each of the last 3 weeks, Waists and Body Fats at least 14 days apart within the last 4 weeks, and Workouts with the same Exercises in the 4 weeks before and the 4 weeks to the latest Weigh-in: one on recomp, one on athletic, one on build_muscle (Goals change through `PATCH /user`). While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **GS1** Recomp, weight steady: with the Waist down, the card reads "On track: weight steady, Waist down 1.5 cm" (inches in lb), adding "Body Fat down 1.2%" and "7 of 9 Exercises up" when they improved; with nothing improved, "On track: weight steady, Waist and strength not moving yet". Log a Waist up a few cm: "Going the wrong way: weight steady, but Waist up 1 cm". Log a Body Fat down as well: back to On track, naming both. The Waist chart's "over the last 4 weeks" is the same number the card gives.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **GS1** Recomp, weight steady: with the Waist down, the card reads "On track: weight steady, Waist down 1.5 cm" (inches in lb), adding "Body Fat down 1.2%" and "7 of 9 Exercises up" when they improved; with nothing improved, "On track: weight steady, Waist and strength not moving yet". Log a Waist up a few cm: "Going the wrong way: weight steady, but Waist up 1 cm". Log a Body Fat down as well: back to On track, naming both. The Waist chart's "over the last 4 weeks" is the same number the card gives.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "On track: weight steady, Waist down 1.6 cm, Body Fat down 1.2%"; both up: "Going the wrong way: weight steady, but Waist up 2.9 cm and Body Fat up 1.2%"; Waist up with Body Fat down: On track. The charts' numbers match the card. ⚠️ The card repeats its signal lines under the headline. · Android: Result: · Notes:
 - [ ] **GS2** Athletic: the same, but strength leads: "On track: 7 of 9 Exercises up, weight steady". A deload week's lighter Sets don't count an Exercise down, and carries and Jumps aren't counted.
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ Needs Workouts for the strength signal; none were seeded. · Android: Result: · Notes:
 - [ ] **GS3** Build_muscle: the verdict on weight with the strength signal, "On track: +0.3% a week, 7 of 9 Exercises up, 1 down"; a Body Fat going up changes nothing. Lose_fat's card is the weight verdict alone.
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ Needs Workouts for the strength signal; none were seeded. · Android: Result: · Notes:
 
 ## The calorie offer after 3 weeks off track (#231)
 
 Needs an account whose targets start from Measured TDEE (Profile's Targets), with a Weigh-in every week and food logged on most days, whose weight has been off track the same way for the 3 Week Summaries up to a week (holding steady on build_muscle is slower than planned), and another account still on the Activity Level's estimate. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **CO1** Open that week's Week Summary: under the other cards, a "Calories" card asks "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5% (3,090 kcal)?" with Accept and Not now. The account on the estimate gets an "Off track" card instead, "Your Daily Targets will correct themselves once there's 4 weeks of data.", with no buttons; with food over on many days it says so ("You were over your calories on 10 days in 21. …").
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **CO2** Tap Accept: the card reads "Accepted: 115% of maintenance, 3,090 kcal, from the day after" and the buttons go. Today's targets are as they were; tomorrow's kcal target is the offered one; Nutrition History's past days are unchanged. Profile, under Targets, shows "Calories 115% of maintenance, from 110%" with Reset. The weeks after show no offer until 3 more weeks off track.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **CO3** On another account (or a later offer), tap Not now: the card reads "Not now", nothing on Profile changes, and opening the Week Summary again on the other phone shows it answered, with no buttons.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **CO4** On Profile, tap Reset beside Calories: the row goes and today's kcal target is back to the Goal's own percentage. Accept a step again, then change Goal: the Calories row goes too.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **CO1** Open that week's Week Summary: under the other cards, a "Calories" card asks "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5% (3,090 kcal)?" with Accept and Not now. The account on the estimate gets an "Off track" card instead, "Your Daily Targets will correct themselves once there's 4 weeks of data.", with no buttons; with food over on many days it says so ("You were over your calories on 10 days in 21. …").
+  - iOS: Result: ✅ (simulator, Expo Go, light) "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5% (3,540 kcal)?" with Accept and Not now. The account on the estimate: "Off track", "Your Daily Targets will correct themselves once there's 4 weeks of data.", no buttons. Food-over wording not checked. Note: the offer's 3,540 is 115% of today's maintenance (3,080, as Profile's Targets), while the Targets card above it says "burn 3,023" (that week's); both right, but side by side they don't add up. · Android: Result: · Notes:
+- [x] **CO2** Tap Accept: the card reads "Accepted: 115% of maintenance, 3,090 kcal, from the day after" and the buttons go. Today's targets are as they were; tomorrow's kcal target is the offered one; Nutrition History's past days are unchanged. Profile, under Targets, shows "Calories 115% of maintenance, from 110%" with Reset. The weeks after show no offer until 3 more weeks off track.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "Accepted: 115% of maintenance, 3,540 kcal, from the day after", buttons gone. Today stayed 3,390, tomorrow 3,540. Profile: "Calories 115% of maintenance, from 110%" with Reset. ⚠️ That row wraps awkwardly beside Reset ("from" / "110%" on two lines). The weeks-after wait not checked. · Android: Result: · Notes:
+- [x] **CO3** On another account (or a later offer), tap Not now: the card reads "Not now", nothing on Profile changes, and opening the Week Summary again on the other phone shows it answered, with no buttons.
+  - iOS: Result: ✅ (simulator, Expo Go, light) Not now on a second account: the card reads "Not now", Profile unchanged (no Calories row). Second phone not available. · Android: Result: · Notes:
+- [x] **CO4** On Profile, tap Reset beside Calories: the row goes and today's kcal target is back to the Goal's own percentage. Accept a step again, then change Goal: the Calories row goes too.
+  - iOS: Result: ✅ (simulator, Expo Go, light) Reset removed the row. Accepted again on a third account, then changed Goal through Edit profile: the Calories row went. · Android: Result: · Notes:
 
 ## Goal Weight (#232)
 
 Needs a lose_fat or build_muscle account with a Goal Check verdict (a Weigh-in in each of the last 3 weeks) whose rate is heading somewhere at 0.1% a week or more, in lb on one phone and kg on the other, and a recomp or athletic account. For the reached offer, set the Goal Weight to just past the latest week's average. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
 
-- [ ] **GT1** On Profile, under the Goal's Target Rate line, a "Goal Weight" row reads "Not set". Tap it, enter a weight in your unit and Save: the row shows it as entered ("165 lb"). Open it again and Save unchanged: it still reads the same. Clear removes it. The recomp or athletic account has no Goal Weight row. Losing fat, a Goal Weight below your weight lowers today's protein target to 2.0 g per kg of it; a higher one leaves it.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GT2** With a Goal Weight the rate is heading towards, Progress's Goal Check card adds "About N weeks to 165 lb at this rate" under the rate. Set one the rate is heading away from (or on an account under 0.1% a week): the line goes.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GT3** With the Goal Weight set just past a week's average, open that week's Week Summary: a "Goal" card asks "You've reached 165 lb. Switch your Goal to recomp?" with Accept and Not now, in place of any calorie offer. Tap Accept: the card reads "Accepted: your Goal is now recomp", Profile's Goal is Recomp with no Goal Weight row, and the calorie step, if there was one, is gone.
-  - iOS: Result: · Android: Result: · Notes:
-- [ ] **GT4** On another account (or after setting the Goal Weight again), tap Not now: the card reads "Not now: your Goal Weight is cleared", Profile's Goal Weight reads "Not set", and no later Week Summary asks again. Separately, set a Goal Weight, then change Goal: the Goal Weight is cleared.
-  - iOS: Result: · Android: Result: · Notes:
+- [x] **GT1** On Profile, under the Goal's Target Rate line, a "Goal Weight" row reads "Not set". Tap it, enter a weight in your unit and Save: the row shows it as entered ("165 lb"). Open it again and Save unchanged: it still reads the same. Clear removes it. The recomp or athletic account has no Goal Weight row. Losing fat, a Goal Weight below your weight lowers today's protein target to 2.0 g per kg of it; a higher one leaves it.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "Not set"; 78.5 → "78.5 kg", 190 → "190 lb"; reopened and saved unchanged, same. Clear offered once set. Recomp has no Goal Weight row. Lose_fat at 84.9 kg: 78.5 kg dropped protein 170 → 157 g; 95 kg left it at 170. ⚠️ The first Save tap after typing didn't register twice (likely the simulator's keyboard; check on a phone). · Android: Result: · Notes:
+- [x] **GT2** With a Goal Weight the rate is heading towards, Progress's Goal Check card adds "About N weeks to 165 lb at this rate" under the rate. Set one the rate is heading away from (or on an account under 0.1% a week): the line goes.
+  - iOS: Result: ✅ (simulator, Expo Go, light) "About 10 weeks to 78.5 kg at this rate" under the rate; at 95 kg the line goes. · Android: Result: · Notes:
+- [x] **GT3** With the Goal Weight set just past a week's average, open that week's Week Summary: a "Goal" card asks "You've reached 165 lb. Switch your Goal to recomp?" with Accept and Not now, in place of any calorie offer. Tap Accept: the card reads "Accepted: your Goal is now recomp", Profile's Goal is Recomp with no Goal Weight row, and the calorie step, if there was one, is gone.
+  - iOS: Result: ❌ (simulator, Expo Go, light) The Goal card, "You've reached 85.5 kg. Switch your Goal to recomp?", with Accept and Not now; Accept: "Accepted: your Goal is now recomp", Profile's Goal Recomp with no Goal Weight row. But the same Week Summary is then re-judged against recomp: before Accept "…and on track: 0.89% down a week." with a green tile; after, "…and going the wrong way: 0.89% down a week." with a red tile, and the Targets line moved from "went up 80 kcal" to "went up 90 kcal". A past week's verdict should stay as judged against the Goal it had (as GW3). The calorie-step case not checked. · Android: Result: · Notes:
+- [x] **GT4** On another account (or after setting the Goal Weight again), tap Not now: the card reads "Not now: your Goal Weight is cleared", Profile's Goal Weight reads "Not set", and no later Week Summary asks again. Separately, set a Goal Weight, then change Goal: the Goal Weight is cleared.
+  - iOS: Result: ✅ (simulator, Expo Go, light) On a lose_fat account in lb, Not now: "Not now: your Goal Weight is cleared", Profile "Not set". With the API's clock a week on, no offer. Goal Weight set, then Goal changed (API): cleared. · Android: Result: · Notes:
 
 ## Write-up
 
