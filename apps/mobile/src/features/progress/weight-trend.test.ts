@@ -15,6 +15,7 @@ const trend: WeightTrend = {
   ],
   sinceFirstKg: -1.2,
   lastFourWeeksKg: -0.6,
+  targetBand: null,
 };
 
 const shown = (view: ReturnType<typeof weightTrendView>) => {
@@ -30,6 +31,7 @@ describe("the weight trend", () => {
       weeklyAverages: trend.weeklyAverages.slice(0, 1),
       sinceFirstKg: null,
       lastFourWeeksKg: null,
+      targetBand: null,
     };
 
     expect(weightTrendView(one, "kg", "all", "2026-10-07")).toEqual({
@@ -81,6 +83,7 @@ describe("the weight trend", () => {
       ],
       sinceFirstKg: -1,
       lastFourWeeksKg: null,
+      targetBand: null,
     };
 
     const view = shown(weightTrendView(daily, "kg", "all", "2026-09-11"));
@@ -92,6 +95,27 @@ describe("the weight trend", () => {
       { x: 0.2, y: expect.closeTo(2 / 3) },
       { x: 0.7, y: 0 },
     ]);
+  });
+
+  // Spec #226 story 11: the Target Rate from 4 weeks before the latest Weigh-in, in the user's unit
+  it("draws the Target Rate band in the user's unit", () => {
+    const banded = {
+      ...trend,
+      // 0.5 to 1 kg a week down from 80 kg on 9 September, to 7 October: 76 to 78 kg
+      targetBand: { from: "2026-09-09", kg: 80, kgPerWeek: { min: -1, max: -0.5 } },
+    };
+
+    const kg = shown(weightTrendView(banded, "kg", "all", "2026-10-07")).chart;
+    // 2 September to 7 October is 35 days; the axis runs 76 to 80
+    expect(kg.slopedBand).toEqual([
+      { x: 0.2, y: 1 },
+      { x: 1, y: 0 },
+      { x: 1, y: 0.5 },
+      { x: 0.2, y: 1 },
+    ]);
+    expect(shown(weightTrendView(trend, "kg", "all", "2026-10-07")).chart.slopedBand).toEqual([]);
+    // 76 kg is 167.6 lb, the bottom of an axis from 167.5
+    expect(shown(weightTrendView(banded, "lb", "all", "2026-10-07")).chart.valueTicks[0]!.value).toBe(167.5);
   });
 
   it("says so when the range has no Weigh-ins", () => {

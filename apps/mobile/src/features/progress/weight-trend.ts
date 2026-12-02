@@ -1,4 +1,4 @@
-import { inUnitToStep, type TrendWeighIn, type WeightTrend, type WeightUnit } from "@fit/shared";
+import { fromKg, inUnitToStep, type TrendWeighIn, type WeightTrend, type WeightUnit } from "@fit/shared";
 import { weighInDateLabel } from "../nutrition/weigh-in";
 import { weightLabel } from "../workouts/format";
 import { type ChartRange, lineChart, RANGE_OPTIONS } from "./chart";
@@ -18,10 +18,11 @@ function middleDay(weighIns: readonly TrendWeighIn[]) {
 }
 
 // The weight trend on Progress (spec #214 stories 10 to 18, #226 stories 9 and 10): a dot for each Weigh-in, in the
-// user's unit, a line through each week's average, and the two changes, from the averages, as its headline. Under 2
-// Weigh-ins, what it needs instead
+// user's unit, a line through each week's average, the Goal's Target Rate as a band sloping from 4 weeks before the
+// latest Weigh-in (story 11), and the two changes, from the averages, as its headline. Under 2 Weigh-ins, what it needs
+// instead
 export function weightTrendView(trend: WeightTrend, unit: WeightUnit, range: ChartRange, today: string) {
-  const { weighIns, weeklyAverages, sinceFirstKg, lastFourWeeksKg } = trend;
+  const { weighIns, weeklyAverages, sinceFirstKg, lastFourWeeksKg, targetBand } = trend;
   if (weighIns.length < 2) return { kind: "empty" as const, message: "Your trend shows after 2 Weigh-ins" };
 
   const changes: { big: string; label: string }[] = [];
@@ -35,6 +36,13 @@ export function weightTrendView(trend: WeightTrend, unit: WeightUnit, range: Cha
       date: middleDay(weighIns.filter((weighIn) => weighIn.week === week)),
       value: inUnitToStep(kg, unit, 0.1),
     })),
+    slopedBand: targetBand
+      ? {
+          from: targetBand.from,
+          value: fromKg(targetBand.kg, unit),
+          perWeek: { min: fromKg(targetBand.kgPerWeek.min, unit), max: fromKg(targetBand.kgPerWeek.max, unit) },
+        }
+      : undefined,
     range,
     today,
   });

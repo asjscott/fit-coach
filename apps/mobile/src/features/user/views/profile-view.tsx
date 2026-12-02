@@ -30,6 +30,7 @@ import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/fea
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";
 import { injuryLabel } from "@/features/user/components/form/fields/user-injuries-field";
+import { targetRateLine } from "@/features/user/target-rate";
 import { workoutLengthLabel } from "@/features/user/components/form/fields/user-workout-length-field";
 import { SignOutModal, signOutWarning } from "@/features/workouts/components/sign-out-modal";
 import { useLogbook } from "@/features/workouts/logbook-provider";
@@ -83,7 +84,15 @@ export default function ProfileView() {
       <Stack spacing={5}>
         <LinkRow icon="dumbbell" label="Exercise library" href="/profile/exercises" />
         <Section label="Training">
-          <Row label="Goal" value={profile.goal && goalLabel(profile.goal)} />
+          <Stack spacing={1}>
+            <Row label="Goal" value={profile.goal && goalLabel(profile.goal)} />
+            {/* The Goal's Target Rate, which the Goal Check judges the weight rate against (spec #226 story 18) */}
+            {profile.goal && profile.weightKg ? (
+              <Text size="sm" color="muted">
+                {targetRateLine(profile.goal, profile.weightKg, unit)}
+              </Text>
+            ) : null}
+          </Stack>
           <Row label="Days per week" value={profile.daysPerWeek} />
           <Row label="Workout Length" value={workoutLengthLabel(usualWorkoutLength(profile))} />
           <Row label="Equipment" value={equipmentSummary(equipment, unit)} />

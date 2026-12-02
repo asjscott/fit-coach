@@ -125,6 +125,44 @@ describe("a Progress chart", () => {
     ]);
   });
 
+  // Spec #226 story 11: the Target Rate as a band sloping from a value on a day, to the end of the plot
+  it("draws a sloped band from its start to the end of the plot, taking its ends into the value axis", () => {
+    const chart = lineChart({
+      points: [point("2026-09-01", 80), point("2026-09-29", 78)],
+      slopedBand: { from: "2026-09-01", value: 80, perWeek: { min: -1, max: -0.5 } },
+      range: "all",
+      today: "2026-09-29",
+    });
+
+    // 4 weeks on, 76 and 78; the axis runs 76 to 80
+    expect(chart.slopedBand).toEqual([
+      { x: 0, y: 1 },
+      { x: 1, y: 0 },
+      { x: 1, y: 0.5 },
+      { x: 0, y: 1 },
+    ]);
+  });
+
+  it("cuts a sloped band starting before the plot at its edge, and has none without one", () => {
+    const points = [point("2026-09-01", 80), point("2026-09-08", 78.5)];
+    const chart = lineChart({
+      points,
+      // A week before the plot starts, at 81: 80 to 80.5 by 1 September, 79 to 80 by the 8th
+      slopedBand: { from: "2026-08-25", value: 81, perWeek: { min: -1, max: -0.5 } },
+      range: "all",
+      today: "2026-09-08",
+    });
+
+    // The axis runs 78.5 to 80.5 in steps of 0.5
+    expect(chart.slopedBand).toEqual([
+      { x: 0, y: 0.75 },
+      { x: 1, y: 0.25 },
+      { x: 1, y: 0.75 },
+      { x: 0, y: 1 },
+    ]);
+    expect(lineChart({ points, range: "all", today: "2026-09-08" }).slopedBand).toEqual([]);
+  });
+
   // Spec #226 story 9: dots for each Weigh-in, and a line through each week's average in place of joining them
   it("draws a trend line through its own values, in place of joining the points, taking them into the value axis", () => {
     const chart = lineChart({

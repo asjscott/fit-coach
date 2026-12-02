@@ -25,6 +25,7 @@ const trend: WeightTrend = {
   ],
   sinceFirstKg: -0.6,
   lastFourWeeksKg: null,
+  targetBand: null,
 };
 
 describe("Progress's copies on the phone", () => {

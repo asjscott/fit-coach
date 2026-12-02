@@ -1,0 +1,38 @@
+import type { GoalCheck } from "@fit/shared";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
+import { spacing } from "@/theme";
+import { goalCheckView } from "../goal-check";
+import { NotLoaded } from "./chart-parts";
+
+// The Goal Check at the top of Progress (spec #226 story 37): the verdict, then the rate against the Target Rate, or
+// the week that needs a Weigh-in. Undefined until it loads or the phone's copy is read; with neither offline, it needs a
+// connection
+export function GoalCheckCard({ check, needsConnection }: { check?: GoalCheck; needsConnection: boolean }) {
+  const view = check && goalCheckView(check);
+  return (
+    <View style={styles.card}>
+      <Text size="lg" weight="bold" accessibilityRole="header">
+        Goal Check
+      </Text>
+      {!view ? (
+        <NotLoaded needsConnection={needsConnection} message="The Goal Check needs a connection." />
+      ) : (
+        <>
+          {view.verdict ? (
+            <Text size="xl" weight="bold" color={view.onTrack ? "success" : "text"}>
+              {view.verdict}
+            </Text>
+          ) : null}
+          <Text size="sm" color="muted">
+            {view.detail}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: spacing[2] },
+});
