@@ -12,7 +12,7 @@ export type WeekVerdictInput = {
   // The daily averages' range states, absent with no food logged
   kcal?: Average;
   protein?: Average;
-  // Since the Weigh-in before, absent without one this week
+  // The weekly average's change since the week with a Weigh-in before, absent without one this week
   weighInChangeKg?: number;
   deload: boolean;
   // Weights are said in the user's unit

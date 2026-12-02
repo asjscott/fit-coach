@@ -27,7 +27,7 @@ describe("weekSummaryTiles", () => {
       { big: "🔥 4", label: "Weekly Streak", tone: "text" },
       { big: "2,870", label: "kcal a day · in range", tone: "success" },
       { big: "171 g", label: "protein a day · in range", tone: "success" },
-      { big: "−0.4 kg", label: "since last Weigh-in", tone: "text" },
+      { big: "−0.4 kg", label: "since the week before", tone: "text" },
       { big: "11.2", label: "Readiness · ↑ 0.8", tone: "text" },
     ]);
   });
@@ -48,7 +48,7 @@ describe("weekSummaryTiles", () => {
     expect(weekSummaryTiles(summary, "lb").slice(2)).toEqual([
       { big: "2,040", label: "kcal a day · under", tone: "warning" },
       { big: "230 g", label: "protein a day · over", tone: "danger" },
-      { big: "+2 lb", label: "since last Weigh-in", tone: "text" },
+      { big: "+2 lb", label: "since the week before", tone: "text" },
       { big: "9", label: "Readiness", tone: "text" },
     ]);
   });

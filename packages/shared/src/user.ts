@@ -109,7 +109,7 @@ export function bodyWeightAnswer(unit: WeightUnit) {
     .max(max, `Must be ${max} ${unit} or less`);
 }
 
-// The user's body weight for one week, Monday to Sunday, in their timezone (GLOSSARY.md): the local date it was taken
+// The user's body weight on one day, at most one a day, in their timezone (GLOSSARY.md): the local date it was taken
 // and its exact kg
 export const WeighIn = z.object({ date: LocalDate, kg: z.number() });
 export type WeighIn = z.infer<typeof WeighIn>;

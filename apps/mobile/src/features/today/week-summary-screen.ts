@@ -28,7 +28,8 @@ function readinessLabel({ average, previous }: NonNullable<WeekSummary["readines
   return `Readiness · ${change > 0 ? "↑" : "↓"} ${Math.abs(change).toLocaleString()}`;
 }
 
-// The tiles, in order: Workouts, the Weekly Streak, kcal and protein a day, the Weigh-in change and Readiness
+// The tiles, in order: Workouts, the Weekly Streak, kcal and protein a day, the change in weekly average weight and
+// Readiness
 export function weekSummaryTiles(summary: WeekSummary, unit: WeightUnit): WeekSummaryTile[] {
   const { workouts, streak, kcal, protein, weighIn, readiness } = summary;
   const tiles: WeekSummaryTile[] = [
@@ -55,7 +56,7 @@ export function weekSummaryTiles(summary: WeekSummary, unit: WeightUnit): WeekSu
   }
   if (weighIn) {
     const change = inUnitToStep(weighIn.changeKg, unit, 0.1);
-    tiles.push({ big: `${signed(change)} ${unit}`, label: "since last Weigh-in", tone: "text" });
+    tiles.push({ big: `${signed(change)} ${unit}`, label: "since the week before", tone: "text" });
   }
   if (readiness) {
     tiles.push({ big: readiness.average.toLocaleString(), label: readinessLabel(readiness), tone: "text" });

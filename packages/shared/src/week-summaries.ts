@@ -75,7 +75,7 @@ export const WeekSummary = z.object({
   prs: z.array(Pr).min(1).optional(),
   // Working Levels that Workouts that week moved up or down; absent with none
   moves: z.array(WorkingLevelMove).min(1).optional(),
-  // The week's Weigh-in and its change since the one before; absent without both
+  // The average of the week's Weigh-ins and its change since the latest week's before it; absent without both
   weighIn: z.object({ kg: z.number(), changeKg: z.number() }).optional(),
   // The average Readiness of the week's Check-ins (3 to 15), and the week before's when it had any; absent with none
   readiness: z.object({ average: z.number(), previous: z.number().optional() }).optional(),
