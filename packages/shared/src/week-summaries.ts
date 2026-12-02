@@ -3,6 +3,7 @@ import { LocalDate } from "./check-in";
 import { Muscle } from "./exercises";
 import { MeasuredTdee } from "./measured-tdee";
 import { SetTarget } from "./planned-workouts";
+import { GoalCheck } from "./progress";
 import { Pr } from "./workouts";
 
 const RangeStateName = z.enum(["below", "in", "over"]);
@@ -43,6 +44,10 @@ export const TargetsChange = z.object({
 });
 export type TargetsChange = z.infer<typeof TargetsChange>;
 
+// A Goal Check with a verdict, as GET /progress/goal-check gives it, without its state
+export const WeekGoalCheck = GoalCheck.options[0].omit({ state: true });
+export type WeekGoalCheck = z.infer<typeof WeekGoalCheck>;
+
 // GET /week-summaries/:monday: the Week Summary (GLOSSARY.md), worked out live each time it's asked for (ADR 0009).
 // Each optional part is left out when it has no data, never shown as zero. New parts are added here as optional fields
 export const WeekSummary = z.object({
@@ -82,6 +87,9 @@ export const WeekSummary = z.object({
   // Measured TDEE moved the kcal target that week, or started or stopped being used; absent when nothing changed. Only
   // the screen shows it, never the card
   targetsChange: TargetsChange.optional(),
+  // The Goal Check's verdict as of the week's Sunday (spec #226 stories 38 and 39), from the Weigh-ins up to then as
+  // they are now; absent while one of its last 3 weeks has no Weigh-in
+  goalCheck: WeekGoalCheck.optional(),
   // The Coach's sentence on the week and the line under it, from templates (weekVerdict in @fit/engines)
   coach: z.object({ sentence: z.string(), line: z.string() }),
 });

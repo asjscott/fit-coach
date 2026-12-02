@@ -1,7 +1,8 @@
 import { latestWeekSummaryMonday, mondayOf, RANGE_STATE_WORDS } from "@fit/engines";
 import type { WeekAverage, WeekSummary } from "@fit/shared";
 import { wholeNumber } from "../nutrition/format";
-import { RANGE_STATE_TONES } from "./week-summary-screen";
+import { percent } from "../progress/goal-check";
+import { GOAL_VERDICT_TONES, GOAL_VERDICT_WORDS, RANGE_STATE_TONES } from "./week-summary-screen";
 
 // The Monday of the week whose Week Summary Today should ask for, or null. It's the week just ended (from 6 pm on its
 // Sunday, in the user's timezone) until the phone knows it's been seen, here or on the other phone. A week before the
@@ -53,8 +54,10 @@ function averageBar(label: string, average: WeekAverage, unit: string): WeekSumm
 }
 
 // The Week Summary card's bars (prototype variant C), in order: Workouts done against planned, average kcal and
-// protein against their ranges, and the Weekly Budget met. A part the week has no data for has no bar
-export function weekSummaryBars({ workouts, kcal, protein, weeklyBudget, deload }: WeekSummary): WeekSummaryBar[] {
+// protein against their ranges, the Weekly Budget met, and the Goal Check's verdict and rate (spec #226 story 38). A
+// part the week has no data for has no bar
+export function weekSummaryBars(summary: WeekSummary): WeekSummaryBar[] {
+  const { workouts, kcal, protein, weeklyBudget, deload, goalCheck } = summary;
   const bars: WeekSummaryBar[] = [
     {
       label: "Workouts",
@@ -75,6 +78,15 @@ export function weekSummaryBars({ workouts, kcal, protein, weeklyBudget, deload 
       value: `${met} of ${muscles} Muscles met`,
       fill: share(met, muscles),
       tone: "accent",
+    });
+  }
+  if (goalCheck) {
+    const { verdict, percentPerWeek } = goalCheck;
+    bars.push({
+      label: "Goal Check",
+      value: `${GOAL_VERDICT_WORDS[verdict]} · ${percent(percentPerWeek)}% a week`,
+      fill: 1,
+      tone: GOAL_VERDICT_TONES[verdict],
     });
   }
   return bars;
