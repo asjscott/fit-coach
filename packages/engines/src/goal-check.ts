@@ -160,7 +160,8 @@ function goalWeightEstimate(
   };
 }
 
-const WORDING: Record<GoalVerdict, string> = {
+// How each verdict reads (spec #226 story 26), on Progress and the Week Summary
+export const GOAL_VERDICT_WORDS: Record<GoalVerdict, string> = {
   on_track: "On track",
   slower: "Slower than planned",
   faster: "Faster than planned",
@@ -192,11 +193,15 @@ const tenth = (value: number) => Math.round(value * 10) / 10;
 // "+0.3", "−0.05", with a real minus
 const signed = (value: number) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value)}`;
 
-// "waist down 1.5 cm", "body fat up 1.2%", "7 of 9 Exercises up, 1 down"
-const waistWords = ({ direction, change }: MeasureChange, unit: WeightUnit) =>
-  `waist ${direction} ${waistInUnit(Math.abs(change), unit)} ${waistUnitOf(unit)}`;
-const bodyFatWords = ({ direction, change }: MeasureChange) => `body fat ${direction} ${tenth(Math.abs(change))}%`;
-const strengthWords = ({ up, down, compared }: StrengthSignal) =>
+// A measure's change as the Goal Check, its card and the Coach's line say it: "Waist down 1.5 cm", "Body Fat steady"
+const measureWords = (name: string, { direction }: MeasureChange, amount: string) =>
+  direction === "steady" ? `${name} steady` : `${name} ${direction} ${amount}`;
+export const waistWords = (change: MeasureChange, unit: WeightUnit) =>
+  measureWords("Waist", change, `${waistInUnit(Math.abs(change.change), unit)} ${waistUnitOf(unit)}`);
+export const bodyFatWords = (change: MeasureChange) =>
+  measureWords("Body Fat", change, `${tenth(Math.abs(change.change))}%`);
+// "7 of 9 Exercises up, 1 down"
+export const strengthWords = ({ up, down, compared }: StrengthSignal) =>
   `${up} of ${compared} Exercises up${down ? `, ${down} down` : ""}`;
 
 // " and " before the last: "waist and strength"
@@ -214,15 +219,15 @@ function steadyWeightCheck(
   unit: WeightUnit,
 ): { verdict: GoalVerdict; wording: string } {
   const measures = [
-    ...(waist ? [{ direction: waist.direction, words: waistWords(waist, unit), name: "waist" }] : []),
-    ...(bodyFat ? [{ direction: bodyFat.direction, words: bodyFatWords(bodyFat), name: "body fat" }] : []),
+    ...(waist ? [{ direction: waist.direction, words: waistWords(waist, unit), name: "Waist" }] : []),
+    ...(bodyFat ? [{ direction: bodyFat.direction, words: bodyFatWords(bodyFat), name: "Body Fat" }] : []),
   ];
   const goingUp = measures.filter(({ direction }) => direction === "up");
   const disagree = goingUp.length > 0 && measures.some(({ direction }) => direction === "down");
   if (goingUp.length > 0 && !disagree) {
     return {
       verdict: "wrong_way",
-      wording: `${WORDING.wrong_way}: weight steady, but ${listed(goingUp.map(({ words }) => words))}`,
+      wording: `${GOAL_VERDICT_WORDS.wrong_way}: weight steady, but ${listed(goingUp.map(({ words }) => words))}`,
     };
   }
 
@@ -234,11 +239,11 @@ function steadyWeightCheck(
     const still = !strength ? names : strengthFirst ? ["strength", ...names] : [...names, "strength"];
     return {
       verdict: "on_track",
-      wording: `${WORDING.on_track}: weight steady, ${listed(still.length ? still : ["waist", "strength"])} not moving yet`,
+      wording: `${GOAL_VERDICT_WORDS.on_track}: weight steady, ${listed(still.length ? still : ["Waist", "strength"])} not moving yet`,
     };
   }
   const parts = strengthFirst ? [...improved, "weight steady", ...named] : ["weight steady", ...named, ...improved];
-  return { verdict: "on_track", wording: `${WORDING.on_track}: ${parts.join(", ")}` };
+  return { verdict: "on_track", wording: `${GOAL_VERDICT_WORDS.on_track}: ${parts.join(", ")}` };
 }
 
 // The Goal Check (spec #226 stories 22 and 26 to 37, ADR 0011): the verdict and its wording, or, while a week has no
@@ -264,18 +269,18 @@ export function goalCheck(input: GoalCheckInput): GoalCheck {
   const estimate = goalWeightEstimate(input, percentPerWeek, weight);
   const base = { state: "verdict" as const, percentPerWeek, targetRate, ...estimate };
   const compared = strength && strength.compared > 0 ? { strength } : {};
-  if (goal === "lose_fat") return { ...base, verdict: weight, wording: WORDING[weight] };
+  if (goal === "lose_fat") return { ...base, verdict: weight, wording: GOAL_VERDICT_WORDS[weight] };
   if (goal === "build_muscle") {
     const wording = compared.strength
-      ? `${WORDING[weight]}: ${signed(percentPerWeek)}% a week, ${strengthWords(compared.strength)}`
-      : WORDING[weight];
+      ? `${GOAL_VERDICT_WORDS[weight]}: ${signed(percentPerWeek)}% a week, ${strengthWords(compared.strength)}`
+      : GOAL_VERDICT_WORDS[weight];
     return { ...base, verdict: weight, wording, ...compared };
   }
 
   const signals: Signals = { ...(waist && { waist }), ...(bodyFat && { bodyFat }), ...compared };
   if (weight !== "on_track") {
     const way = percentPerWeek > 0 ? "gaining" : "losing";
-    const wording = `${WORDING.wrong_way}: ${way} ${Math.abs(percentPerWeek)}% a week`;
+    const wording = `${GOAL_VERDICT_WORDS.wrong_way}: ${way} ${Math.abs(percentPerWeek)}% a week`;
     return { ...base, verdict: weight, wording, ...signals };
   }
   return { ...base, ...steadyWeightCheck(goal, signals, unit), ...signals };

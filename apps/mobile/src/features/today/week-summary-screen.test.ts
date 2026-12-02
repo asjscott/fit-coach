@@ -211,7 +211,7 @@ describe("adviceCard", () => {
   });
 
   it("gives the Coach's line when there's no offer", () => {
-    const line = "Your targets will correct themselves once there's 4 weeks of data.";
+    const line = "Your Daily Targets will correct themselves once there's 4 weeks of data.";
 
     expect(adviceCard(week({ offTrackLine: line }))).toEqual({ title: "Off track", line, answerable: false });
   });

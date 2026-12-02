@@ -286,7 +286,7 @@ describe("goalCheck", () => {
       ).toEqual({
         state: "verdict",
         verdict: "on_track",
-        wording: "On track: weight steady, waist down 1.5 cm, body fat down 1.2%, 3 of 6 Exercises up, 2 down",
+        wording: "On track: weight steady, Waist down 1.5 cm, Body Fat down 1.2%, 3 of 6 Exercises up, 2 down",
         percentPerWeek: 0.1,
         targetRate: { min: -0.25, max: 0.25 },
         waist: { direction: "down", change: -1.5 },
@@ -302,26 +302,26 @@ describe("goalCheck", () => {
           bodyFat: steady(0.4),
           strength: strength(1, 1, 4),
         }),
-      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, waist down 0.8 cm" });
+      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, Waist down 0.8 cm" });
     });
 
     it("writes the Waist in inches with lb", () => {
       // 2.54 cm is 1 in
       expect(goalCheck({ goal: "recomp", rate: rate(0), waist: down(-2.54), unit: "lb" })).toMatchObject({
-        wording: "On track: weight steady, waist down 1 in",
+        wording: "On track: weight steady, Waist down 1 in",
       });
     });
 
     it("says what isn't moving yet when nothing has improved", () => {
       expect(
         goalCheck({ goal: "recomp", rate: rate(0.2), waist: steady(0.3), strength: strength(1, 2, 5) }),
-      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, waist and strength not moving yet" });
+      ).toMatchObject({ verdict: "on_track", wording: "On track: weight steady, Waist and strength not moving yet" });
       expect(goalCheck({ goal: "recomp", rate: rate(0.2), bodyFat: steady(-0.5) })).toMatchObject({
-        wording: "On track: weight steady, body fat not moving yet",
+        wording: "On track: weight steady, Body Fat not moving yet",
       });
       // With no readings or Workouts to compare, what to watch
       expect(goalCheck({ goal: "recomp", rate: rate(0.2), waist: null, bodyFat: null })).toMatchObject({
-        wording: "On track: weight steady, waist and strength not moving yet",
+        wording: "On track: weight steady, Waist and strength not moving yet",
       });
     });
 
@@ -329,18 +329,18 @@ describe("goalCheck", () => {
     it("has recomp going the wrong way when Waist or Body Fat goes up with weight steady", () => {
       expect(goalCheck({ goal: "recomp", rate: rate(-0.1), waist: up(1), bodyFat: steady(0.2) })).toMatchObject({
         verdict: "wrong_way",
-        wording: "Going the wrong way: weight steady, but waist up 1 cm",
+        wording: "Going the wrong way: weight steady, but Waist up 1 cm",
         waist: { direction: "up", change: 1 },
       });
       expect(
         goalCheck({ goal: "recomp", rate: rate(-0.1), bodyFat: up(1.25), strength: strength(5, 0, 5) }),
       ).toMatchObject({
         verdict: "wrong_way",
-        wording: "Going the wrong way: weight steady, but body fat up 1.3%",
+        wording: "Going the wrong way: weight steady, but Body Fat up 1.3%",
       });
       expect(goalCheck({ goal: "recomp", rate: rate(0), waist: up(1.2), bodyFat: up(1.1) })).toMatchObject({
         verdict: "wrong_way",
-        wording: "Going the wrong way: weight steady, but waist up 1.2 cm and body fat up 1.1%",
+        wording: "Going the wrong way: weight steady, but Waist up 1.2 cm and Body Fat up 1.1%",
       });
     });
 
@@ -355,11 +355,11 @@ describe("goalCheck", () => {
     it("doesn't count Waist and Body Fat disagreeing as the wrong way, and names both", () => {
       expect(goalCheck({ goal: "recomp", rate: rate(0), waist: up(1), bodyFat: down(-1.5) })).toMatchObject({
         verdict: "on_track",
-        wording: "On track: weight steady, waist up 1 cm, body fat down 1.5%",
+        wording: "On track: weight steady, Waist up 1 cm, Body Fat down 1.5%",
       });
       expect(goalCheck({ goal: "athletic", rate: rate(0), waist: down(-0.6), bodyFat: up(1) })).toMatchObject({
         verdict: "on_track",
-        wording: "On track: weight steady, waist down 0.6 cm, body fat up 1%",
+        wording: "On track: weight steady, Waist down 0.6 cm, Body Fat up 1%",
       });
     });
 
@@ -371,18 +371,18 @@ describe("goalCheck", () => {
       expect(
         goalCheck({ goal: "athletic", rate: rate(0.1), waist: down(-1), strength: strength(7, 1, 9) }),
       ).toMatchObject({
-        wording: "On track: 7 of 9 Exercises up, 1 down, weight steady, waist down 1 cm",
+        wording: "On track: 7 of 9 Exercises up, 1 down, weight steady, Waist down 1 cm",
       });
       expect(
         goalCheck({ goal: "athletic", rate: rate(0.1), waist: steady(0.2), strength: strength(0, 0, 3) }),
       ).toMatchObject({
-        wording: "On track: weight steady, strength and waist not moving yet",
+        wording: "On track: weight steady, strength and Waist not moving yet",
       });
       expect(
         goalCheck({ goal: "athletic", rate: rate(0.1), waist: up(0.9), strength: strength(4, 0, 4) }),
       ).toMatchObject({
         verdict: "wrong_way",
-        wording: "Going the wrong way: weight steady, but waist up 0.9 cm",
+        wording: "Going the wrong way: weight steady, but Waist up 0.9 cm",
       });
     });
   });

@@ -103,7 +103,7 @@ describe("weighInAnswers", () => {
 
   it("refuses something that isn't a number", () => {
     expect(weighInAnswers({ weight: "80", waist: "abc", bodyFat: "" }, "kg")).toEqual({
-      errors: { waist: "Enter your waist" },
+      errors: { waist: "Enter your Waist" },
     });
   });
 });

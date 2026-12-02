@@ -11,7 +11,7 @@ import { ChartDetail } from "./chart-parts";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
-const TITLES: Record<Measure, string> = { waist: "Waist", bodyFat: "Body fat" };
+const TITLES: Record<Measure, string> = { waist: "Waist", bodyFat: "Body Fat" };
 
 // The Waist or Body Fat chart under the weight trend (spec #226 stories 12 and 13): its change over the last 4 weeks as
 // its headline, then a dot for each reading. Nothing under 2 readings, so a user who never enters one sees Progress as
@@ -24,7 +24,6 @@ export function MeasureTrendCard({ weighIns, measure }: { weighIns: readonly Tre
   const view = measureTrendView(weighIns, measure, unit, range, localDateOf(new Date(), timeZone));
   if (!view) return null;
   const detail = selected ? view.details[selected] : undefined;
-  const name = TITLES[measure].toLowerCase();
 
   return (
     <View style={styles.card}>
@@ -63,7 +62,7 @@ export function MeasureTrendCard({ weighIns, measure }: { weighIns: readonly Tre
           </>
         ) : (
           <Text size="sm" color="muted">
-            Tap a dot for its date and {name}.
+            Tap a dot for its date and {TITLES[measure]}.
           </Text>
         )}
       </ChartDetail>

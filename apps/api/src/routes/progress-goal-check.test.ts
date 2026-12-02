@@ -136,7 +136,7 @@ describe("GET /progress/goal-check", () => {
         state: "verdict",
         verdict: "on_track",
         // The Waist in inches, as the user shows loads in lb: 1.33 cm is 0.52 in
-        wording: "On track: weight steady, waist down 0.5 in, body fat down 1.3%, 1 of 1 Exercises up",
+        wording: "On track: weight steady, Waist down 0.5 in, Body Fat down 1.3%, 1 of 1 Exercises up",
         percentPerWeek: 0,
         targetRate: { min: -0.25, max: 0.25 },
         waist: { direction: "down", change: -1.33 },

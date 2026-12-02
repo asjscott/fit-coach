@@ -89,6 +89,6 @@ describe("the Waist and Body Fat charts", () => {
     const view = shown(measureTrendView(weighIns, "waist", "kg", "3m", "2027-03-01"));
 
     expect(view.chart.points).toEqual([]);
-    expect(view.noneInRange).toBe("No waist readings in the last 3 months");
+    expect(view.noneInRange).toBe("No Waist readings in the last 3 months");
   });
 });

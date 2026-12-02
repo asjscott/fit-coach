@@ -105,7 +105,7 @@ describe("offTrackAdvice", () => {
   it("waits for Measured TDEE before offering anything", () => {
     expect(offTrackAdvice(weeks([-0.2, -0.3, -0.1]), { ...LOSING, startingKcal: undefined })).toEqual({
       kind: "line",
-      line: "Your targets will correct themselves once there's 4 weeks of data.",
+      line: "Your Daily Targets will correct themselves once there's 4 weeks of data.",
     });
   });
 
@@ -193,7 +193,7 @@ describe("offTrackAdvice", () => {
       const both = { waist: up(2.54), bodyFat: up(1.23) };
 
       expect(offTrackAdvice(steadyWeeks([both, both, both]), { ...RECOMP, unit: "lb" })).toMatchObject({
-        line: "Waist up 1 in and body fat up 1.2% over 4 weeks with weight steady: keep protein in range and the Workouts coming.",
+        line: "Waist up 1 in and Body Fat up 1.2% over 4 weeks with weight steady: keep protein in range and the Workouts coming.",
       });
     });
 
@@ -222,7 +222,7 @@ describe("offTrackAdvice", () => {
 
       expect(offTrackAdvice(offTrack(MONDAYS), answered)).toEqual({
         kind: "line",
-        line: "Your targets will correct themselves once there's 4 weeks of data.",
+        line: "Your Daily Targets will correct themselves once there's 4 weeks of data.",
       });
     });
   });

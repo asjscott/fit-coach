@@ -77,7 +77,7 @@ describe("GET /week-summaries/:monday, 3 weeks off track", () => {
 
     const week = await summary(user, WEEK);
     expect(week.goalCheck).toMatchObject({ verdict: "slower" });
-    expect(week.offTrackLine).toBe("Your targets will correct themselves once there's 4 weeks of data.");
+    expect(week.offTrackLine).toBe("Your Daily Targets will correct themselves once there's 4 weeks of data.");
     expect(week).not.toHaveProperty("offer");
   });
 

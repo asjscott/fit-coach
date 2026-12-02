@@ -153,14 +153,14 @@ export function waistAnswer(unit: WeightUnit) {
   const min = Math.ceil(MIN_WAIST_CM / CM_PER_WAIST_UNIT[waistUnit]);
   const max = Math.floor(MAX_WAIST_CM / CM_PER_WAIST_UNIT[waistUnit]);
   return z
-    .number({ error: "Enter your waist" })
+    .number({ error: "Enter your Waist" })
     .min(min, `Must be ${min} ${waistUnit} or more`)
     .max(max, `Must be ${max} ${waistUnit} or less`);
 }
 
 // A Body Fat % as a smart scale shows it: 3–60, to one decimal (spec #226 story 7)
 export const BodyFatPercent = z
-  .number({ error: "Enter your body fat" })
+  .number({ error: "Enter your Body Fat" })
   .min(3, "Must be 3% or more")
   .max(60, "Must be 60% or less")
   .refine((value) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-9, "To one decimal, such as 18.5");

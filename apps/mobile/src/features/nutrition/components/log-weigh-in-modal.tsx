@@ -122,10 +122,10 @@ export function LogWeighInModal({ onClose }: { onClose: () => void }) {
             </FormControl>
             <FormControl isInvalid={!!errors.bodyFat}>
               <FormControlLabel>
-                <FormControlLabelText>Body fat (optional)</FormControlLabelText>
+                <FormControlLabelText>Body Fat (optional)</FormControlLabelText>
               </FormControlLabel>
               <Input>
-                <InputField {...field("bodyFat")} placeholder="%" accessibilityLabel="Body fat in percent, optional" />
+                <InputField {...field("bodyFat")} placeholder="%" accessibilityLabel="Body Fat in percent, optional" />
               </Input>
               {error("bodyFat")}
             </FormControl>

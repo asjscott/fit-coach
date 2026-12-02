@@ -1,14 +1,6 @@
-import {
-  type Goal,
-  type GoalCheck,
-  type GoalVerdict,
-  waistInUnit,
-  waistUnitOf,
-  type WeekKcal,
-  type WeightUnit,
-} from "@fit/shared";
+import type { Goal, GoalCheck, GoalVerdict, WeekKcal, WeightUnit } from "@fit/shared";
 import { kcalAtPercent, KCAL_PERCENT_BOUNDS, KCAL_STEP, TARGET_RATES } from "./daily-targets";
-import { GOAL_CHECK_WEEKS, weightVerdict } from "./goal-check";
+import { bodyFatWords, GOAL_CHECK_WEEKS, waistWords, weightVerdict } from "./goal-check";
 
 // A Week Summary's week, as the advice reads it: its Goal Check as of its Sunday (null with no Weigh-in by then), and
 // its kcal, absent with no food logged
@@ -50,14 +42,13 @@ function trendWords(goal: Goal, verdict: GoalVerdict, percentPerWeek: number) {
   return `${goal === "lose_fat" ? "lost" : "gained"} ${verdict === "slower" ? "slower" : "faster"} than planned`;
 }
 
-// "Waist up 1 cm and body fat up 1.2% over 4 weeks with weight steady: …" (story 47). Calories aren't the fix for it
+// "Waist up 1 cm and Body Fat up 1.2% over 4 weeks with weight steady: …" (story 47). Calories aren't the fix for it
 function measuresLine({ waist, bodyFat }: GoalCheck & { state: "verdict" }, unit: WeightUnit) {
   const up = [
-    ...(waist?.direction === "up" ? [`waist up ${waistInUnit(waist.change, unit)} ${waistUnitOf(unit)}`] : []),
-    ...(bodyFat?.direction === "up" ? [`body fat up ${Math.round(bodyFat.change * 10) / 10}%`] : []),
+    ...(waist?.direction === "up" ? [waistWords(waist, unit)] : []),
+    ...(bodyFat?.direction === "up" ? [bodyFatWords(bodyFat)] : []),
   ].join(" and ");
-  const what = `${up.charAt(0).toUpperCase()}${up.slice(1)}`;
-  return `${what} over 4 weeks with weight steady: keep protein in range and the Workouts coming.`;
+  return `${up} over 4 weeks with weight steady: keep protein in range and the Workouts coming.`;
 }
 
 // The weight-rate verdict, going the wrong way told apart by direction: gaining and losing aren't the same verdict
@@ -95,7 +86,8 @@ export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTr
     const [way, n] = over >= under ? ["over", over] : ["under", under];
     return line(`You were ${way} your calories on ${n} days in ${days}. The plan holds; the food is where to look.`);
   }
-  if (startingKcal === undefined) return line("Your targets will correct themselves once there's 4 weeks of data.");
+  if (startingKcal === undefined)
+    return line("Your Daily Targets will correct themselves once there's 4 weeks of data.");
   // The line at a bound stands in for the offer, so it waits with it
   if (waiting) return null;
 
