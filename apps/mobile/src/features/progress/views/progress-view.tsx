@@ -6,6 +6,7 @@ import { LoadingButton } from "@/components/loading-button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { spacing } from "@/theme";
+import { MeasureTrendCard } from "../components/measure-trend-card";
 import { StrengthGraphCard } from "../components/strength-graph-card";
 import { TdeeCard } from "../components/tdee-card";
 import { WeightTrendCard } from "../components/weight-trend-card";
@@ -40,6 +41,8 @@ export function ProgressView() {
         <Text color="danger">{failed.error}</Text>
       ) : null}
       <WeightTrendCard trend={weight.data} needsConnection={weight.isOffline} />
+      {weight.data ? <MeasureTrendCard weighIns={weight.data.weighIns} measure="waist" /> : null}
+      {weight.data ? <MeasureTrendCard weighIns={weight.data.weighIns} measure="bodyFat" /> : null}
       <TdeeCard />
       <StrengthGraphCard strength={strength} needsConnection={strength.charts.some((chart) => chart.isOffline)} />
     </Screen>
