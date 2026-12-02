@@ -49,7 +49,7 @@ describe("offTrackAdvice", () => {
       offer: "kcal_down",
       kcalPercent: { from: 80, to: 75 },
       kcal: 2100,
-      line: "You've hit your calories and lost slower than planned for 3 weeks. Lower your target by 5% (2,100 kcal)?",
+      line: "You've hit your calories and lost slower than planned for 3 weeks. Lower your target by 5%, to 2,100 kcal a day from tomorrow?",
     });
   });
 
@@ -60,7 +60,7 @@ describe("offTrackAdvice", () => {
       offer: "kcal_up",
       kcalPercent: { from: 80, to: 85 },
       kcal: 2380,
-      line: "You've hit your calories and lost faster than planned for 3 weeks. Raise your target by 5% (2,380 kcal)?",
+      line: "You've hit your calories and lost faster than planned for 3 weeks. Raise your target by 5%, to 2,380 kcal a day from tomorrow?",
     });
   });
 
@@ -68,15 +68,27 @@ describe("offTrackAdvice", () => {
     expect(offTrackAdvice(weeks([0.4, 0.3, 0.5]), { ...LOSING, kcalPercent: 75 })).toMatchObject({
       offer: "kcal_down",
       kcalPercent: { from: 75, to: 70 },
-      line: "You've hit your calories and gained weight for 3 weeks. Lower your target by 5% (1,960 kcal)?",
+      line: "You've hit your calories and gained weight for 3 weeks. Lower your target by 5%, to 1,960 kcal a day from tomorrow?",
     });
   });
 
   // Building muscle at 110% of 2,800: slower raises to 115% (3,220), faster lowers to 105% (2,940)
   it.each([
-    [[0.05, 0.0, 0.08], "kcal_up", 115, "gained slower than planned", "Raise your target by 5% (3,220 kcal)?"],
-    [[0.6, 0.7, 0.6], "kcal_down", 105, "gained faster than planned", "Lower your target by 5% (2,940 kcal)?"],
-    [[-0.3, -0.4, -0.3], "kcal_up", 115, "lost weight", "Raise your target by 5% (3,220 kcal)?"],
+    [
+      [0.05, 0.0, 0.08],
+      "kcal_up",
+      115,
+      "gained slower than planned",
+      "Raise your target by 5%, to 3,220 kcal a day from tomorrow?",
+    ],
+    [
+      [0.6, 0.7, 0.6],
+      "kcal_down",
+      105,
+      "gained faster than planned",
+      "Lower your target by 5%, to 2,940 kcal a day from tomorrow?",
+    ],
+    [[-0.3, -0.4, -0.3], "kcal_up", 115, "lost weight", "Raise your target by 5%, to 3,220 kcal a day from tomorrow?"],
   ])("building muscle at %j a week, offers %s to %s%%", (rates, offer, to, trend, ask) => {
     const building = { ...LOSING, goal: "build_muscle" as const, kcalPercent: 110 };
 

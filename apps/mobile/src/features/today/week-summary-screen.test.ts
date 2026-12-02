@@ -166,7 +166,7 @@ describe("dayBars", () => {
 describe("adviceCard", () => {
   const offer = {
     kind: "kcal_down" as const,
-    line: "You've hit your calories and lost slower than planned for 3 weeks. Lower your target by 5% (2,240 kcal)?",
+    line: "You've hit your calories and lost slower than planned for 3 weeks. Lower your target by 5%, to 2,240 kcal a day from tomorrow?",
     kcalPercent: { from: 80, to: 75 },
     kcal: 2240,
   };

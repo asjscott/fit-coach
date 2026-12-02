@@ -89,7 +89,7 @@ describe("GET /week-summaries/:monday, 3 weeks off track", () => {
     const week = await summary(user, WEEK);
     expect(week.offer).toEqual({
       kind: "kcal_up",
-      line: "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5% (3,090 kcal)?",
+      line: "You've hit your calories and gained slower than planned for 3 weeks. Raise your target by 5%, to 3,090 kcal a day from tomorrow?",
       kcalPercent: { from: 110, to: 115 },
       kcal: 3090,
       answer: null,

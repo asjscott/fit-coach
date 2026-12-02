@@ -100,8 +100,9 @@ export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTr
     const end = down ? "low" : "high";
     return line(`Your calories are at ${kcalPercent}% of maintenance, as ${end} as the Coach sets them for your Goal.`);
   }
+  // The daily target it would set from tomorrow, on today's starting kcal, so it isn't read against the week's burn
   const kcal = kcalAtPercent(startingKcal, to);
-  const ask = `${down ? "Lower" : "Raise"} your target by ${KCAL_STEP}% (${kcalWords(kcal)} kcal)?`;
+  const ask = `${down ? "Lower" : "Raise"} your target by ${KCAL_STEP}%, to ${kcalWords(kcal)} kcal a day from tomorrow?`;
   return {
     kind: "offer",
     offer: down ? "kcal_down" : "kcal_up",
