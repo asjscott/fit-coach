@@ -12,7 +12,15 @@ import {
   WAIST_STEADY_CM,
   weightTrend,
 } from "@fit/engines";
-import { DEFAULT_WEIGHT_UNIT, type GoalCheck, type TrendWeighIn, type WeightTrend } from "@fit/shared";
+import {
+  DEFAULT_WEIGHT_UNIT,
+  type Goal,
+  type GoalCheck,
+  type StrengthSignal,
+  type TrendWeighIn,
+  type WeightTrend,
+  type WeightUnit,
+} from "@fit/shared";
 import { findAssessments } from "./assessments";
 import { findUser } from "./users";
 import { findWeighIns } from "./weigh-ins";
@@ -36,6 +44,23 @@ export async function findGoalCheck(clerkUserId: string): Promise<GoalCheck | "n
   // The strength signal compares the 28 days up to the latest Weigh-in with the 28 before
   const since = startOfLocalDate(daysFrom(latest.date, 1 - 2 * GOAL_RATE_DAYS), timeZone);
   const workouts = (await findWorkoutsSince(clerkUserId, since)).map(toWorkout);
+  const strength = strengthSignal(workouts, {
+    latestDate: latest.date,
+    deloadWeeks: blocksUntil(assessments, new Date(), timeZone).deloadWeeks,
+    timeZone,
+  });
+  return judged(goal, weighIns, latest.date, user.unit ?? DEFAULT_WEIGHT_UNIT, strength);
+}
+
+// The Goal Check from these Weigh-ins as of latestDate: the weight rate and the Waist and Body Fat changes, with the
+// strength signal when given
+function judged(
+  goal: Goal,
+  weighIns: readonly TrendWeighIn[],
+  latestDate: string,
+  unit: WeightUnit,
+  strength?: StrengthSignal,
+): GoalCheck {
   const readings = (of: (weighIn: TrendWeighIn) => number | undefined) =>
     weighIns.flatMap((weighIn) => {
       const value = of(weighIn);
@@ -43,24 +68,36 @@ export async function findGoalCheck(clerkUserId: string): Promise<GoalCheck | "n
     });
   return goalCheck({
     goal,
-    rate: goalRate(weighIns, latest.date),
+    rate: goalRate(weighIns, latestDate),
     waist: measureChange(
       readings(({ waistCm }) => waistCm),
-      latest.date,
+      latestDate,
       WAIST_STEADY_CM,
     ),
     bodyFat: measureChange(
       readings(({ bodyFatPercent }) => bodyFatPercent),
-      latest.date,
+      latestDate,
       BODY_FAT_STEADY,
     ),
-    strength: strengthSignal(workouts, {
-      latestDate: latest.date,
-      deloadWeeks: blocksUntil(assessments, new Date(), timeZone).deloadWeeks,
-      timeZone,
-    }),
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    strength,
+    unit,
   });
+}
+
+// The Goal Check as of a week (spec #226 stories 36 and 38), judged from the Weigh-ins up to its Sunday as they are now,
+// as of the latest of them, so a late one counts and a later one doesn't. With the Waist and Body Fat, which can decide
+// a recomp or athletic verdict, but not the strength signal, which only adds to the wording. Null with no Weigh-in by
+// then
+export function goalCheckAsOf(
+  goal: Goal,
+  weighIns: readonly TrendWeighIn[],
+  sunday: string,
+  unit: WeightUnit = DEFAULT_WEIGHT_UNIT,
+): GoalCheck | null {
+  const upTo = weighIns.filter(({ date }) => date <= sunday);
+  const latest = upTo.at(-1);
+  if (!latest) return null;
+  return judged(goal, upTo, latest.date, unit);
 }
 
 // The weight trend, with the Goal's Target Rate band over the 4 weeks to the latest Weigh-in (spec #226 story 11)

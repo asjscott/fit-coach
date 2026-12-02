@@ -1,7 +1,7 @@
 import type { GoalCheck, TargetRate } from "@fit/shared";
 
 // A percentage to a tenth, or a hundredth where it has one, signed with a real minus: "−0.7", "+0.05", "0.0"
-function percent(value: number) {
+export function percent(value: number) {
   const size = Math.abs(value);
   const digits = size.toFixed(2).endsWith("0") ? size.toFixed(1) : size.toFixed(2);
   return `${value < 0 ? "−" : value > 0 ? "+" : ""}${digits}`;

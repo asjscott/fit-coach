@@ -1,6 +1,7 @@
 import type {
   CheckIn,
   Goal,
+  GoalCheck,
   LatestAssessment,
   MeasuredTdee,
   NutritionWeek,
@@ -15,6 +16,7 @@ import type {
   WorkingLevelMove,
   Workout,
 } from "@fit/shared";
+import { WeekGoalCheck } from "@fit/shared";
 import { weekOfBlock } from "./block";
 import { goalKcal } from "./daily-targets";
 import { readiness } from "./check-in";
@@ -57,6 +59,8 @@ export type WeekSummaryInput = {
   checkInsBefore: readonly CheckIn[];
   // The week's saved Measured TDEE week (ADR 0010), and the latest one before it; null without
   targets: { week: TargetsWeek | null; before: { measuredTdee: MeasuredTdee } | null };
+  // The Goal Check as of the week's Sunday (goalCheckAsOf on the server); null with no Weigh-in by then
+  goalCheck: GoalCheck | null;
 };
 
 // A week's saved Measured TDEE, and the kcal the Daily Targets started from before and after its Weigh-in
@@ -220,6 +224,8 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const moves = movesOf(input);
   const readiness = readinessOf(input);
   const targetsChange = targetsChangeOf(input);
+  // Only a verdict is shown; while a week has no Weigh-in the week has none (spec #226 story 38)
+  const goalCheck = input.goalCheck?.state === "verdict" ? input.goalCheck : undefined;
   const coach = weekVerdict({
     workouts: { done, planned },
     partWeek,
@@ -228,6 +234,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
     protein: protein?.state,
     weighInChangeKg: weighIn?.changeKg,
     deload,
+    goalCheck,
     unit,
   });
   return {
@@ -245,6 +252,8 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
     ...(weighIn && { weighIn }),
     ...(readiness && { readiness }),
     ...(targetsChange && { targetsChange }),
+    // Parsed to leave out its state, keeping whatever else a verdict carries
+    ...(goalCheck && { goalCheck: WeekGoalCheck.parse(goalCheck) }),
     coach,
   };
 }

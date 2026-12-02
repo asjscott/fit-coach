@@ -32,6 +32,17 @@ describe("weekSummaryTiles", () => {
     ]);
   });
 
+  // Spec #226 story 39: a Goal Check tile, after the weight change, when the week has a verdict
+  it("shows the Goal Check's rate and verdict", () => {
+    const summary = week({
+      weighIn: { kg: 79.6, changeKg: -0.4 },
+      goalCheck: { verdict: "faster", wording: "", percentPerWeek: 0.62, targetRate: { min: 0.1, max: 0.5 } },
+    });
+    expect(weekSummaryTiles(summary, "kg").slice(3)).toEqual([
+      { big: "+0.62%", label: "a week · faster than planned", tone: "warning" },
+    ]);
+  });
+
   it("leaves out the parts with no data, and a streak of zero", () => {
     expect(weekSummaryTiles(week({ workouts: { done: 1, planned: 3 }, streak: 0 }), "lb")).toEqual([
       { big: "1/3", label: "Workouts", tone: "accent" },

@@ -36,7 +36,38 @@ const input = (parts: Partial<WeekSummaryInput> = {}): WeekSummaryInput => ({
   checkIns: [],
   checkInsBefore: [],
   targets: { week: null, before: null },
+  goalCheck: null,
   ...parts,
+});
+
+// Spec #226 stories 38 and 39
+describe("weekSummary, the Goal Check", () => {
+  const targetRate = { min: 0.1, max: 0.5 };
+
+  it("carries the verdict, and says it in the Coach's sentence", () => {
+    const goalCheck = {
+      state: "verdict",
+      verdict: "on_track",
+      wording: "On track",
+      percentPerWeek: 0.3,
+      targetRate,
+    } as const;
+    const summary = weekSummary(input({ goalCheck }));
+    expect(summary.goalCheck).toEqual({ verdict: "on_track", wording: "On track", percentPerWeek: 0.3, targetRate });
+    expect(summary.coach.sentence).toBe("A quiet week, and on track: 0.3% up a week.");
+  });
+
+  it("leaves it out while a week has no Weigh-in", () => {
+    const goalCheck = {
+      state: "missing_week",
+      week: "2026-11-09",
+      wording: "Weigh in every week",
+      targetRate,
+    } as const;
+    const summary = weekSummary(input({ goalCheck }));
+    expect(summary).not.toHaveProperty("goalCheck");
+    expect(summary.coach.sentence).toBe("A quiet week.");
+  });
 });
 
 describe("weekSummary, the part first week", () => {
