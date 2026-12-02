@@ -10,6 +10,7 @@ import {
   strengthSignal,
   targetBand,
   WAIST_STEADY_CM,
+  weeklyAverages,
   weightTrend,
 } from "@fit/engines";
 import {
@@ -49,17 +50,19 @@ export async function findGoalCheck(clerkUserId: string): Promise<GoalCheck | "n
     deloadWeeks: blocksUntil(assessments, new Date(), timeZone).deloadWeeks,
     timeZone,
   });
-  return judged(goal, weighIns, latest.date, user.unit ?? DEFAULT_WEIGHT_UNIT, strength);
+  const goalWeight = { goalWeightKg: user.profile.goalWeightKg, latestAverageKg: weeklyAverages(weighIns).at(-1)?.kg };
+  return judged(goal, weighIns, latest.date, user.unit ?? DEFAULT_WEIGHT_UNIT, strength, goalWeight);
 }
 
 // The Goal Check from these Weigh-ins as of latestDate: the weight rate and the Waist and Body Fat changes, with the
-// strength signal when given
+// strength signal and the Goal Weight estimate when given
 function judged(
   goal: Goal,
   weighIns: readonly TrendWeighIn[],
   latestDate: string,
   unit: WeightUnit,
   strength?: StrengthSignal,
+  goalWeight?: { goalWeightKg?: number; latestAverageKg?: number },
 ): GoalCheck {
   const readings = (of: (weighIn: TrendWeighIn) => number | undefined) =>
     weighIns.flatMap((weighIn) => {
@@ -81,6 +84,7 @@ function judged(
     ),
     strength,
     unit,
+    ...goalWeight,
   });
 }
 

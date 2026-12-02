@@ -11,11 +11,14 @@ import {
   type OffTrackWeek,
   weekDates,
   weekKcal,
+  weeklyAverages,
   weekSummary,
 } from "@fit/engines";
 import {
+  bodyWeightInUnit,
   DEFAULT_WEIGHT_UNIT,
   type Goal,
+  hasGoalWeight,
   type NutritionWeek,
   type OfferAnswer,
   type TrendWeighIn,
@@ -32,7 +35,8 @@ import { goalCheckAsOf } from "./goal-check";
 import { findMeasuredTdeeWeeks, type OnboardedDoc, startingKcalOf, targetsProfileOf, todayOf } from "./measured-tdee";
 import { findNutritionWeek } from "./nutrition-history";
 import { findAnsweredOffers, keepAnswer, weekOfferOf } from "./offers";
-import { findUser, setCalorieStep } from "./users";
+import { currentOrRebuiltPlannedWorkout } from "./planned-workouts";
+import { findUser, setCalorieStep, updateUser } from "./users";
 import { findWeighIns, weighInChange } from "./weigh-ins";
 import { findWorkoutsSince, toWorkout } from "./workouts";
 
@@ -113,6 +117,24 @@ function mondayWeeksBefore(monday: string, weeks: number) {
   return week;
 }
 
+// The offer to switch the Goal to recomp once the week's average weight reaches the Goal Weight (spec #226 story 60):
+// at or under it losing fat, at or over it building muscle. Declining clears the Goal Weight, so it isn't made again
+function goalWeightReached(
+  user: OnboardedDoc,
+  goal: Goal,
+  monday: string,
+  weighIns: readonly TrendWeighIn[],
+): WeekOffer | undefined {
+  const { goalWeightKg } = user.profile;
+  if (goalWeightKg === undefined || !hasGoalWeight(goal)) return undefined;
+  const average = weeklyAverages(weighIns).find(({ week }) => week === monday)?.kg;
+  if (average === undefined) return undefined;
+  if (goal === "lose_fat" ? average > goalWeightKg : average < goalWeightKg) return undefined;
+  const unit = user.unit ?? DEFAULT_WEIGHT_UNIT;
+  const line = `You've reached ${bodyWeightInUnit(goalWeightKg, unit)} ${unit}. Switch your Goal to recomp?`;
+  return { kind: "switch_to_recomp", line, answer: null };
+}
+
 // The week's offer, or the Coach's line on 3 weeks off track (spec #226 stories 41 to 51, ADR 0011): the offer as
 // answered once the user has, otherwise worked out live from the 3 weeks ending with this one, as the data and the
 // targets are now. A new count of 3 weeks starts after the latest answered calorie step
@@ -136,6 +158,9 @@ async function adviceOn(
   ]);
   const own = answered.find((offer) => offer.monday === monday);
   if (own) return { offer: weekOfferOf(own) };
+  // One offer a week: the Goal Weight reached comes before a calorie step, since the job it's for is done
+  const switchOffer = goalWeightReached(user, goal, monday, weighIns);
+  if (switchOffer) return { offer: switchOffer };
 
   const foods = [...earlierFood, food];
   const weeks = mondays.map((week, i): OffTrackWeek => ({
@@ -175,7 +200,15 @@ export async function answerWeekOffer(
   if (offer.answer) return "answered";
   if (!(await keepAnswer(clerkUserId, monday, offer, answer))) return "answered";
 
-  if (answer === "accepted" && offer.kcalPercent) {
+  if (offer.kind === "switch_to_recomp") {
+    // Accepting changes the Goal as Profile would, which clears the calorie step and Goal Weight; declining clears the
+    // Goal Weight (stories 60 and 61)
+    const profile = answer === "accepted" ? { goal: "recomp" as const } : { goalWeightKg: null };
+    await updateUser(clerkUserId, { profile });
+    await keepTodaysTargets(clerkUserId);
+    // As a Profile change, a failed rebuild stays due for the phone's next ask for a plan
+    if (answer === "accepted") await currentOrRebuiltPlannedWorkout(clerkUserId).catch(() => undefined);
+  } else if (answer === "accepted" && offer.kcalPercent) {
     const user = (await findUser(clerkUserId))!;
     const today = todayOf(user);
     // Today's targets stored as they are, and kept at today's percentage until tomorrow

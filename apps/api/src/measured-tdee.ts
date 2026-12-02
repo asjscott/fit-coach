@@ -48,6 +48,7 @@ const TargetsProfile = UserProfile.pick({
   kcalPercent: true,
   kcalPercentFrom: true,
   kcalPercentBefore: true,
+  goalWeightKg: true,
 });
 
 export type OnboardedDoc = NonNullable<Awaited<ReturnType<typeof findUser>>>;

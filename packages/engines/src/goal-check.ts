@@ -1,7 +1,9 @@
 import {
+  bodyWeightInUnit,
   type Goal,
   type GoalCheck,
   type GoalVerdict,
+  hasGoalWeight,
   type MeasureChange,
   type StrengthSignal,
   type TargetBand,
@@ -107,7 +109,7 @@ export function targetBand(weighIns: readonly WeighIn[], latestDate: string, goa
 
 // What the Goal Check is worked out from: the Goal and the weight rate, with the Waist and Body Fat changes (null
 // without enough readings) and the strength signal where there are any, and the unit the Waist is written in (cm with
-// kg, the default, inches with lb). Goal Weight joins it later
+// kg, the default, inches with lb), with the Goal Weight and the latest week's average weight it's estimated from
 export type GoalCheckInput = {
   goal: Goal;
   rate: GoalRate;
@@ -115,7 +117,30 @@ export type GoalCheckInput = {
   bodyFat?: MeasureChange | null;
   strength?: StrengthSignal | null;
   unit?: WeightUnit;
+  goalWeightKg?: number;
+  latestAverageKg?: number;
 };
+
+// The slowest rate, as % a week either way, a Goal Weight estimate is given at (spec #226 story 58)
+const GOAL_WEIGHT_MIN_RATE = 0.1;
+
+type GoalWeightEstimate = NonNullable<Extract<GoalCheck, { state: "verdict" }>["goalWeight"]>;
+
+// How far away the Goal Weight is at this rate (spec #226 story 58): from the latest week's average, in whole weeks,
+// at least 1. Only for lose_fat and build_muscle; none heading away from it, already past it, or under 0.1% a week
+function goalWeightEstimate(
+  { goal, goalWeightKg, latestAverageKg, unit = "kg" }: GoalCheckInput,
+  percentPerWeek: number,
+): { goalWeight?: GoalWeightEstimate } {
+  if (!hasGoalWeight(goal) || goalWeightKg === undefined || latestAverageKg === undefined) return {};
+  const togo = goalWeightKg - latestAverageKg;
+  if (Math.abs(percentPerWeek) < GOAL_WEIGHT_MIN_RATE || Math.sign(togo) !== Math.sign(percentPerWeek)) return {};
+  const weeks = Math.max(1, Math.round((togo * 100) / (latestAverageKg * percentPerWeek)));
+  const to = `${bodyWeightInUnit(goalWeightKg, unit)} ${unit}`;
+  return {
+    goalWeight: { kg: goalWeightKg, weeks, line: `About ${weeks} week${weeks === 1 ? "" : "s"} to ${to} at this rate` },
+  };
+}
 
 const WORDING: Record<GoalVerdict, string> = {
   on_track: "On track",
@@ -202,8 +227,10 @@ function steadyWeightCheck(
 // Weigh-in, the earliest such week and what to do. Lose_fat and build_muscle are judged on the weight rate alone,
 // build_muscle with the strength signal beside it; Body Fat is charted for them but not judged. Recomp and athletic say
 // which way weight is going when it leaves the band, and with it steady are judged on the Waist and Body Fat. The
-// signals that apply to the Goal come with it, the strength signal only once an Exercise was compared
-export function goalCheck({ goal, rate, waist, bodyFat, strength, unit = "kg" }: GoalCheckInput): GoalCheck {
+// signals that apply to the Goal come with it, the strength signal only once an Exercise was compared, and for lose_fat
+// and build_muscle the Goal Weight estimate
+export function goalCheck(input: GoalCheckInput): GoalCheck {
+  const { goal, rate, waist, bodyFat, strength, unit = "kg" } = input;
   const targetRate = TARGET_RATES[goal];
   if ("missingWeek" in rate) {
     return {
@@ -215,7 +242,7 @@ export function goalCheck({ goal, rate, waist, bodyFat, strength, unit = "kg" }:
   }
 
   const { percentPerWeek } = rate;
-  const base = { state: "verdict" as const, percentPerWeek, targetRate };
+  const base = { state: "verdict" as const, percentPerWeek, targetRate, ...goalWeightEstimate(input, percentPerWeek) };
   const compared = strength && strength.compared > 0 ? { strength } : {};
   const weight = weightVerdict(goal, percentPerWeek);
   if (goal === "lose_fat") return { ...base, verdict: weight, wording: WORDING[weight] };

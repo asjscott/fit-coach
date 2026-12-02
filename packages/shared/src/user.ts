@@ -88,9 +88,16 @@ export const UserProfile = z.object({
   // absent means the Goal's own (story 52)
   kcalPercentFrom: LocalDate.optional(),
   kcalPercentBefore: z.int().optional(),
+  // Where a lose_fat or build_muscle user is heading (spec #226 stories 56 to 62), in the body weight's range; absent
+  // without one, and always for recomp and athletic. PATCHing null clears it, as changing Goal and declining the
+  // switch to recomp do
+  goalWeightKg: z.number({ error: "Enter your Goal Weight" }).min(35).max(250).optional(),
 });
 
 export type UserProfile = z.infer<typeof UserProfile>;
+
+// The Goals with a Goal Weight: recomp and athletic hold weight steady (spec #226 stories 56 and 57)
+export const hasGoalWeight = (goal: Goal) => goal === "lose_fat" || goal === "build_muscle";
 
 // Body weight follows "Weights in" like every load, and is stored in kg (#148). It shows to a tenth, so a weight
 // entered in either unit reads back as entered: 180 lb is stored as its exact kg and shows as 180
@@ -220,7 +227,11 @@ function isTimeZone(timeZone: string) {
 export const UserUpdate = z.strictObject({
   profile: UserProfile.partial()
     .omit({ kcalPercentFrom: true, kcalPercentBefore: true })
-    .extend({ fibreTargetG: FibreTarget.nullable().optional(), kcalPercent: z.null().optional() })
+    .extend({
+      fibreTargetG: FibreTarget.nullable().optional(),
+      kcalPercent: z.null().optional(),
+      goalWeightKg: UserProfile.shape.goalWeightKg.unwrap().nullable().optional(),
+    })
     .optional(),
   timeZone: z.string().refine(isTimeZone, { error: "Unknown timezone" }).optional(),
   unit: WeightUnit.optional(),

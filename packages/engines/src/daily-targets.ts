@@ -11,7 +11,10 @@ import {
 // What the Daily Targets are worked out from, besides the body weight
 export type TargetsProfile = Pick<UserProfile, "gender" | "birthYear" | "heightCm" | "goal"> &
   Partial<
-    Pick<UserProfile, "activityLevel" | "fibreTargetG" | "kcalPercent" | "kcalPercentFrom" | "kcalPercentBefore">
+    Pick<
+      UserProfile,
+      "activityLevel" | "fibreTargetG" | "kcalPercent" | "kcalPercentFrom" | "kcalPercentBefore" | "goalWeightKg"
+    >
   >;
 
 // Maintenance as BMR × the Activity Level, in thousandths so the sums stay exact: 1.2, 1.375, 1.55, 1.725
@@ -96,7 +99,12 @@ export function dailyTargets(
       ? toNearest((bmrOf(profile, weightKg, today) * activityOf(profile) * percent) / 100_000, 10)
       : kcalAtPercent(startingKcal, percent);
 
-  const proteinG = Math.round(PROTEIN_G_PER_KG[profile.goal] * weightKg);
+  // Lose_fat's protein is from a Goal Weight lower than the weight, so a heavier user isn't set an outsized target
+  // (spec #226 story 59)
+  const { goal, goalWeightKg } = profile;
+  const proteinKg =
+    goal === "lose_fat" && goalWeightKg !== undefined && goalWeightKg < weightKg ? goalWeightKg : weightKg;
+  const proteinG = Math.round(PROTEIN_G_PER_KG[goal] * proteinKg);
   const fatG = Math.round(FAT_G_PER_KG * weightKg);
   const carbsKcal = kcal - proteinG * KCAL_PER_G.protein - fatG * KCAL_PER_G.fat;
 
