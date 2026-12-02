@@ -336,6 +336,21 @@ describe("GET /week-summaries/:monday, the body", () => {
     expect(week.coach.line).toBe("1 of 3 Workouts done, and 0.4 kg down.");
   });
 
+  // Spec #226: each week's weight is the average of its Weigh-ins
+  it("gives the change in weekly average with several Weigh-ins a week", async () => {
+    const user = await signInAt();
+    expect((await user.patch("/user", { unit: "kg" })).statusCode).toBe(200);
+    // With the 80 kg the user onboarded with on 4 November: 80 and 79 average 79.5
+    await weighInOn(user, "2026-11-06", 79);
+    // 79.4 and 79 average 79.2: 0.3 down, where 12 November's alone would read 0.5 down from the 79 before it
+    await weighInOn(user, "2026-11-10", 79.4);
+    await weighInOn(user, "2026-11-12", 79);
+
+    setNow("2026-11-16T12:00:00Z");
+    const week = await summary(user, "2026-11-09");
+    expect(week.weighIn).toEqual({ kg: 79.2, changeKg: -0.3 });
+  });
+
   it("leaves out the Weigh-in and Readiness of a week with no Weigh-in and no Check-ins", async () => {
     const user = await signInAt();
     await checkInOn(user, "2026-11-05", 3, 3, 3);

@@ -2,7 +2,7 @@ import { ideaFood } from "@fit/engines";
 import type { Day, Food, FoodEntry, User } from "@fit/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localDate } from "../test/dates";
-import { ONBOARDED_PROFILE, useRouteTestApi } from "../test/route-test-api";
+import { DUMBBELLS_AT_HOME, ONBOARDED_PROFILE, useRouteTestApi } from "../test/route-test-api";
 
 const api = useRouteTestApi();
 
@@ -123,9 +123,13 @@ const today = async (user: Signed) => (await user.get("/days/today")).body as Da
 const EARLIER = "Pacific/Pago_Pago";
 const LATER = "Pacific/Kiritimati";
 
+// Onboarded in that timezone, so the first Weigh-in is on that day there, not on a later day in UTC that a Weigh-in
+// that day wouldn't replace
 async function userOnEarlierDay() {
-  const user = await api.signIn();
+  const user = await api.signIn({ onboarded: false });
   await user.patch("/user", { timeZone: EARLIER });
+  await user.patch("/user", { profile: ONBOARDED_PROFILE });
+  await user.post("/user/equipment-profiles", DUMBBELLS_AT_HOME);
   return { user, date: localDate(EARLIER) };
 }
 const endDay = (user: Signed) => user.patch("/user", { timeZone: LATER });

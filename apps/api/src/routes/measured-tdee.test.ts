@@ -169,13 +169,18 @@ describe("Measured TDEE", () => {
       });
     });
 
-    // Onboarded on a Sunday, then Weigh-ins on three Mondays: 4 Weigh-ins over 15 days
-    it("says when the Weigh-ins span under 3 weeks", async () => {
+    // Spec #226: onboarded on a Sunday, then Weigh-ins on three Mondays, 15 days apart, are 4 weeks with a Weigh-in,
+    // whose window runs from the first week's Monday, 2 November, to the last's: food on 15 of its 21 days
+    it("counts the weeks from the first week's Monday, however late in it the first Weigh-in was", async () => {
       const user = await signInOn("2026-11-08");
 
       await live(user, "2026-11-08", "2026-11-23", { eats: () => 2700 });
 
-      expect((await targetsStart(user))?.measuredTdee).toEqual({ kind: "under_3_weeks", days: 15 });
+      expect((await targetsStart(user))?.measuredTdee).toEqual({
+        kind: "under_80_percent_logged",
+        loggedDays: 15,
+        days: 21,
+      });
       expect(await kcalOn(user)).toBe(ON_ESTIMATE);
     });
 

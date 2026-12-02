@@ -12,11 +12,13 @@ export type TrendWeighIn = z.infer<typeof TrendWeighIn>;
 export const WeeklyAverage = z.object({ week: LocalDate, kg: z.number() });
 export type WeeklyAverage = z.infer<typeof WeeklyAverage>;
 
-// GET /progress/weight: every Weigh-in, oldest first, and the headline changes in kg (negative is weight lost). Since
-// the first is the latest less the first, null under 2 Weigh-ins; over the last 4 weeks is the latest less the latest
-// Weigh-in at least 4 weeks before it, null without one
+// GET /progress/weight: every Weigh-in, oldest first, for the chart's dots; each week's average, oldest first, for its
+// line; and the headline changes in kg (negative is weight lost), read from the weekly averages. Since the first is the
+// latest week's less the first's, null under 2 weeks with a Weigh-in; over the last 4 weeks is the latest week's less
+// that of the latest week at least 4 weeks before it, null without one
 export const WeightTrend = z.object({
   weighIns: z.array(TrendWeighIn),
+  weeklyAverages: z.array(WeeklyAverage),
   sinceFirstKg: z.number().nullable(),
   lastFourWeeksKg: z.number().nullable(),
 });

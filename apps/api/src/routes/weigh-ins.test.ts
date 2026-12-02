@@ -1,6 +1,6 @@
-import { localDateOf, loggableDates, mondayOfDate, weekdayOf } from "@fit/engines";
-import { bodyWeightInUnit, User } from "@fit/shared";
-import { describe, expect, it } from "vitest";
+import { localDateOf, loggableDates, weekdayOf } from "@fit/engines";
+import { bodyWeightInUnit, User, WeightTrend } from "@fit/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type TestUser, useRouteTestApi } from "../test/route-test-api";
 import { assessedUser, workingLevels } from "../test/uploads";
 
@@ -29,9 +29,6 @@ describe("the first Weigh-in", () => {
   });
 });
 
-// This week's Monday, always one of the last 7 days. Today itself on a Monday
-const firstDateThisWeek = () => mondayOfDate(today());
-
 // A timezone where today isn't a Sunday, so the last 7 days reach into last week. When it's Sunday in UTC, it's
 // already Monday at UTC+14 from 10:00 UTC, and still Saturday at UTC−11 until 11:00 UTC
 const notSundayTimeZone = () =>
@@ -39,23 +36,107 @@ const notSundayTimeZone = () =>
     (timeZone) => weekdayOf(localDateOf(new Date(), timeZone)) !== "sunday",
   )!;
 
-describe("PUT /weigh-ins/:date", () => {
-  // Spec #158 story 16: a second Weigh-in in the same week replaces the first, so each week has one number
-  it("keeps one Weigh-in per week, a later one replacing it", async () => {
+// Every Weigh-in the user has, oldest first, as the weight trend reads them
+const weighInsOf = async (user: TestUser) => WeightTrend.parse((await user.get("/progress/weight")).body).weighIns;
+
+// Spec #226 stories 1 to 4: any day, at most one a day
+describe("Weigh-ins on any day", () => {
+  // The server's clock only: Wednesday 16 September 2026, when onboarding weighs in at 80 kg. Test users are in UTC
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-16T12:00:00Z"));
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("keeps a Weigh-in on each day of a week", async () => {
     const user = await api.signIn();
-    await user.put(`/weigh-ins/${today()}`, { weight: 82, unit: "kg" });
+    await user.put("/weigh-ins/2026-09-14", { weight: 81, unit: "kg" });
 
-    const replaced = await user.put(`/weigh-ins/${firstDateThisWeek()}`, { weight: 81, unit: "kg" });
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.5, unit: "kg" });
 
-    expect(replaced.statusCode).toBe(200);
-    // Were both kept, today's would be the latest
-    expect(User.parse(replaced.body)).toMatchObject({
-      latestWeighIn: { date: firstDateThisWeek(), kg: 81 },
-      weighedInThisWeek: true,
-    });
-    expect((await userOf(user)).latestWeighIn).toEqual({ date: firstDateThisWeek(), kg: 81 });
+    expect(await weighInsOf(user)).toEqual([
+      { date: "2026-09-14", week: "2026-09-14", kg: 81 },
+      { date: "2026-09-15", week: "2026-09-14", kg: 80.5 },
+      { date: "2026-09-16", week: "2026-09-14", kg: 80 },
+    ]);
   });
 
+  it("replaces the day's Weigh-in with a second one that day", async () => {
+    const user = await api.signIn();
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.5, unit: "kg" });
+
+    const replaced = await user.put("/weigh-ins/2026-09-15", { weight: 80.2, unit: "kg" });
+
+    expect(replaced.statusCode).toBe(200);
+    expect(await weighInsOf(user)).toEqual([
+      { date: "2026-09-15", week: "2026-09-14", kg: 80.2 },
+      { date: "2026-09-16", week: "2026-09-14", kg: 80 },
+    ]);
+  });
+
+  // The profile's weight is the latest Weigh-in by date, so one logged late for an earlier day doesn't replace it
+  it("keeps the latest by date as the body weight when an earlier day's is logged after it", async () => {
+    const user = await api.signIn();
+    await user.put("/weigh-ins/2026-09-16", { weight: 82, unit: "kg" });
+
+    const late = await user.put("/weigh-ins/2026-09-14", { weight: 79, unit: "kg" });
+
+    expect(User.parse(late.body)).toMatchObject({
+      latestWeighIn: { date: "2026-09-16", kg: 82 },
+      weighedInThisWeek: true,
+      profile: { weightKg: 82 },
+    });
+  });
+
+  // Spec #226 story 3: this week has a Weigh-in whichever was logged last
+  it("says the week has a Weigh-in after one is logged late for last week", async () => {
+    const user = await api.signIn();
+    await user.put("/weigh-ins/2026-09-16", { weight: 82, unit: "kg" });
+
+    await user.put("/weigh-ins/2026-09-12", { weight: 81, unit: "kg" });
+
+    expect(await userOf(user)).toMatchObject({ latestWeighIn: { date: "2026-09-16" }, weighedInThisWeek: true });
+  });
+
+  it("keeps each user's Weigh-ins on the same days apart", async () => {
+    const user = await api.signIn();
+    const other = await api.signIn();
+    await user.put("/weigh-ins/2026-09-15", { weight: 81, unit: "kg" });
+    await other.put("/weigh-ins/2026-09-15", { weight: 70, unit: "kg" });
+
+    await user.put("/weigh-ins/2026-09-14", { weight: 82, unit: "kg" });
+
+    expect(await weighInsOf(other)).toEqual([
+      { date: "2026-09-15", week: "2026-09-14", kg: 70 },
+      { date: "2026-09-16", week: "2026-09-14", kg: 80 },
+    ]);
+    expect((await weighInsOf(user)).map(({ date }) => date)).toEqual(["2026-09-14", "2026-09-15", "2026-09-16"]);
+  });
+
+  // Spec #226: the one-a-week index gives way to one a day, and the Weigh-ins already stored carry over as they are
+  it("moves a database with one Weigh-in a week over to one a day, keeping its Weigh-ins", async () => {
+    const user = await api.signIn();
+    await user.put("/weigh-ins/2026-09-10", { weight: 81, unit: "kg" });
+    const { db } = await import("../db");
+    const { ensureWeighInIndexes } = await import("../weigh-ins");
+    const weighIns = db.collection("weighIns");
+    await weighIns.dropIndexes();
+    // Other tests' users, with more than one a week, which the old index doesn't take
+    await weighIns.deleteMany({ clerkUserId: { $ne: user.id } });
+    await weighIns.createIndex({ clerkUserId: 1, week: 1 }, { unique: true });
+
+    await ensureWeighInIndexes();
+    await user.put("/weigh-ins/2026-09-15", { weight: 80.5, unit: "kg" });
+
+    expect(await weighInsOf(user)).toEqual([
+      { date: "2026-09-10", week: "2026-09-07", kg: 81 },
+      { date: "2026-09-15", week: "2026-09-14", kg: 80.5 },
+      { date: "2026-09-16", week: "2026-09-14", kg: 80 },
+    ]);
+  });
+});
+
+describe("PUT /weigh-ins/:date", () => {
   // Spec #158 story 17: a forgotten Weigh-in Day still counts for its own week
   it("logs a Weigh-in for any of the last 7 days into that day's week", async () => {
     const user = await api.signIn();

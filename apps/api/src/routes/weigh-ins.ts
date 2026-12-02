@@ -11,13 +11,14 @@ import { userResponse } from "./users";
 
 const DateParams = z.object({ date: LocalDate });
 
-// The signed-in user's Weigh-ins, one per week. The latest comes back on the user, which is how the phone reads it
+// The signed-in user's Weigh-ins, at most one a day. The latest by date comes back on the user, which is how the phone
+// reads it
 export const weighInRoutes: FastifyPluginAsyncZod = async (app) => {
   // Every route in this file needs a signed-in user
   app.addHook("preHandler", requireAuth);
 
-  // Replaces the week's Weigh-in with this one and responds with the whole user. The date must be today or one of the
-  // 6 days before it in the user's timezone (400), and the user onboarded (403)
+  // Keeps this as the day's Weigh-in, replacing any the day has, and responds with the whole user. The date must be
+  // today or one of the 6 days before it in the user's timezone (400), and the user onboarded (403)
   app.put(
     "/weigh-ins/:date",
     {

@@ -35,7 +35,7 @@ async function weighedInWeekly(kgs: number[]) {
 }
 
 describe("GET /progress/weight", () => {
-  // Spec #214 story 10: a point for each weekly Weigh-in, in date order
+  // Spec #226 story 9: a dot for each Weigh-in, in date order
   it("answers every Weigh-in oldest first, with its week and kg", async () => {
     const user = await weighedInWeekly([79.4, 79]);
 
@@ -47,7 +47,7 @@ describe("GET /progress/weight", () => {
   });
 
   // Spec #214 story 12: the headline without reading the chart
-  it("answers the change since the first Weigh-in and over the last 4 weeks", async () => {
+  it("answers the change since the first week and over the last 4 weeks", async () => {
     // 2 Sep 80, 9 Sep 79.6, 16 Sep 79.2, 23 Sep 79, 30 Sep 78.4: 4 weeks before 30 Sep's week is 2 Sep's
     const user = await weighedInWeekly([79.6, 79.2, 79, 78.4]);
     setNow("2026-10-07");
@@ -80,28 +80,53 @@ describe("GET /progress/weight", () => {
 
     expect(await trend(user)).toEqual({
       weighIns: [{ date: "2026-09-02", week: "2026-08-31", kg: 80 }],
+      weeklyAverages: [{ week: "2026-08-31", kg: 80 }],
       sinceFirstKg: null,
       lastFourWeeksKg: null,
     });
   });
 
-  // Spec #214 story 18: a replaced or late Weigh-in shows in its own week
-  it("shows a replaced Weigh-in in its week, and a late one in its own week", async () => {
+  // Spec #214 story 18 and #226 story 4: a late Weigh-in shows in its own week, and a replaced one on its own day
+  it("shows a late Weigh-in in its own week, and a replaced one on its day", async () => {
     const user = await weighedInWeekly([79.4]);
     setNow("2026-09-21");
     // Monday 21 September, then the Sunday before it, late for its week
     await weighIn(user, "2026-09-21", 79.2);
     await weighIn(user, "2026-09-20", 79.3);
-    // Replaces the Monday's in the same week
+    // Kept beside the Monday's, then replaced the same day
     setNow("2026-09-23");
     await weighIn(user, "2026-09-23", 79);
+    await weighIn(user, "2026-09-23", 78.8);
 
     expect((await trend(user)).weighIns).toEqual([
       { date: "2026-09-02", week: "2026-08-31", kg: 80 },
       { date: "2026-09-09", week: "2026-09-07", kg: 79.4 },
       { date: "2026-09-20", week: "2026-09-14", kg: 79.3 },
-      { date: "2026-09-23", week: "2026-09-21", kg: 79 },
+      { date: "2026-09-21", week: "2026-09-21", kg: 79.2 },
+      { date: "2026-09-23", week: "2026-09-21", kg: 78.8 },
     ]);
+  });
+
+  // Spec #226 stories 9 and 10: the line and the headlines are each week's average
+  it("answers each week's average, and the headlines from them, with several Weigh-ins a week", async () => {
+    const user = await api.signIn();
+    // With 2 Sep's 80: 80, 79.6 and 79.4 average 79.667
+    setNow("2026-09-04");
+    await weighIn(user, "2026-09-03", 79.6);
+    await weighIn(user, "2026-09-04", 79.4);
+    setNow("2026-09-30");
+    // 79 and 78.4 average 78.7; 78.4 alone would read 1.267 down
+    await weighIn(user, "2026-09-28", 79);
+    await weighIn(user, "2026-09-30", 78.4);
+
+    expect(await trend(user)).toMatchObject({
+      weeklyAverages: [
+        { week: "2026-08-31", kg: 79.667 },
+        { week: "2026-09-28", kg: 78.7 },
+      ],
+      sinceFirstKg: -0.967,
+      lastFourWeeksKg: -0.967,
+    });
   });
 
   // Spec #214: users never mix
@@ -117,6 +142,6 @@ describe("GET /progress/weight", () => {
   it("answers no Weigh-ins before onboarding", async () => {
     const user = await api.signIn({ onboarded: false });
 
-    expect(await trend(user)).toEqual({ weighIns: [], sinceFirstKg: null, lastFourWeeksKg: null });
+    expect(await trend(user)).toEqual({ weighIns: [], weeklyAverages: [], sinceFirstKg: null, lastFourWeeksKg: null });
   });
 });
