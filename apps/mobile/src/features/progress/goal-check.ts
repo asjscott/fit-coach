@@ -17,9 +17,16 @@ function aim(targetRate: TargetRate) {
   return `aim ${percent(ends.near)} to ${percent(ends.far)}%`;
 }
 
+// Whether the verdict's wording names a signal: by its words ("Waist down 1.5 cm"), or a steady measure by its name
+// ("Waist and strength not moving yet")
+function names(wording: string, words: string) {
+  const steady = words.match(/^(.+) steady$/);
+  return wording.includes(words) || (!!steady && wording.includes(steady[1]!));
+}
+
 // The Goal Check card at the top of Progress (spec #226 stories 22 and 37): the verdict's wording and the rate against the
-// Target Rate ("−0.7% a week · aim −0.5 to −1.0%"), the Waist, Body Fat and strength signals that apply to the Goal, the
-// Waist in the user's unit, and how far away the Goal Weight is when there's an estimate (story 58); without a verdict,
+// Target Rate ("−0.7% a week · aim −0.5 to −1.0%"), the Waist, Body Fat and strength signals that apply to the Goal and
+// that the wording doesn't already name, the Waist in the user's unit, and how far away the Goal Weight is when there's an estimate (story 58); without a verdict,
 // no verdict and what's missing in its place
 export function goalCheckView(
   check: GoalCheck,
@@ -35,7 +42,7 @@ export function goalCheckView(
       ...(waist ? [waistWords(waist, unit)] : []),
       ...(bodyFat ? [bodyFatWords(bodyFat)] : []),
       ...(strength ? [strengthWords(strength)] : []),
-    ],
+    ].filter((words) => !names(check.wording, words)),
     ...(check.goalWeight && { goalWeight: check.goalWeight.line }),
   };
 }

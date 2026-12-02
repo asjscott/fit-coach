@@ -111,4 +111,61 @@ describe("the Goal Check card", () => {
       ).signals,
     ).toEqual(["Waist down 1 in", "Body Fat steady", "7 of 9 Exercises up, 1 down"]);
   });
+
+  const recomp = { state: "verdict", percentPerWeek: 0.05, targetRate: { min: -0.25, max: 0.25 } } as const;
+
+  it("leaves out the signals the wording already names", () => {
+    expect(
+      goalCheckView(
+        {
+          ...recomp,
+          verdict: "on_track",
+          wording: "On track: weight steady, Waist down 1.6 cm, Body Fat down 1.2%",
+          waist: { direction: "down", change: -1.6 },
+          bodyFat: { direction: "down", change: -1.2 },
+        },
+        "kg",
+      ).signals,
+    ).toEqual([]);
+    expect(
+      goalCheckView(
+        {
+          ...recomp,
+          verdict: "wrong_way",
+          wording: "Going the wrong way: weight steady, but Waist up 2.9 cm and Body Fat up 1.2%",
+          waist: { direction: "up", change: 2.9 },
+          bodyFat: { direction: "up", change: 1.2 },
+        },
+        "kg",
+      ).signals,
+    ).toEqual([]);
+  });
+
+  // "Waist and strength not moving yet" names the steady Waist, but not how many Exercises went up
+  it("lists those it doesn't name, and a steady measure it names as not moving yet is named", () => {
+    expect(
+      goalCheckView(
+        {
+          ...recomp,
+          verdict: "on_track",
+          wording: "On track: weight steady, Waist down 1.6 cm",
+          waist: { direction: "down", change: -1.6 },
+          bodyFat: { direction: "steady", change: 0.2 },
+        },
+        "kg",
+      ).signals,
+    ).toEqual(["Body Fat steady"]);
+    expect(
+      goalCheckView(
+        {
+          ...recomp,
+          verdict: "on_track",
+          wording: "On track: weight steady, Waist and strength not moving yet",
+          waist: { direction: "steady", change: 0.2 },
+          strength: { up: 3, down: 3, compared: 9 },
+        },
+        "kg",
+      ).signals,
+    ).toEqual(["3 of 9 Exercises up, 3 down"]);
+  });
 });
