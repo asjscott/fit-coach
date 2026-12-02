@@ -87,7 +87,7 @@ The weekly weight change a Goal aims for, as a percentage of body weight: lose_f
 _Avoid_: Target weight loss, pace, goal rate (for the band)
 
 **Goal Check**:
-Whether the user's Goal is happening: their rate, a line fitted through every Weigh-in in the 28 days up to the latest as a percentage of their average weight a week, against the Goal's Target Rate. One verdict: On track, Slower than planned, Faster than planned or Going the wrong way, given only when each of the last 3 weeks, Monday to Sunday, has a Weigh-in; otherwise it names the week without one. Worked out live, at the top of Progress (ADR 0011).
+Whether the user's Goal is happening: their rate, a line fitted through every Weigh-in in the 28 days up to the latest as a percentage of their average weight a week, against the Goal's Target Rate. One verdict: On track, Slower than planned, Faster than planned or Going the wrong way, given only when each of the last 3 weeks, Monday to Sunday, has a Weigh-in; otherwise it names the week without one. Lose_fat and build_muscle are judged on weight alone, build_muscle with the strength signal beside it ("7 of 9 Exercises up"); recomp and athletic, with weight steady, on whether the Waist or Body Fat is going up. Worked out live, at the top of Progress (ADR 0011).
 _Avoid_: Progress check, status, score
 
 **Manual Workout**:
@@ -261,11 +261,11 @@ The day of the week Today asks for a Weigh-in, Monday unless the user chooses an
 _Avoid_: Weigh day, check-in day
 
 **Waist**:
-The user's waist measurement, entered optionally with any Weigh-in: at the navel, relaxed, tape level. In inches with lb and cm with kg, stored in cm. Progress charts it once there are 2. With weight held steady, it's what shows a recomp or athletic Goal working.
+The user's waist measurement, entered optionally with any Weigh-in: at the navel, relaxed, tape level. In inches with lb and cm with kg, stored in cm. Progress charts it once there are 2. Under 0.5 cm over 4 weeks is steady. With weight held steady, it's what shows a recomp or athletic Goal working.
 _Avoid_: Waistline, girth, measurements
 
 **Body Fat**:
-The user's body-fat percentage, as a smart scale shows it (3–60, to one decimal), entered optionally with any Weigh-in. Progress charts it once there are 2.
+The user's body-fat percentage, as a smart scale shows it (3–60, to one decimal), entered optionally with any Weigh-in. Progress charts it once there are 2. Under 1 point over 4 weeks is steady; it counts in the Goal Check for recomp and athletic only.
 _Avoid_: BF%, body composition, lean mass
 
 **Diet**:

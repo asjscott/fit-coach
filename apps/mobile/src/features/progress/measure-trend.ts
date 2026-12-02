@@ -1,5 +1,5 @@
 import { type TrendWeighIn, waistInUnit, waistUnitOf, type WeightUnit } from "@fit/shared";
-import { daysFrom } from "@fit/engines";
+import { BODY_FAT_STEADY, measureChange, WAIST_STEADY_CM } from "@fit/engines";
 import { weighInDateLabel } from "../nutrition/weigh-in";
 import { type ChartRange, lineChart, RANGE_OPTIONS } from "./chart";
 
@@ -15,6 +15,8 @@ const MEASURES: Record<
   Measure,
   {
     name: string;
+    // Under this much change over the 28 days is steady
+    steady: number;
     of: (weighIn: TrendWeighIn) => number | undefined;
     inUnit: (stored: number, unit: WeightUnit) => number;
     suffix: (unit: WeightUnit) => string;
@@ -22,12 +24,14 @@ const MEASURES: Record<
 > = {
   waist: {
     name: "waist",
+    steady: WAIST_STEADY_CM,
     of: ({ waistCm }) => waistCm,
     inUnit: waistInUnit,
     suffix: (unit) => ` ${waistUnitOf(unit)}`,
   },
   bodyFat: {
     name: "body fat",
+    steady: BODY_FAT_STEADY,
     of: ({ bodyFatPercent }) => bodyFatPercent,
     inUnit: (percent) => Math.round(percent * 10) / 10,
     suffix: () => "%",
@@ -35,9 +39,10 @@ const MEASURES: Record<
 };
 
 // The Waist or Body Fat chart on Progress (spec #226 stories 12 and 13): a dot for each Weigh-in that has the reading,
-// joined by a line, in the user's unit, with the change over the last 4 weeks as its headline: the latest reading less
-// the latest at least 28 days before it, as the weight trend reads its weeks, so null until a reading is that old.
-// null under 2 readings, when Progress leaves the chart out
+// joined by a line, in the user's unit, with the change over the last 4 weeks as its headline: the Goal Check's (story
+// 24), a line fitted through the readings in the 28 days up to the latest Weigh-in, so the headline and the verdict
+// agree; null without 2 readings in them at least 14 days apart. null under 2 readings, when Progress leaves the chart
+// out
 export function measureTrendView(
   weighIns: readonly TrendWeighIn[],
   measure: Measure,
@@ -45,23 +50,22 @@ export function measureTrendView(
   range: ChartRange,
   today: string,
 ) {
-  const { name, of, inUnit, suffix } = MEASURES[measure];
+  const { name, steady, of, inUnit, suffix } = MEASURES[measure];
   const readings = weighIns.flatMap((weighIn) => {
     const value = of(weighIn);
     return value === undefined ? [] : [{ date: weighIn.date, value }];
   });
   if (readings.length < 2) return null;
 
-  const latest = readings.at(-1)!;
-  const fourWeeksBefore = daysFrom(latest.date, -28);
-  const start = readings.filter(({ date }) => date <= fourWeeksBefore).at(-1);
+  const change = measureChange(readings, weighIns.at(-1)!.date, steady)?.change;
   const written = (value: number) => `${inUnit(value, unit).toLocaleString()}${suffix(unit)}`;
   const rangeLabel = RANGE_OPTIONS.find((option) => option.value === range)!.label;
 
   return {
-    change: start
-      ? { big: `${signed(inUnit(latest.value - start.value, unit))}${suffix(unit)}`, label: "over the last 4 weeks" }
-      : null,
+    change:
+      change === undefined
+        ? null
+        : { big: `${signed(inUnit(change, unit))}${suffix(unit)}`, label: "over the last 4 weeks" },
     // One a day, so the date names it
     chart: lineChart({
       points: readings.map(({ date, value }) => ({ id: date, date, value: inUnit(value, unit) })),

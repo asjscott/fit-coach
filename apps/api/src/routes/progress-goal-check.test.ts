@@ -1,6 +1,8 @@
 import { GoalCheck } from "@fit/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDED_PROFILE, type TestUser, useRouteTestApi } from "../test/route-test-api";
+import { at, upload } from "../test/uploads";
+import { lifted } from "../test/workouts";
 
 const api = useRouteTestApi();
 
@@ -100,6 +102,59 @@ describe("GET /progress/goal-check", () => {
 
     expect(await goalCheck(user)).toMatchObject({ state: "verdict" });
     expect(await goalCheck(other)).toMatchObject({ state: "missing_week", targetRate: { min: -0.25, max: 0.25 } });
+  });
+
+  // Spec #226 stories 24, 25, 30, 31 and 35: Waist, Body Fat and strength with the verdict
+  describe("with Waist, Body Fat and strength", () => {
+    const measured = async (user: TestUser, date: string, kg: number, waist: number, bodyFatPercent: number) => {
+      setNow(date);
+      const body = { weight: kg, unit: "kg", waist, bodyFatPercent };
+      expect((await user.put(`/weigh-ins/${date}`, body)).statusCode).toBe(200);
+    };
+    // A goblet squat of 5 reps at this load, the day before the clock
+    const squats = async (user: TestUser, date: string, kg: number) => {
+      setNow(date);
+      await upload(user, at(24, [{ slug: "goblet-squat", sets: [lifted(kg, 5)] }]));
+    };
+
+    // 80 kg from 2 September, onboarding's, to 30 September, with a Waist and Body Fat on the 9th and 30th:
+    // each down 1 over 21 days, 1.33 over 28. The goblet squat is up from 1 September, in the 28 days before the 28 up
+    // to the 30th, to 23 September
+    async function recompUser(goal: "recomp" | "build_muscle") {
+      const user = await api.signIn({ profile: { ...ONBOARDED_PROFILE, goal } });
+      await squats(user, "2026-09-02", 20);
+      await measured(user, "2026-09-09", 80, 90, 20);
+      await weighsIn(user, [["2026-09-16", 80]]);
+      await squats(user, "2026-09-24", 22);
+      await weighsIn(user, [["2026-09-23", 80]]);
+      await measured(user, "2026-09-30", 80, 89, 19);
+      return user;
+    }
+
+    it("judges recomp with weight steady on the Waist and Body Fat, naming what improved", async () => {
+      expect(await goalCheck(await recompUser("recomp"))).toEqual({
+        state: "verdict",
+        verdict: "on_track",
+        // The Waist in inches, as the user shows loads in lb: 1.33 cm is 0.52 in
+        wording: "On track: weight steady, waist down 0.5 in, body fat down 1.3%, 1 of 1 Exercises up",
+        percentPerWeek: 0,
+        targetRate: { min: -0.25, max: 0.25 },
+        waist: { direction: "down", change: -1.33 },
+        bodyFat: { direction: "down", change: -1.33 },
+        strength: { up: 1, down: 0, compared: 1 },
+      });
+    });
+
+    it("gives build_muscle the strength signal only", async () => {
+      expect(await goalCheck(await recompUser("build_muscle"))).toEqual({
+        state: "verdict",
+        verdict: "slower",
+        wording: "Slower than planned: 0% a week, 1 of 1 Exercises up",
+        percentPerWeek: 0,
+        targetRate: { min: 0.1, max: 0.5 },
+        strength: { up: 1, down: 0, compared: 1 },
+      });
+    });
   });
 
   it("is a 403 before onboarding", async () => {

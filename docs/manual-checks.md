@@ -24,6 +24,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Weigh-ins on any day (#233), on the phones' Release builds:** WD1–WD4.
 - **The Goal Check card (#228), on the phones' Release builds:** GC1–GC4.
 - **Waist and Body Fat (#227), on the phones' Release builds:** WB1–WB3.
+- **Waist, Body Fat and strength in the Goal Check (#229), on the phones' Release builds:** GS1–GS3.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -605,10 +606,21 @@ Needs an account with Weigh-ins over at least 5 weeks, in lb and in kg (Profile'
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **WB2** Out of range is refused with a message under its field, the rest kept: 15 in ("Must be 16 in or more"), 201 cm ("Must be 200 cm or less"), 2.9% ("Must be 3% or more"), 61% and 18.25% ("To one decimal, such as 18.5"). Leaving both blank saves the weight alone, as before.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **WB3** On an account that never entered either, Progress is as it was: no Waist or Body fat chart. With one Waist, still none; with a second, the Waist chart shows under the weight trend, and the Body fat chart under that once it has 2. Each headlines its change "over the last 4 weeks" once a reading is 4 weeks older than the latest (in in or cm, and in %), and tapping a dot shows its date and value. A second Weigh-in the same day without a Waist takes that day's Waist off the chart.
+- [ ] **WB3** On an account that never entered either, Progress is as it was: no Waist or Body fat chart. With one Waist, still none; with a second, the Waist chart shows under the weight trend, and the Body fat chart under that once it has 2. Each headlines its change "over the last 4 weeks", the line through its readings in the 28 days to the latest Weigh-in, once 2 of them are at least 14 days apart (in in or cm, and in %), and tapping a dot shows its date and value. A second Weigh-in the same day without a Waist takes that day's Waist off the chart.
   - iOS: Result: · Android: Result: · Notes:
 
 ---
+
+## Waist, Body Fat and strength in the Goal Check (#229)
+
+Needs accounts with a Weigh-in in each of the last 3 weeks, Waists and Body Fats at least 14 days apart within the last 4 weeks, and Workouts with the same Exercises in the 4 weeks before and the 4 weeks to the latest Weigh-in: one on recomp, one on athletic, one on build_muscle (Goals change through `PATCH /user`). While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **GS1** Recomp, weight steady: with the Waist down, the card reads "On track: weight steady, waist down 1.5 cm" (inches in lb), adding "body fat down 1.2%" and "7 of 9 Exercises up" when they improved; with nothing improved, "On track: weight steady, waist and strength not moving yet". Log a Waist up a few cm: "Going the wrong way: weight steady, but waist up 1 cm". Log a Body Fat down as well: back to On track, naming both. The Waist chart's "over the last 4 weeks" is the same number the card gives.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GS2** Athletic: the same, but strength leads: "On track: 7 of 9 Exercises up, weight steady". A deload week's lighter Sets don't count an Exercise down, and carries and Jumps aren't counted.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GS3** Build_muscle: the verdict on weight with the strength signal, "On track: +0.3% a week, 7 of 9 Exercises up, 1 down"; a Body Fat going up changes nothing. Lose_fat's card is the weight verdict alone.
+  - iOS: Result: · Android: Result: · Notes:
 
 ## Write-up
 

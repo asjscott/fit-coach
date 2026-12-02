@@ -54,23 +54,35 @@ describe("the Waist and Body Fat charts", () => {
     expect(view.details["2026-09-30"]!.value).toBe("19.2%");
   });
 
-  // Spec #226 story 12: the change over the last 4 weeks, from the latest reading at least 4 weeks before the latest
-  it("headlines the change over the last 4 weeks", () => {
-    // 7 Oct 86 cm less 9 Sep 87.5 cm, the latest at least 28 days before
-    expect(shown(measureTrendView(weighIns, "waist", "kg", "all", "2026-10-07")).change).toEqual({
-      big: "−1.5 cm",
-      label: "over the last 4 weeks",
+  // Spec #226 stories 12 and 24: the change over the last 4 weeks, the Goal Check's: a line fitted through the readings
+  // in the 28 days up to the latest Weigh-in
+  describe("over the last 4 weeks", () => {
+    // 7 September is 28 days before the latest Weigh-in on 5 October, outside them
+    const fourWeeks: TrendWeighIn[] = [
+      { date: "2026-09-07", week: "2026-09-07", kg: 80, waistCm: 95, bodyFatPercent: 25 },
+      { date: "2026-09-14", week: "2026-09-14", kg: 80, waistCm: 88, bodyFatPercent: 20 },
+      { date: "2026-09-28", week: "2026-09-28", kg: 80, waistCm: 87, bodyFatPercent: 19.5 },
+      { date: "2026-10-05", week: "2026-10-05", kg: 80 },
+    ];
+
+    it("headlines the fitted line's change over the 28 days", () => {
+      // 1 cm down in 14 days is 2 cm over 28
+      expect(shown(measureTrendView(fourWeeks, "waist", "kg", "all", "2026-10-07")).change).toEqual({
+        big: "−2 cm",
+        label: "over the last 4 weeks",
+      });
+      // 2 cm is 0.79 in
+      expect(shown(measureTrendView(fourWeeks, "waist", "lb", "all", "2026-10-07")).change!.big).toBe("−0.8 in");
+      expect(shown(measureTrendView(fourWeeks, "bodyFat", "kg", "all", "2026-10-07")).change!.big).toBe("−1%");
     });
-    // 1.5 cm is 0.59 in
-    expect(shown(measureTrendView(weighIns, "waist", "lb", "all", "2026-10-07")).change!.big).toBe("−0.6 in");
-    // 30 Sep 19.2% less 2 Sep 20%
-    expect(shown(measureTrendView(weighIns, "bodyFat", "kg", "all", "2026-10-07")).change!.big).toBe("−0.8%");
-  });
 
-  it("has no change until a reading is 4 weeks old", () => {
-    const recent = weighIns.slice(1, 4);
+    it("has no change without 2 readings in them at least 14 days apart", () => {
+      const closer = fourWeeks.map((weighIn) =>
+        weighIn.date === "2026-09-14" ? { ...weighIn, date: "2026-09-15" } : weighIn,
+      );
 
-    expect(shown(measureTrendView(recent, "waist", "kg", "all", "2026-10-07")).change).toBeNull();
+      expect(shown(measureTrendView(closer, "waist", "kg", "all", "2026-10-07")).change).toBeNull();
+    });
   });
 
   it("says so when the range has no readings", () => {
