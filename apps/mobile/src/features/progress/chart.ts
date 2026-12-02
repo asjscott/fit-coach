@@ -21,6 +21,8 @@ export type ChartLine = { id: string; date: string };
 export type ChartBand = { id: string; from: string; to: string };
 // A level held from its date until the next step's, the last until today; none where value is null
 export type ChartStep = { date: string; value: number | null };
+// A point on a trend line drawn through the points, such as a week's average weight
+export type ChartTrendPoint = { date: string; value: number };
 
 const AXIS_STEPS = [1, 2, 2.5, 5, 10];
 // The most steps up the value axis
@@ -76,13 +78,15 @@ function monthStarts(start: number, end: number) {
 
 // Where everything on a chart goes for the range: All from the first point to today, otherwise 3 or 6 months back from
 // today. Points, markers, lines and bands outside it are left out, a band starting before it cut at its edge. Steps draw a
-// level as a stepped line, in pieces broken where it has no value, the step before the range held from its start
+// level as a stepped line, in pieces broken where it has no value, the step before the range held from its start. The
+// points are joined by a line unless a trend is given, whose line is drawn through its own values in their place
 export function lineChart({
   points,
   markers = [],
   lines = [],
   bands = [],
   steps = [],
+  trend,
   range,
   today,
 }: {
@@ -91,6 +95,7 @@ export function lineChart({
   lines?: ChartLine[];
   bands?: ChartBand[];
   steps?: ChartStep[];
+  trend?: ChartTrendPoint[];
   range: ChartRange;
   today: string;
 }) {
@@ -110,7 +115,12 @@ export function lineChart({
     // The last on today itself still shows, as the line's end
     return to > from || (!next && to === from) ? [{ from, to, value }] : [];
   });
-  const values = [...shown.map((point) => point.value), ...held.flatMap(({ value }) => value ?? [])];
+  const trendShown = (trend ?? []).filter((point) => inRange(point.date));
+  const values = [
+    ...shown.map((point) => point.value),
+    ...held.flatMap(({ value }) => value ?? []),
+    ...trendShown.map((point) => point.value),
+  ];
   const axis = values.length ? valueAxis(values) : null;
   const yOf = (value: number) => (axis ? (value - axis.bottom) / (axis.top - axis.bottom) : 0.5);
   const xs = shown.map((point) => xOf(point.date));
@@ -142,6 +152,8 @@ export function lineChart({
       else pieces.push(level);
       return pieces;
     }, []),
+    trend: trendShown.map(({ date, value }) => ({ x: xOf(date), y: yOf(value) })),
+    joinsPoints: !trend,
     valueTicks: axis
       ? Array.from({ length: axis.steps + 1 }, (_, i) => ({
           at: i / axis.steps,

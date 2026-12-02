@@ -65,7 +65,8 @@ export function LogWeighInModal({ onClose }: { onClose: () => void }) {
         <ModalBody>
           <Stack spacing={4}>
             <Text color="muted">
-              Weigh yourself before breakfast. Your Daily Targets follow it, and another Weigh-in this week replaces it.
+              Weigh yourself before breakfast. Your Daily Targets follow it, and another Weigh-in the same day replaces
+              it.
             </Text>
             <FormControl isInvalid={!!error}>
               <Input>

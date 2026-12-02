@@ -125,6 +125,31 @@ describe("a Progress chart", () => {
     ]);
   });
 
+  // Spec #226 story 9: dots for each Weigh-in, and a line through each week's average in place of joining them
+  it("draws a trend line through its own values, in place of joining the points, taking them into the value axis", () => {
+    const chart = lineChart({
+      points: [point("2026-09-01", 80), point("2026-09-11", 79), point("2026-09-21", 78)],
+      trend: [
+        { date: "2026-07-01", value: 90 },
+        { date: "2026-09-06", value: 79.5 },
+        { date: "2026-09-21", value: 78.5 },
+      ],
+      range: "all",
+      today: "2026-10-01",
+    });
+
+    // The one before the range is left out
+    expect(chart.trend).toEqual([
+      { x: 5 / 30, y: 0.75 },
+      { x: 20 / 30, y: 0.25 },
+    ]);
+    expect(chart.joinsPoints).toBe(false);
+    expect(lineChart({ points: [point("2026-09-01", 80)], range: "all", today: "2026-10-01" })).toMatchObject({
+      trend: [],
+      joinsPoints: true,
+    });
+  });
+
   // A level, such as the Working Level (spec #214 story 55): held from each step until the next, the last until today
   it("draws a step line from each step to the next, the one before the range held from its start", () => {
     const chart = lineChart({

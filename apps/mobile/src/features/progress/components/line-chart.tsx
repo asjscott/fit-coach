@@ -34,7 +34,8 @@ const decorative = {
   "aria-hidden": true,
 } as const;
 
-// Progress's shared chart (spec #214): dated points joined by a line over a time axis, with solid vertical lines (Block
+// Progress's shared chart (spec #214): dated points joined by a line, or with a trend line of their own through them
+// (the weekly averages, spec #226), over a time axis, with solid vertical lines (Block
 // starts), dashed vertical markers (Assessments), shaded bands (deload weeks) and a dashed step line (the Working Level)
 // behind them. lineChart in ../chart places everything; this only draws it. Each point's slot, the part of the plot
 // nearer it than its neighbours, is its button. Markers and bands can be tapped too when given a handler, from a strip
@@ -173,7 +174,16 @@ export function LineChart({
                     strokeDasharray="6 4"
                   />
                 ))}
-                {chart.points.length > 1 ? (
+                {chart.trend.length > 1 ? (
+                  <Polyline
+                    points={chart.trend.map((corner) => `${xOf(corner.x)},${yOf(corner.y)}`).join(" ")}
+                    fill="none"
+                    stroke={colors.accent}
+                    strokeWidth={2}
+                    strokeLinejoin="round"
+                  />
+                ) : null}
+                {chart.joinsPoints && chart.points.length > 1 ? (
                   <Polyline
                     points={chart.points.map((point) => `${xOf(point.x)},${yOf(point.y)}`).join(" ")}
                     fill="none"

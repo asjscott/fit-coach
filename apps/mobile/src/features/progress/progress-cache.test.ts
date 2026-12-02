@@ -19,6 +19,10 @@ const trend: WeightTrend = {
     { date: "2026-09-02", week: "2026-08-31", kg: 80 },
     { date: "2026-09-09", week: "2026-09-07", kg: 79.4 },
   ],
+  weeklyAverages: [
+    { week: "2026-08-31", kg: 80 },
+    { week: "2026-09-07", kg: 79.4 },
+  ],
   sinceFirstKg: -0.6,
   lastFourWeeksKg: null,
 };
