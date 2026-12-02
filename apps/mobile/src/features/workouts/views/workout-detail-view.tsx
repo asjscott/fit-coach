@@ -1,9 +1,10 @@
-import { summarizeWorkout } from "@fit/engines";
+import { completesAssessment, summarizeWorkout } from "@fit/engines";
 import type { Pr, Workout, WorkoutExercise } from "@fit/shared";
 import { Stack as NavStack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ConfirmModal } from "@/components/choice-modal";
+import { LoadingButton } from "@/components/loading-button";
 import { Loading } from "@/components/loading";
 import { OverflowMenu } from "@/components/overflow-menu";
 import { Screen } from "@/components/screen";
@@ -16,12 +17,14 @@ import { errorMessage } from "@/utils/error-message";
 import { SetRow } from "../components/set-row";
 import { dateLabel, prLabel, recoveryWorkoutLabel, timeStat, volumeLabel, workoutTimesLabel } from "../format";
 import { useHistory } from "../history-provider";
+import { useWorkout } from "../hooks/use-workout";
 import { exerciseName, setReading } from "../library";
 import { useLogbook } from "../logbook-provider";
 import { useWeightUnit } from "@/features/user/current-user-provider";
 
 // The detail of a Workout from History: a Pending Workout from the Logbook, deleted
-// there (works offline), or an uploaded one from the list History loaded, deleted on the server
+// there (works offline), or an uploaded one from the list History loaded, deleted on the server. One older than History
+// has loaded, such as a Progress point's (#219), is asked for by its id
 export default function WorkoutDetailView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workouts, error, isLoading, refresh, deleteWorkout } = useHistory();
@@ -30,7 +33,9 @@ export default function WorkoutDetailView() {
   // Workout isn't in History in the moment between deleting and going back
   const [isDeleting, setIsDeleting] = useState(false);
   const pendingWorkout = pending.find((w) => w.id === id);
-  const workout = workouts?.find((w) => w.id === id);
+  const listed = workouts?.find((w) => w.id === id);
+  const fetched = useWorkout(id, !pendingWorkout && !listed && !isLoading);
+  const workout = listed ?? fetched.workout;
 
   // Opened directly (e.g. a web reload) before History has loaded
   useEffect(() => {
@@ -56,12 +61,15 @@ export default function WorkoutDetailView() {
       />
     );
   }
-  if (workout) return <WorkoutDetail workout={workout} onDelete={deleting(() => deleteWorkout(workout.id))} />;
+  if (workout) {
+    return <WorkoutDetail workout={workout} isUploaded onDelete={deleting(() => deleteWorkout(workout.id))} />;
+  }
   if (isDeleting) return <Screen edges={["bottom"]}>{null}</Screen>;
-  if (isLoading) return <Loading message="Loading Workout..." />;
+  if (isLoading || fetched.isLoading) return <Loading message="Loading Workout..." />;
+  const failed = fetched.error ?? error;
   return (
     <Screen edges={["bottom"]}>
-      <Text color={error ? "danger" : "muted"}>{error ?? "This Workout isn't in your History."}</Text>
+      <Text color={failed ? "danger" : "muted"}>{failed ?? "This Workout isn't in your History."}</Text>
     </Screen>
   );
 }
@@ -70,6 +78,8 @@ type WorkoutDetailProps = {
   workout: Workout;
   // A line under the times, e.g. that a Pending Workout hasn't uploaded yet
   note?: string;
+  // On the server, so an Assessment Workout's results can be opened
+  isUploaded?: boolean;
   // Deletes the Workout wherever it lives; rejects to leave it in place
   onDelete: () => Promise<void>;
 };
@@ -77,13 +87,16 @@ type WorkoutDetailProps = {
 // Titled with its date: the times, Volume, Sets and duration, then every Workout Exercise in order with its Sets.
 // Delete workout sits in the header menu, behind a confirmation. Takes the Workout and how to delete it, so an
 // uploaded or a Pending Workout can use it
-function WorkoutDetail({ workout, note, onDelete }: WorkoutDetailProps) {
+function WorkoutDetail({ workout, note, isUploaded = false, onDelete }: WorkoutDetailProps) {
   const unit = useWeightUnit();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const [confirming, setConfirming] = useState(false);
   const summary = summarizeWorkout(workout);
   const recoveryLabel = recoveryWorkoutLabel(workout);
+  // An Assessment Workout that made an Assessment, or an old A, whose B may have (#218): Today stops linking to its
+  // results once another Workout is logged, so they're always found here
+  const hasResults = isUploaded && (workout.assessment === "A" || completesAssessment(workout));
 
   const handleDelete = async () => {
     try {
@@ -124,6 +137,17 @@ function WorkoutDetail({ workout, note, onDelete }: WorkoutDetailProps) {
         <Stat value={String(summary.sets)} label="Sets" />
         <Stat {...timeStat(summary.durationMs)} label="Time" />
       </View>
+      {hasResults ? (
+        <LoadingButton
+          label="Assessment results"
+          icon="chevronRight"
+          action="secondary"
+          variant="outline"
+          fullWidth
+          style={styles.results}
+          onPress={() => router.push({ pathname: "/assessment-results", params: { workoutId: workout.id } })}
+        />
+      ) : null}
       {workout.workoutExercises.map((workoutExercise, i) => (
         <WorkoutExerciseSection
           key={`${workoutExercise.slug}-${i}`}
@@ -181,4 +205,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   exercise: { gap: spacing[2], paddingVertical: spacing[4], borderTopWidth: StyleSheet.hairlineWidth },
+  results: { marginBottom: spacing[4] },
 });

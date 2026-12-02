@@ -1,5 +1,5 @@
 import type { WithId } from "mongodb";
-import { findPrs, previousSets } from "@fit/engines";
+import { type ExerciseDone, findPrs, previousSets } from "@fit/engines";
 import { Workout, type PreviousSets, type Pr, type WorkoutsQuery } from "@fit/shared";
 import { db } from "./db";
 
@@ -98,6 +98,33 @@ export async function findPreviousSets(clerkUserId: string, slug: string): Promi
     { sort: { startedAt: -1, id: -1 } },
   );
   return newest && previousSets([toWorkout(newest)], slug);
+}
+
+// One of the user's Workouts, or null when it isn't theirs or doesn't exist
+export async function findWorkout(clerkUserId: string, id: string): Promise<Workout | null> {
+  const doc = await workouts.findOne({ clerkUserId, id });
+  return doc && toWorkout(doc);
+}
+
+// The user's Workouts with an Exercise, oldest first (ties broken by id), for its strength graph
+export async function findWorkoutsWith(clerkUserId: string, slug: string): Promise<Workout[]> {
+  const docs = await workouts
+    .find({ clerkUserId, "workoutExercises.slug": slug })
+    .sort({ startedAt: 1, id: 1 })
+    .toArray();
+  return docs.map(toWorkout);
+}
+
+// Each Exercise the user has logged Sets on, with the start of their first and latest Workout with it
+export async function exercisesDone(clerkUserId: string): Promise<ExerciseDone[]> {
+  const done = await workouts
+    .aggregate<{ _id: string; first: Date; last: Date }>([
+      { $match: { clerkUserId } },
+      { $unwind: "$workoutExercises" },
+      { $group: { _id: "$workoutExercises.slug", first: { $min: "$startedAt" }, last: { $max: "$startedAt" } } },
+    ])
+    .toArray();
+  return done.map(({ _id, first, last }) => ({ slug: _id, first: first.toISOString(), last: last.toISOString() }));
 }
 
 // Deletes the user's Workout; false when it isn't theirs or doesn't exist. No marker is

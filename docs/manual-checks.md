@@ -16,6 +16,11 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Mobility and the hold timer (#195), on the phones:** HT1–HT6, GF1–GF10, R2–R5, RX1.
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC1–WC4.
 - **Today polish (#213), on the phones' Release builds:** TP1–TP6.
+- **Progress tab and weight trend (#216), on the phones' Release builds:** PG1–PG7.
+- **Assessment results leave Today (#218), on the phones:** AR1–AR4.
+- **Strength graph (#219), on the phones' Release builds:** SG1–SG7.
+- **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
+- **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT6.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -445,15 +450,96 @@ Needs an account with History, and for TP3 and TP4 a Weekly Streak of at least 1
 
 - [ ] **TP1** At the bottom of Today, the last Workout is one row: "Last workout · Chest, back and quads · Yesterday ›", named by up to three of its most-credited Muscles as the Day Summary names it, with "Today", "Yesterday", the weekday within the week, then the date. A Mobility Workout reads "Mobility", a Walk and mobility "Walk and mobility". No Time, Sets, Volume, Exercise rows or "See History" under it. A long name wraps rather than running under the chevron.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **TP2** Tap the row: the Workout's detail opens, the same screen History opens for it, and Back returns to Today. Finish a Workout in airplane mode: the row names it, with "Waiting to sync" under it, and tapping it opens its detail with the waiting note. Force-quit with no Pending Workout and open the app in airplane mode: "Your last Workout needs a connection." A new account with no Workout still reads "Nothing yet. Your last Workout shows here once you finish one."
+- [ ] **TP2** Cold start, without opening Progress first. Tap the row: the Workout's detail opens over the tabs, the same screen History opens for it, and Back (or the edge swipe) returns to Today. The Progress tab then opens on Progress, not on the Workout. The same from a PR's "See workout ›" and the upload toast's "See workout". Finish a Workout in airplane mode: the row names it, with "Waiting to sync" under it, and tapping it opens its detail with the waiting note. Force-quit with no Pending Workout and open the app in airplane mode: "Your last Workout needs a connection." A new account with no Workout still reads "Nothing yet. Your last Workout shows here once you finish one."
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **TP3** With a Weekly Streak of N, "🔥 N" is at the right of the row with today's date at the top of Today, the same N as the Week Summary's streak tile. Tapping it does nothing. VoiceOver / TalkBack reads it as "N-week streak". With no streak (0), or in airplane mode, nothing is there and the date stands alone.
   - iOS: Result: · Android: Result: · Notes:
-- [ ] **TP4** This week has no "🔥 N-week streak" any more. "Last week ›" is still there on its own, and opens the week before's Week Summary. The Week Summary card and screen still show the streak as before.
+- [ ] **TP4** This week has no "🔥 N-week streak" any more. "Last week ›" is still there on its own, a plain link on the left with no grey row around it, and opens the week before's Week Summary. The Week Summary card and screen still show the streak as before.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **TP5** Log a Set and let the rest run out, with rest sound on: it beeps and vibrates as before at 3, 2, 1 and 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **TP6** Start a hold with a target on the hold screen, and run a Mobility Workout's guided flow: as a hold reaches its target, the screen still flashes (not with reduced motion on), beeps and vibrates.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Progress tab and weight trend (#216)
+
+Needs an account with several weekly Weigh-ins over a few months (the dev account's History seeded through the API, or yours), and one new account with only its onboarding Weigh-in. Light and dark for each, in lb and in kg.
+
+- [ ] **PG1** The third tab reads "Progress" with a chart icon. The first time it opens on Progress, with "Progress | History" at its top. Choose History, leave the tab, force-quit and reopen: it opens on History. Choose Progress again and it stays on Progress the same way.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG2** History under the switcher works as before: the weeks and their rings, Weekly Volume bars, scrolling and older weeks loading at the bottom, "Waiting to sync" on a Pending Workout. Tapping a Workout opens its detail over the tabs and Back returns to the tab, still on History. From Today, a PR's note and the Last workout row open the Workout's detail and Back returns to Today (TP2). Scrolled down, nothing shows between the Progress | History switcher and the content under it.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG3** Progress shows "Weight trend" with the change since the first Weigh-in and over the last 4 weeks ("−1.3 lb", with a real minus), then 3 months | 6 months | All on All, then a point for each Weigh-in joined by a line, months along the bottom and weights on the right, matching your Weigh-ins in your lb or kg setting. Switch the unit in Profile: the chart follows.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"). Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG5** 3 months and 6 months show only the Weigh-ins since then, the line starting at the left edge; a range with none says "No Weigh-ins in the last 3 months". All shows them all again.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same week replaces the first.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **PG7** With the chart loaded once, turn on airplane mode, force-quit and reopen on Progress: "No connection. Showing your charts as they last loaded." over the same chart, with Try again. With the Mac's API stopped instead: "Can't reach Fit Coach. …". Sign out, sign in as another account without opening the tab, turn on airplane mode, then open Progress: none of the first account's chart, and "The weight trend needs a connection."
+  - iOS: Result: · Android: Result: · Notes:
+
+## Assessment results leave Today (#218)
+
+Needs an account that has just done its Assessment Workout, with nothing logged since, and History scrolled far enough back for an older Assessment Workout in AR4 (or a second Assessment done since). Light and dark for each.
+
+- [ ] **AR1** Right after the Assessment Workout uploads, Today shows "Assessment results ›" and it opens the results, Working Levels included. Leave and come back: still there.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR2** Finish any other Workout (a Planned one, a Manual one, a Recovery Workout): back on Today, "Assessment results" is gone, and stays gone once it syncs. Again with a past Workout logged for a day before the Assessment: it goes too. In airplane mode, a Workout still Pending ends it as well.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR3** With the results still on Today, dismiss them (×): they stay gone after leaving Today and force-quitting.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **AR4** Open the Assessment Workout in History: "Assessment results ›" sits under Volume, Sets and Time and opens that Assessment's results. For an older Assessment, its tests show and no Starting Working Levels. Back returns to the Workout. A Workout that isn't an Assessment Workout, or one still waiting to sync, has no such link.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Strength graph (#219)
+
+Needs an account with Workouts over a few months: weighted, bodyweight and timed Exercises, a weighted Ballistic one (kettlebell swings), a carry, a ladder's easier then harder variant (push-ups, then decline push-ups), and a Workout older than 8 weeks (the dev account's History seeded through the API, or yours). Some Working Level moves since M12 shipped, ideally a deload week. Light and dark for each, in lb and in kg.
+
+- [ ] **SG1** Under the weight trend, "Strength" opens on the Exercise you did most recently. The picker lists every Exercise you've logged Sets on, most recent first, with no carry. Pick another, scrolled down to the graph: its graph shows where the last one was, with no jump in the page. Scrolled to the bottom, switch between an Exercise with Assessment dots and one without (a longer and a shorter hint under the chart): the page doesn't move. Leave the tab, force-quit and reopen: it opens on the one you picked.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG2** A weighted Exercise reads "Best estimated max from each Workout" with a point per Workout, matching your best Set of 12 reps or fewer by Epley; each PR's Workout is higher than every point before it. A bodyweight one reads "Most reps in a Set", a timed one "Longest Set in seconds", kettlebell swings "Heaviest load for 8 reps". Switch the unit in Profile: the values on the right follow.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG3** Tap a point: the panel shows its Set and date ("100 kg × 5 · 3 Dec") and "Open Workout", which opens that Workout's detail; Back returns to Progress. Tapping a point, a deload bar or empty space never moves the page: the panel keeps its height. Again with a point from a Workout older than 8 weeks: its detail opens too, not "This Workout isn't in your History."
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG4** An Exercise whose Working Level has moved since M12 shows it as a dashed stepped line, stepping where it moved, running to today; in a deload week it dips for that week and comes back up the Monday after, unless it moves again in the week after (a retest the next day, say): then it goes straight from the dip to that move, with no one-day spike. A Workout's move the day before a retest (the new Block's first Workout, done before the retest) isn't drawn either: the line goes straight to the retest's level. An Exercise with no logged moves has no line, and the hint under the chart doesn't mention one.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG5** The harder ladder variant has its own graph, reading "Moved up from Push-up on 3 Dec" with the date of its first Workout; the easier one's graph has only its own points. An Exercise with one Workout shows its single point.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG6** 3 months | 6 months | All work as on the weight trend, the Working Level line held from the range's left edge.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **SG7** With the graph loaded once, turn on airplane mode, force-quit and reopen on Progress: the same Exercise's graph under the banner. Pick an Exercise never opened online: "This Exercise's graph needs a connection." Sign out, sign in as another account, airplane mode, open Progress: none of the first account's graph, and "The strength graph needs a connection."
+  - iOS: Result: · Android: Result: · Notes:
+
+## Blocks, deloads and Assessments on the strength graph (#220)
+
+Needs an account with an Assessment at least 6 weeks ago and a retest since, a Workout of a tested Exercise in most weeks, and an Exercise no Assessment tested (the dev account seeded through the API, or yours). Light and dark.
+
+- [ ] **BG1** On a tested Exercise's graph (All), a solid vertical line starts each Block: the Monday of each Assessment's week, then every 5 weeks until the retest's week starts a new one. The hint under the chart says "A solid line starts each Block."
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG2** Each deload week (the 5th of a Block the retest didn't cut short) is shaded across the plot, with a bar above it. Tap the bar: the panel reads "Deload" and the week's dates, and the shading darkens. Tap a point: the panel goes back to its Set.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG3** A dashed line with a dot above the plot marks each Assessment on the day it finished. Tap the first dot: that Assessment's results open (its top Sets, not the retest's); Back returns to Progress. The retest's dot opens the retest's results with its Working Levels.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **BG4** The Exercise no Assessment tested has the Block lines and deload shading but no Assessment dots. 3 months | 6 months leave out lines, shading and dots before the range, a deload week cut at its left edge. With VoiceOver / TalkBack, the bars read "Deload, <dates>" and the dots "Assessment on <date>, open its results".
+  - iOS: Result: · Android: Result: · Notes:
+
+## Measured TDEE on Progress, Profile and the Week Summary (#221)
+
+Needs accounts in each state of Measured TDEE, seeded through the API on a movable clock (`DEV_NOW`) as `routes/measured-tdee.test.ts` does: a new one (1 Weigh-in), one with 4 Weigh-ins 2 weeks apart, one with food logged on under 80% of days, one whose value is too far from the estimate (eat 1,200 kcal a day at a steady weight), one the week its 4th Weigh-in qualified (targets still moving), one a week later (landed), one whose logging then lapsed, and one whose data already qualifies but has had no Weigh-in since M12 (seed its Weigh-ins and food before the API runs M12's code, or straight into the database). Light and dark for each.
+
+- [ ] **MT1** Progress shows "Measured TDEE" between the weight trend and the strength graph. Not yet: "Needs 4 Weigh-ins and 3 weeks of food: 1 of 4 so far" for the new account; "…: 14 of 21 days so far" for 2 weeks; "Needs food logged on 17 of 21 days: 15 so far" (its own numbers) for the lapsed logger; each with "Until then your targets start from your Activity Level's estimate, 2,406 kcal a day." under it. In use: "Your data: 2,700 kcal a day", with "Your targets are moving to it, 150 kcal a week: they start from 2,556 now." the first week and "Your targets start from it, in place of your Activity Level's estimate of 2,406." once landed. Too far: "Your data gives 1,650 kcal a day, too far from the estimate to trust yet". The numbers read in the phone's locale ("2,700").
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT2** Profile's Nutrition starts with "Targets": "From your data (2,700 kcal)" once landed, "Moving to your data (2,700 kcal)" the week before, "From your Activity Level" without one, and "Moving back to your Activity Level" for the account whose logging lapsed. For the too-far account, "Your data gives 1,650 kcal, too far from the estimate to trust yet" under the row. Activity Level is still under it and still opens its picker and saves.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT3** With Progress loaded once, turn on airplane mode, force-quit and reopen on Progress: the TDEE card shows the same as before. Sign out, sign in as another account, airplane mode before Progress loads: none of the first account's card.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT4** Open the Week Summary screen for the week Measured TDEE started: a "Targets" card at the bottom reads "Your targets went up 160 kcal: your data says you burn 2,700 a day". The week it landed says the same with that week's change; the week logging lapsed "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn"; the week after "Your targets went down 160 kcal, back towards your Activity Level's estimate". A week where nothing changed has no Targets card.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT5** On a Sunday evening, the Week Summary card on Today for a week Measured TDEE changed the targets says nothing about it: its bars are as for any week.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **MT6** The account whose data qualifies but has had no Weigh-in since M12 (as after M12 ships): the card reads "Your data: 2,700 kcal a day" with "Your targets start moving to it at your next Weigh-in, 150 kcal a week: they start from 2,406 now." Profile's Targets row reads "From your Activity Level" with "Your data gives 2,700 kcal: your targets start moving to it at your next Weigh-in" under it. Log a Weigh-in: the card and Profile change to "moving to it", and today's targets move by at most 150 kcal.
   - iOS: Result: · Android: Result: · Notes:
 
 ## When the server isn't answering (#170, #174)

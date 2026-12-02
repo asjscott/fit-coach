@@ -1,4 +1,4 @@
-import type { NutritionWeek } from "@fit/shared";
+import type { Goal, MeasuredTdee, NutritionWeek } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { latestWeekSummaryMonday, weekSummary, type WeekSummaryInput } from "./week-summary";
 
@@ -35,6 +35,7 @@ const input = (parts: Partial<WeekSummaryInput> = {}): WeekSummaryInput => ({
   weighIn: null,
   checkIns: [],
   checkInsBefore: [],
+  targets: { week: null, before: null },
   ...parts,
 });
 
@@ -75,5 +76,86 @@ describe("weekSummary, the food averages", () => {
         { date: "2026-11-26", kcal: 2700, state: "in" },
       ],
     });
+  });
+});
+
+// Spec #214 story 39: one line when Measured TDEE moved the kcal target that week, or started or stopped being used
+describe("weekSummary, the targets change", () => {
+  const value = (kcal: number) => ({ kind: "value", kcal }) as const;
+  const notEnough = { kind: "not_enough_weigh_ins", weighIns: 3, needed: 4 } as const;
+  const week = (measuredTdee: MeasuredTdee, previousStartingKcal: number, startingKcal: number) => ({
+    measuredTdee,
+    previousStartingKcal,
+    startingKcal,
+  });
+  const targetsChange = (targets: WeekSummaryInput["targets"], goal: Goal = "recomp") =>
+    weekSummary(input({ targets, goal })).targetsChange;
+
+  it("says how far the kcal target moved towards a changed Measured TDEE", () => {
+    expect(targetsChange({ week: week(value(2730), 2850, 2730), before: { measuredTdee: value(2850) } })).toEqual({
+      why: "changed",
+      changeKcal: -120,
+      measuredTdee: value(2730),
+      line: "Your targets went down 120 kcal: your data says you burn 2,730 a day",
+    });
+  });
+
+  it("moves the kcal target as the Goal sets it from the starting kcal", () => {
+    // Building muscle is +10%: 2,860 to 3,025 rounds to 2,860 and 3,030
+    expect(
+      targetsChange({ week: week(value(3100), 2600, 2750), before: { measuredTdee: value(3100) } }, "build_muscle"),
+    ).toMatchObject({ changeKcal: 170, line: "Your targets went up 170 kcal: your data says you burn 3,100 a day" });
+  });
+
+  it("says Measured TDEE started being used", () => {
+    expect(targetsChange({ week: week(value(2850), 2600, 2750), before: { measuredTdee: notEnough } })).toEqual({
+      why: "started",
+      changeKcal: 150,
+      measuredTdee: value(2850),
+      line: "Your targets went up 150 kcal: your data says you burn 2,850 a day",
+    });
+  });
+
+  it("says it started even on the user's first week saved, or when the target didn't move", () => {
+    expect(targetsChange({ week: week(value(2600), 2600, 2600), before: null })).toMatchObject({
+      why: "started",
+      changeKcal: 0,
+      line: "Your targets now start from your data: it says you burn 2,600 a day",
+    });
+  });
+
+  it("says Measured TDEE stopped being used for want of data", () => {
+    expect(targetsChange({ week: week(notEnough, 2850, 2700), before: { measuredTdee: value(2850) } })).toEqual({
+      why: "stopped",
+      changeKcal: -150,
+      measuredTdee: notEnough,
+      line: "Your targets went down 150 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn",
+    });
+  });
+
+  it("says Measured TDEE stopped being used for coming out too far from the estimate", () => {
+    const ignored = { kind: "outside_guard", kcal: 1650, estimateKcal: 2400 } as const;
+    expect(targetsChange({ week: week(ignored, 2400, 2400), before: { measuredTdee: value(2400) } })).toMatchObject({
+      why: "stopped",
+      changeKcal: 0,
+      line: "Your targets are back on your Activity Level's estimate: your data gave 1,650 a day, too far from it to trust",
+    });
+  });
+
+  it("says the kcal target is still stepping back to the estimate", () => {
+    expect(targetsChange({ week: week(notEnough, 2700, 2600), before: { measuredTdee: notEnough } })).toMatchObject({
+      why: "back_to_estimate",
+      changeKcal: -100,
+      line: "Your targets went down 100 kcal, back towards your Activity Level's estimate",
+    });
+  });
+
+  it("is absent when nothing changed: no week saved, or the target held either way", () => {
+    expect(targetsChange({ week: null, before: { measuredTdee: value(2850) } })).toBeUndefined();
+    expect(
+      targetsChange({ week: week(value(2850), 2850, 2850), before: { measuredTdee: value(2850) } }),
+    ).toBeUndefined();
+    expect(targetsChange({ week: week(notEnough, 2600, 2600), before: { measuredTdee: notEnough } })).toBeUndefined();
+    expect(targetsChange({ week: week(notEnough, 2600, 2600), before: null })).toBeUndefined();
   });
 });

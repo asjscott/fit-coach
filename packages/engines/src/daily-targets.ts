@@ -30,13 +30,36 @@ const WATER_ML_PER_KG = 35;
 
 const toNearest = (value: number, step: number) => Math.round(value / step) * step;
 
-// The user's Daily Targets, the same every day (spec #158). Mifflin-St Jeor × the Activity Level, set by the Goal;
-// the macros from the body weight, with carbs filling the rest of the calories. Only the server calls this
-export function dailyTargets(profile: TargetsProfile, weightKg: number, today: string): DailyTargets {
+// Mifflin-St Jeor's BMR, in kcal a day
+function bmrOf(profile: TargetsProfile, weightKg: number, today: string): number {
   const age = Number(today.slice(0, 4)) - profile.birthYear;
-  const bmr = 10 * weightKg + 6.25 * profile.heightCm - 5 * age + (profile.gender === "male" ? 5 : -161);
-  const activity = ACTIVITY_PER_MILLE[profile.activityLevel ?? DEFAULT_ACTIVITY_LEVEL];
-  const kcal = toNearest((bmr * activity * GOAL_PERCENT[profile.goal]) / 100_000, 10);
+  return 10 * weightKg + 6.25 * profile.heightCm - 5 * age + (profile.gender === "male" ? 5 : -161);
+}
+
+const activityOf = (profile: TargetsProfile) => ACTIVITY_PER_MILLE[profile.activityLevel ?? DEFAULT_ACTIVITY_LEVEL];
+
+// What the Activity Level says the user burns: Mifflin-St Jeor × the Activity Level, to the kcal. Measured TDEE is
+// judged against it and the Daily Targets go back to it without one (ADR 0010)
+export function activityLevelEstimate(profile: TargetsProfile, weightKg: number, today: string): number {
+  return Math.round((bmrOf(profile, weightKg, today) * activityOf(profile)) / 1000);
+}
+
+// The kcal target from a starting kcal a day: the Goal's adjustment on it, to 10 kcal
+export const goalKcal = (startingKcal: number, goal: Goal) => toNearest((startingKcal * GOAL_PERCENT[goal]) / 100, 10);
+
+// The user's Daily Targets, the same every day (spec #158). Mifflin-St Jeor × the Activity Level, set by the Goal;
+// the macros from the body weight, with carbs filling the rest of the calories. A starting kcal, from Measured TDEE,
+// takes the place of Mifflin-St Jeor × the Activity Level (ADR 0010). Only the server calls this
+export function dailyTargets(
+  profile: TargetsProfile,
+  weightKg: number,
+  today: string,
+  startingKcal?: number,
+): DailyTargets {
+  const kcal =
+    startingKcal === undefined
+      ? toNearest((bmrOf(profile, weightKg, today) * activityOf(profile) * GOAL_PERCENT[profile.goal]) / 100_000, 10)
+      : goalKcal(startingKcal, profile.goal);
 
   const proteinG = Math.round(PROTEIN_G_PER_KG[profile.goal] * weightKg);
   const fatG = Math.round(FAT_G_PER_KG * weightKg);

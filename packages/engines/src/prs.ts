@@ -32,13 +32,27 @@ function setValue(set: LoggedSet, measure: PrMeasure): number | null {
   return measure === "seconds" ? set.seconds : null;
 }
 
+// A Workout's best Set of an Exercise by this measure and what it's worth, or null when none counts. The strength
+// graph plots this per Workout, so a PR is always its highest point so far (spec #214 story 47)
+export function bestSet(
+  { workoutExercises }: WorkoutWithExercises,
+  slug: string,
+  measure: PrMeasure,
+): { set: LoggedSet; value: number } | null {
+  let best: { set: LoggedSet; value: number } | null = null;
+  for (const workoutExercise of workoutExercises) {
+    if (workoutExercise.slug !== slug) continue;
+    for (const set of workoutExercise.sets) {
+      const value = setValue(set, measure);
+      if (value !== null && (!best || value > best.value)) best = { set, value };
+    }
+  }
+  return best;
+}
+
 // The best Set of an Exercise across these Workouts by this measure, or null when none counts
 function bestOf(workouts: WorkoutWithExercises[], slug: string, measure: PrMeasure): number | null {
-  const values = workouts
-    .flatMap(({ workoutExercises }) => workoutExercises)
-    .filter((workoutExercise) => workoutExercise.slug === slug)
-    .flatMap(({ sets }) => sets.map((set) => setValue(set, measure)))
-    .filter((value) => value !== null);
+  const values = workouts.flatMap((workout) => bestSet(workout, slug, measure)?.value ?? []);
   return values.length ? Math.max(...values) : null;
 }
 

@@ -1,4 +1,5 @@
 import type { Assessment, Workout, WorkoutExercise } from "@fit/shared";
+import { daysFrom } from "./local-dates";
 import { mondayBefore, mondayOf } from "./week-ledger";
 
 // A Block's length in weeks, its last the deload week. M6 tunes it here
@@ -26,9 +27,42 @@ export function weekOfBlock(
   return { week, deload: week === BLOCK_WEEKS };
 }
 
+// A deload week, its Monday to its Sunday
+export type DeloadWeek = { from: string; to: string };
+
+// Every Block start and deload week up to this week, oldest first, as weekOfBlock reads each week with the Assessment
+// that was newest then (spec #214 stories 59 and 60). Each Assessment starts a Block on its week's Monday, then another
+// every BLOCK_WEEKS weeks until the next Assessment's week starts one early, cutting short the Block before and any
+// deload week it hadn't reached. A deload week shows from its Monday; a Block from its first day
+export function blocksUntil(
+  assessments: readonly Pick<Assessment, "lastStartedAt">[],
+  now: Date,
+  timeZone: string,
+): { blockStarts: string[]; deloadWeeks: DeloadWeek[] } {
+  const thisMonday = mondayOf(now, timeZone);
+  const anchors = [...new Set(assessments.map(({ lastStartedAt }) => mondayOf(new Date(lastStartedAt), timeZone)))]
+    .filter((monday) => monday <= thisMonday)
+    .sort();
+  const blockStarts: string[] = [];
+  const deloadWeeks: DeloadWeek[] = [];
+  anchors.forEach((anchor, i) => {
+    const until = anchors[i + 1] ?? daysFrom(thisMonday, 1);
+    for (let start = anchor; start < until; start = daysFrom(start, BLOCK_WEEKS * 7)) {
+      blockStarts.push(start);
+      const deload = daysFrom(start, (BLOCK_WEEKS - 1) * 7);
+      if (deload < until) deloadWeeks.push({ from: deload, to: daysFrom(deload, 6) });
+    }
+  });
+  return { blockStarts, deloadWeeks };
+}
+
 type RetakeWorkout = Pick<Workout, "startedAt" | "assessment"> & {
   workoutExercises: readonly Pick<WorkoutExercise, "slug" | "sets">[];
 };
+
+// The Exercises an Assessment tested: those of the Patterns it didn't estimate
+export const testedSlugs = ({ patterns }: Pick<Assessment, "patterns">): string[] =>
+  Object.values(patterns).flatMap((pattern) => (pattern.estimated ? [] : [pattern.slug]));
 
 // The Exercises whose Working Levels a retake keeps (#137, story 71): those with Sets logged in the last Block, the
 // BLOCK_WEEKS weeks up to the retake's first Workout, that the retake didn't test. Every other level takes the retake's. An
@@ -46,9 +80,7 @@ export function keptByRetake({
 }): Set<string> {
   let blockStart = mondayOf(new Date(firstStartedAt), timeZone);
   for (let week = 1; week < BLOCK_WEEKS; week++) blockStart = mondayBefore(blockStart);
-  const tested = new Set(
-    Object.values(assessment.patterns).flatMap((pattern) => (pattern.estimated ? [] : [pattern.slug])),
-  );
+  const tested = new Set(testedSlugs(assessment));
   const trained = workouts
     .filter(
       ({ startedAt, assessment: part }) =>

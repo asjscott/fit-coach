@@ -1,4 +1,4 @@
-import { inUnitToStep, type WeightUnit } from "@fit/shared";
+import { inUnitToStep, type TargetsChange, type WeightUnit } from "@fit/shared";
 import { RANGE_STATE_WORDS, type RangeState } from "./nutrition-ranges";
 
 type Average = RangeState["state"];
@@ -69,4 +69,25 @@ export function weekVerdict(week: WeekVerdictInput): WeekVerdict {
   const workouts = full(week) ? "every Workout done" : `${done} of ${planned} Workouts done`;
   const parts = [workouts, foodClause(week), weightClause(week)].filter((part) => part !== null);
   return { sentence, line: clauses(parts) };
+}
+
+const kcalWords = (kcal: number) => kcal.toLocaleString("en");
+
+// The Coach's line on what the week's Weigh-in did to the targets (spec #214 story 39): how far they moved, and why.
+// "Your targets went down 120 kcal: your data says you burn 2,730 a day"
+export function targetsChangeLine({ why, changeKcal, measuredTdee }: Omit<TargetsChange, "line">): string {
+  const moved = `Your targets went ${changeKcal > 0 ? "up" : "down"} ${kcalWords(Math.abs(changeKcal))} kcal`;
+  if (measuredTdee.kind === "value") {
+    const burn = kcalWords(measuredTdee.kcal);
+    return changeKcal
+      ? `${moved}: your data says you burn ${burn} a day`
+      : `Your targets now start from your data: it says you burn ${burn} a day`;
+  }
+  const back = changeKcal
+    ? `${moved}, back towards your Activity Level's estimate`
+    : "Your targets are back on your Activity Level's estimate";
+  if (why !== "stopped") return back;
+  return measuredTdee.kind === "outside_guard"
+    ? `${back}: your data gave ${kcalWords(measuredTdee.kcal)} a day, too far from it to trust`
+    : `${back}: your Weigh-ins and food no longer say what you burn`;
 }

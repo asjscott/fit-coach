@@ -28,6 +28,10 @@ export const dateLabel = (iso: string) =>
     year: "numeric",
   });
 
+// A day and month in the phone's language, for a date within a chart: "3 Dec"
+export const dayMonthLabel = (iso: string, locale?: string) =>
+  new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
+
 // The phone's own 12- or 24-hour setting, which the locale alone can disagree with. Unknown in some browsers. Read each
 // time, as Android can change it while the app runs
 export const uses24HourClock = () => getCalendars()[0].uses24hourClock ?? undefined;

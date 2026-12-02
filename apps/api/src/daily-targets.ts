@@ -1,8 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import { dailyTargets, localDateOf } from "@fit/engines";
-import { type DailyTargets, UserProfile } from "@fit/shared";
+import { dailyTargets } from "@fit/engines";
+import type { DailyTargets } from "@fit/shared";
 import { db } from "./db";
 import { upsertRacing } from "./duplicate-key";
+import { type OnboardedDoc, startingKcalOf, targetsProfileOf, todayOf } from "./measured-tdee";
 import { findUser } from "./users";
 
 // The shape of a daily targets document in MongoDB: the last Daily Targets a user's local date had (spec #188)
@@ -15,24 +16,11 @@ export async function ensureDailyTargetsIndexes() {
   await keptTargets.createIndex({ clerkUserId: 1, date: 1 }, { unique: true });
 }
 
-// What the targets are worked out from. Onboarding requires all but the Activity Level and the fibre target
-const TargetsProfile = UserProfile.pick({
-  gender: true,
-  birthYear: true,
-  heightCm: true,
-  weightKg: true,
-  goal: true,
-  activityLevel: true,
-  fibreTargetG: true,
-});
-
-type OnboardedDoc = NonNullable<Awaited<ReturnType<typeof findUser>>>;
-
-const todayOf = (user: OnboardedDoc) => localDateOf(new Date(), user.timeZone ?? "UTC");
-
-function currentTargets(user: OnboardedDoc, today: string): DailyTargets {
-  const { weightKg, ...profile } = TargetsProfile.parse(user.profile);
-  return dailyTargets(profile, weightKg, today);
+// Today's Daily Targets as they are now: from the user's latest Weigh-in, Activity Level and Goal, or from Measured TDEE
+// once it's in use (ADR 0010)
+async function currentTargets(user: OnboardedDoc, today: string): Promise<DailyTargets> {
+  const { profile, weightKg } = targetsProfileOf(user);
+  return dailyTargets(profile, weightKg, today, await startingKcalOf(user));
 }
 
 // Stores today's Daily Targets, today being today in the user's timezone, so they stand once the day is over. Called
@@ -42,7 +30,7 @@ export async function keepTodaysTargets(clerkUserId: string): Promise<void> {
     const user = await findUser(clerkUserId);
     if (!user?.onboardedAt) return null;
     const date = todayOf(user);
-    return { date, targets: currentTargets(user, date) };
+    return { date, targets: await currentTargets(user, date) };
   };
   let today = await latest();
   while (today) {
@@ -68,7 +56,8 @@ export async function targetsOnDates(user: OnboardedDoc, dates: string[]): Promi
   const today = todayOf(user);
   if (dates.includes(today)) await keepTodaysTargets(user.clerkUserId);
   const past = dates.filter((date) => date <= today).sort();
-  if (!past.length) return dates.map(() => currentTargets(user, today));
+  const current = await currentTargets(user, today);
+  if (!past.length) return dates.map(() => current);
   const { clerkUserId } = user;
   const [before, within] = await Promise.all([
     keptTargets.findOne({ clerkUserId, date: { $lt: past[0] } }, { sort: { date: -1 } }),
@@ -81,6 +70,6 @@ export async function targetsOnDates(user: OnboardedDoc, dates: string[]): Promi
   const kept = before ? [...within, before] : within;
   return dates.map((date) => {
     const nearest = date <= today ? kept.find((doc) => doc.date <= date) : undefined;
-    return nearest?.targets ?? currentTargets(user, today);
+    return nearest?.targets ?? current;
   });
 }

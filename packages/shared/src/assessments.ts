@@ -87,6 +87,11 @@ export const WorkingLevel = z.discriminatedUnion("unit", [
 ]);
 export type WorkingLevel = z.infer<typeof WorkingLevel>;
 
-// GET /assessments/latest: the newest Assessment with the Working Levels it set, or null before the first
-export const LatestAssessment = z.object({ assessment: Assessment, workingLevels: z.array(WorkingLevel) }).nullable();
+// An Assessment's results: the Assessment and, for the newest, the Working Levels it set as they are now. An older
+// one's were replaced by a newer Assessment's, so it has none
+export const AssessmentResults = z.object({ assessment: Assessment, workingLevels: z.array(WorkingLevel) });
+export type AssessmentResults = z.infer<typeof AssessmentResults>;
+
+// GET /assessments/latest: the newest Assessment's results, or null before the first
+export const LatestAssessment = AssessmentResults.nullable();
 export type LatestAssessment = z.infer<typeof LatestAssessment>;

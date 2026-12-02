@@ -169,8 +169,9 @@ ones still parse, sync and pair, but none is started any more.
 ```text
 Today offer (packages/engines/src/assessment-offer.ts assessmentOffer, rendered by
   apps/mobile/src/features/today/components/assessment-section.tsx): start, naming the untested
-  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link,
-  each dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
+  Patterns / unavailable (canAssess: no Pattern has a test) / "Results once synced" (pendingAssessment) / Results link
+  while no other Workout was logged (latest Set's loggedAt) after the Assessment's lastStartedAt (#218), each
+  dismissable (hooks/use-dismissed-offer.ts, keyed by offerKey). Tests from hooks/use-chosen-tests.ts
 Retake: Profile (features/user/views/profile-view.tsx) starts it, unless canAssess is false
 Starting (features/assessment/hooks/use-start-assessment.ts → Logbook.startAssessment in packages/engines/src/logbook.ts)
   └─ chooseTests (packages/engines/src/assessment-tests.ts): ranked list per Pattern, first available and safe;
@@ -189,8 +190,10 @@ Server (apps/api/src/assessments.ts assessIfComplete, called by POST /workouts i
        ├─ Working Levels: packages/engines/src/working-levels.ts seedWorkingLevels; the shape is WorkingLevel in
        │  packages/shared/src/assessments.ts, the rep ranges repRange beside the seeding
        └─ Epley both ways: packages/engines/src/e1rm.ts
-GET /assessments/latest (routes/assessments.ts) → features/assessment/hooks/use-latest-assessment.ts
-Results: features/assessment/views/assessment-results-view.tsx (route assessment-results), grouped by
+GET /assessments/latest, /assessments/:id, /assessments/by-workout/:workoutId (routes/assessments.ts; an older
+  Assessment's workingLevels are [], a newer one replaced them) → features/assessment/hooks/use-assessment-results.ts
+Results: features/assessment/views/assessment-results-view.tsx (route assessment-results; `?id=` an Assessment's id or
+  `?workoutId=` one of its Workouts, the newest without; a Workout's detail in History links with workoutId), grouped by
   packages/engines/src/working-level-sections.ts
 Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in workouts.ts
 ```
@@ -205,6 +208,11 @@ Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in w
   (the stored one, as a retried onboarding save sends, is taken). A Weigh-in never touches Working Levels. The date
   window (today and the 6 days before, in the user's timezone) is `loggableDates` / `isLoggableDate` in `@fit/engines`,
   for Food Entries and water too; routes check it with `requireLoggableDate` (`apps/api/src/loggable-date.ts`).
+- **The Daily Targets' kcal start from Measured TDEE once it's in use** (#217, ADR 0010, `apps/api/src/measured-tdee.ts`):
+  `PUT /weigh-ins/:date` runs `recalculateMeasuredTdee` for the latest Weigh-in's week before `keepTodaysTargets`, which
+  passes the latest week's `startingKcal` to `dailyTargets` (none while `onEstimate`). Food logging never recalculates
+  it. `GET /user`'s `targetsStart` says where they start from. Route tests walk a fake clock a day at a time
+  (`routes/measured-tdee.test.ts` `live`), since Weigh-ins and food are only loggable for 7 days.
 - **Only weighted tests are rated.** A bodyweight or timed test is one unrated Set to the most reps or seconds the user
   can do, and that Set is its maximum; the Logbook refuses an unrated weighted test Set.
 - **A done test takes no more Sets** (#52): the Logbook refuses one once `hasTestResult` (a bodyweight or timed test's
@@ -438,6 +446,29 @@ Schema: ProgressionChange (packages/shared/src/progression.ts), on WorkingLevel.
 - **The retake** (`assessIfComplete`): when the user had an Assessment before, `keptByRetake` (block.ts) names the
   Exercises it didn't test that have Sets logged in non-Assessment Workouts in the `BLOCK_WEEKS` weeks up to its first Workout.
   Their stored levels stay; every other level is replaced by the new Assessment's, or goes.
+
+## The Working Level log (#215, spec #214)
+
+- **What**: collection `workingLevelLog` (apps/api/src/working-level-log.ts), append-only, one document per move
+  `{ clerkUserId, slug, date, from, to, cause }` (`WorkingLevelLogEntry` in packages/shared/src/working-level-log.ts),
+  beside `workingLevels`, which it never changes. `from`/`to` are `levelTarget(level)` (working-levels.ts): the level
+  as stored, without its progress, so a load can be unrounded. No back-fill: it starts when M12 ships.
+- **Read**: `findWorkingLevelMoves(clerkUserId, slug)`, oldest first, for `GET /progress/strength/:slug` (#219).
+- **Progression** (progression.ts): the level's `replaceOne` and the log's insert are one transaction, logged only
+  when the replace matched or upserted and the target changed (a Miss records its Workout but isn't a move). So a
+  retry, a late Pending Workout or a racing upload logs nothing. Cause `{ kind: "workout", workoutId }`, date the
+  Workout's `startedAt`.
+- **Assessment** (`assessIfComplete`, same transaction): each level it sets (on a retake, the replaced ones only), from
+  the stored level it replaces or null. Cause `{ kind: "assessment", assessmentId, retest }`, date `lastStartedAt`.
+  A level a retake deletes (its Exercise left out) isn't logged.
+- **Deload week** (`rebuildPlannedWorkout` in planned-workouts.ts): progression never writes in the deload week, so the
+  lighter targets are logged when a plan is built in it: `deloadTargets` (plan-workout.ts) for every level the planner
+  could prescribe, whether or not the plan picks it, skipping ones the deload leaves as they are. Cause
+  `{ kind: "deload", weekStart }` (the Monday), date that Monday's midnight in the user's timezone (`startOfLocalDate`);
+  the dip lasts the week, with no move logged back. `logDeloadWeek` writes only slugs not yet logged for that week.
+  A deload week with no plan built (the app never opened, nothing uploaded) logs nothing.
+- **Once per cause**: a unique partial index per kind, on the user, the slug and `cause.workoutId`,
+  `cause.assessmentId` or `cause.weekStart`.
 
 ## PRs (#130)
 

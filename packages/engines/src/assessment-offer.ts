@@ -1,4 +1,4 @@
-import type { Assessment, TestedPattern, Workout } from "@fit/shared";
+import { lastLoggedAt, type Assessment, type TestedPattern, type Workout } from "@fit/shared";
 import { hasAssessmentResult } from "./assess";
 import { latestAssessmentWorkout } from "./assessment-pairing";
 import { assessmentTests, canAssess, type ChosenTests } from "./assessment-tests";
@@ -25,7 +25,7 @@ export type AssessmentOfferInput = {
   workouts: OfferWorkout[];
   historyLoaded: boolean;
   // The latest Assessment on the server, null when there is none, undefined until it arrives (or when it can't)
-  latestAssessment: Pick<Assessment, "id" | "lastStartedAt"> | null | undefined;
+  latestAssessment: Pick<Assessment, "id" | "workoutIds" | "lastStartedAt"> | null | undefined;
   now: Date;
   // The tests the user's primary Equipment Profile and injuries allow
   tests: ChosenTests;
@@ -61,6 +61,14 @@ export function pendingAssessment(workouts: OfferWorkout[]): OfferWorkout | unde
   return newest?.isPending ? newest : undefined;
 }
 
+// Whether the Assessment is still the newest finished Workout (#218): no other Workout, a Pending one included, was
+// logged after its last Workout started. Logged, by its latest Set, so a past Workout logged since counts though it's
+// dated earlier. With its Workouts deleted from History, it stays the newest until another is logged
+const isNewest = (latest: Pick<Assessment, "workoutIds" | "lastStartedAt">, workouts: OfferWorkout[]) =>
+  !workouts.some(
+    (workout) => !latest.workoutIds.includes(workout.id) && lastLoggedAt(workout) > Date.parse(latest.lastStartedAt),
+  );
+
 // Today's Assessment offer, or null when there's none or the user dismissed it
 export function assessmentOffer({ dismissed, ...input }: AssessmentOfferInput): AssessmentOffer | null {
   const offer = currentOffer(input);
@@ -87,7 +95,7 @@ function currentOffer({
   if (latest && weekOfBlock(latest, now, timeZone)?.deload && canAssess(tests)) {
     return { kind: "retake", deloadWeek: mondayOf(now, timeZone), untested };
   }
-  if (latest) return { kind: "results", assessmentId: latest.id };
+  if (latest) return isNewest(latest, workouts) ? { kind: "results", assessmentId: latest.id } : null;
   // It's done but the phone hasn't got its Assessment yet. An A with no B doesn't count, nor a B with no A,
   // nor one that measured nothing, which makes none
   const isDone = workouts.some((workout) => makesAssessment(workout, workouts) === "yes");

@@ -9,26 +9,40 @@ import {
 } from "./assessment-offer";
 import { chooseTests } from "./assessment-tests";
 
-const loggedAt = "2026-10-20T09:10:00.000Z";
-// Its plank was held, unless it measured nothing: a squat short of RPE 9
-const workout = (id: string, day: string, assessment?: AssessmentMarker, isPending = false, measured = true) => ({
-  id,
-  startedAt: `2026-10-${day}T09:00:00.000Z`,
-  isPending,
-  workoutExercises: [
-    measured
-      ? { slug: "plank", loadType: "timed" as const, sets: [{ kind: "timed" as const, seconds: 60, loggedAt }] }
-      : {
-          slug: "goblet-squat",
-          loadType: "external" as const,
-          sets: [{ kind: "external" as const, kg: 10, reps: 5, rpe: 7, loggedAt }],
-        },
-  ],
-  ...(assessment && { assessment }),
-});
+// Started on this day in October and logged then, unless logged on a later day: a past Workout logged afterwards. Its
+// plank was held, unless it measured nothing: a squat short of RPE 9
+const workout = (
+  id: string,
+  day: string,
+  assessment?: AssessmentMarker,
+  isPending = false,
+  measured = true,
+  loggedOn = day,
+) => {
+  const loggedAt = `2026-10-${loggedOn}T09:10:00.000Z`;
+  return {
+    id,
+    startedAt: `2026-10-${day}T09:00:00.000Z`,
+    isPending,
+    workoutExercises: [
+      measured
+        ? { slug: "plank", loadType: "timed" as const, sets: [{ kind: "timed" as const, seconds: 60, loggedAt }] }
+        : {
+            slug: "goblet-squat",
+            loadType: "external" as const,
+            sets: [{ kind: "external" as const, kg: 10, reps: 5, rpe: 7, loggedAt }],
+          },
+    ],
+    ...(assessment && { assessment }),
+  };
+};
 const NO_TESTS = { squat: null, push: null, hinge: null, pull: null, core: null };
-// The latest Assessment, from a Workout started on this day
-const assessment = (id: string, day: string) => ({ id, lastStartedAt: `2026-10-${day}T08:00:00.000Z` });
+// The latest Assessment, from these Workouts, the last started on this day
+const assessment = (id: string, day: string, workoutIds: string[]) => ({
+  id,
+  workoutIds,
+  lastStartedAt: `2026-10-${day}T09:00:00.000Z`,
+});
 // Today's offer on 23 October with History loaded, a test for every Pattern, and nothing dismissed unless a test says so
 const offer = (
   workouts: AssessmentOfferInput["workouts"],
@@ -66,10 +80,9 @@ describe("assessmentOffer", () => {
   });
 
   // Story 9
-  it("links to the Results of an Assessment made from an A and B, even with a newer A alone", () => {
-    const workouts = [workout("b1", "12", "B"), workout("a1", "10", "A")];
-    expect(offer(workouts, assessment("x1", "12"))).toEqual({ kind: "results", assessmentId: "x1" });
-    expect(offer([workout("a2", "15", "A"), ...workouts], assessment("x1", "12"))).toMatchObject({ kind: "results" });
+  it("links to the Results of an Assessment made from an A and B, despite a Workout between them", () => {
+    const workouts = [workout("b1", "12", "B"), workout("w1", "11"), workout("a1", "10", "A")];
+    expect(offer(workouts, assessment("x1", "12", ["a1", "b1"]))).toEqual({ kind: "results", assessmentId: "x1" });
   });
 
   it("names the Patterns it can't test, which the Assessment estimates", () => {
@@ -88,7 +101,7 @@ describe("assessmentOffer", () => {
   });
 
   it("still links to the Results when the Assessment is no longer available", () => {
-    expect(offer([workout("s1", "22", "single")], assessment("x1", "22"), { tests: NO_TESTS })).toEqual({
+    expect(offer([workout("s1", "22", "single")], assessment("x1", "22", ["s1"]), { tests: NO_TESTS })).toEqual({
       kind: "results",
       assessmentId: "x1",
     });
@@ -102,7 +115,7 @@ describe("assessmentOffer", () => {
 
   it("says so while a retake is Pending too", () => {
     const workouts = [workout("s2", "22", "single", true), workout("s1", "12", "single")];
-    expect(offer(workouts, assessment("x1", "12"))).toEqual({ kind: "syncing", workoutId: "s2" });
+    expect(offer(workouts, assessment("x1", "12", ["s1"]))).toEqual({ kind: "syncing", workoutId: "s2" });
   });
 
   it("offers nothing while a synced one's Assessment hasn't reached the phone", () => {
@@ -127,9 +140,9 @@ describe("assessmentOffer", () => {
     expect(offer(pair(true, true), null)).toMatchObject({ kind: "syncing" });
   });
 
-  it("keeps linking to the Results after a retake that measured nothing", () => {
+  it("stops linking to the Results after a retake that measured nothing, as after any Workout", () => {
     const workouts = [workout("s2", "22", "single", true, false), workout("s1", "12", "single")];
-    expect(offer(workouts, assessment("x1", "12"))).toMatchObject({ kind: "results" });
+    expect(offer(workouts, assessment("x1", "12", ["s1"]))).toBeNull();
   });
 
   it("says a measured one is syncing under a newer one that measured nothing", () => {
@@ -138,14 +151,39 @@ describe("assessmentOffer", () => {
   });
 
   it("links to the Results once the Assessment is on the server", () => {
-    expect(offer([workout("s1", "22", "single")], assessment("x1", "22"))).toEqual({
+    expect(offer([workout("s1", "22", "single")], assessment("x1", "22", ["s1"]))).toEqual({
       kind: "results",
       assessmentId: "x1",
     });
   });
 
   it("keeps linking to the Results when the Assessment's Workouts were deleted from History", () => {
-    expect(offer([workout("w1", "20")], assessment("x1", "12"))).toMatchObject({ kind: "results" });
+    expect(offer([workout("w1", "10")], assessment("x1", "12", ["s1"]))).toMatchObject({ kind: "results" });
+    expect(offer([], assessment("x1", "12", ["s1"]))).toMatchObject({ kind: "results" });
+  });
+
+  // #218: the Results leave Today once the Assessment isn't the newest finished Workout
+  describe("once another Workout is logged (#218)", () => {
+    const assessed = [workout("s1", "12", "single")];
+    const x1 = assessment("x1", "12", ["s1"]);
+
+    it("links to the Results while the Assessment Workout is the newest finished Workout", () => {
+      expect(offer([...assessed, workout("w0", "11")], x1)).toMatchObject({ kind: "results" });
+    });
+
+    it("stops once a later Workout of any kind is finished, uploaded or Pending", () => {
+      expect(offer([workout("w1", "14"), ...assessed], x1)).toBeNull();
+      expect(offer([workout("w1", "14", undefined, true), ...assessed], x1)).toBeNull();
+    });
+
+    it("stops once a past Workout is logged after it, though dated before it", () => {
+      expect(offer([...assessed, workout("w0", "11", undefined, false, true, "13")], x1)).toBeNull();
+    });
+
+    it("can still be dismissed before then", () => {
+      const dismissed = offerKey(offer(assessed, x1)!);
+      expect(offer(assessed, x1, { dismissed })).toBeNull();
+    });
   });
 
   it("offline, offers only what the Pending Workouts show", () => {
@@ -158,7 +196,7 @@ describe("assessmentOffer", () => {
   });
 
   it("ignores the latest Assessment until History has loaded too", () => {
-    expect(offer([], assessment("x1", "12"), { historyLoaded: false })).toBeNull();
+    expect(offer([], assessment("x1", "12", ["s1"]), { historyLoaded: false })).toBeNull();
   });
 
   it("hides a dismissed offer until a different one comes along", () => {
@@ -173,7 +211,7 @@ describe("assessmentOffer", () => {
 describe("assessmentOffer: the retake in the deload week (#137)", () => {
   const workouts = [workout("s1", "12", "single")];
   const on = (date: string, more?: Partial<AssessmentOfferInput>) =>
-    offer(workouts, assessment("x1", "12"), { now: new Date(`${date}T09:00:00Z`), ...more });
+    offer(workouts, assessment("x1", "12", ["s1"]), { now: new Date(`${date}T09:00:00Z`), ...more });
 
   // Story 69
   it("offers to retake the Assessment in the deload week", () => {
@@ -199,7 +237,30 @@ describe("assessmentOffer: the retake in the deload week (#137)", () => {
   it("follows the user's timezone for the deload week", () => {
     // 05:00 on Monday 9 November in UTC is still Sunday in Los Angeles
     const sunday = { now: new Date("2026-11-09T05:00:00Z"), timeZone: "America/Los_Angeles" };
-    expect(offer(workouts, assessment("x1", "12"), sunday)).toMatchObject({ kind: "results" });
+    expect(offer(workouts, assessment("x1", "12", ["s1"]), sunday)).toMatchObject({ kind: "results" });
+  });
+
+  // #218
+  it("links to the retest's Results until another Workout is logged", () => {
+    const retest = {
+      id: "s2",
+      startedAt: "2026-11-10T09:00:00.000Z",
+      isPending: false,
+      assessment: "single" as const,
+      workoutExercises: [
+        {
+          slug: "plank",
+          loadType: "timed" as const,
+          sets: [{ kind: "timed" as const, seconds: 60, loggedAt: "2026-11-10T09:10:00.000Z" }],
+        },
+      ],
+    };
+    const x2 = { id: "x2", workoutIds: ["s2"], lastStartedAt: retest.startedAt };
+    const now = { now: new Date("2026-11-11T09:00:00Z") };
+    expect(offer([retest, ...workouts], x2, now)).toEqual({ kind: "results", assessmentId: "x2" });
+    const later = { ...workout("w1", "12"), startedAt: "2026-11-11T08:00:00.000Z" };
+    later.workoutExercises[0]!.sets[0]!.loggedAt = "2026-11-11T08:10:00.000Z";
+    expect(offer([later, retest, ...workouts], x2, now)).toBeNull();
   });
 
   it("links to the Results when no test suits the user any longer", () => {

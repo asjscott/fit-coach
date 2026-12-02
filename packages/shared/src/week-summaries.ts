@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LocalDate } from "./check-in";
 import { Muscle } from "./exercises";
+import { MeasuredTdee } from "./measured-tdee";
 import { SetTarget } from "./planned-workouts";
 import { Pr } from "./workouts";
 
@@ -30,6 +31,17 @@ export const WorkingLevelMove = z.object({
   level: SetTarget,
 });
 export type WorkingLevelMove = z.infer<typeof WorkingLevelMove>;
+
+// What the week's Weigh-in did to the Daily Targets' kcal (ADR 0010): how far the kcal target moved, and why. Measured
+// TDEE started being used, changed, stopped being used, or, after it stopped, the target is still stepping back to the
+// Activity Level's estimate. `measuredTdee` is the week's result, and `line` the Coach's line on it, from a template
+export const TargetsChange = z.object({
+  why: z.enum(["started", "changed", "stopped", "back_to_estimate"]),
+  changeKcal: z.int(),
+  measuredTdee: MeasuredTdee,
+  line: z.string(),
+});
+export type TargetsChange = z.infer<typeof TargetsChange>;
 
 // GET /week-summaries/:monday: the Week Summary (GLOSSARY.md), worked out live each time it's asked for (ADR 0009).
 // Each optional part is left out when it has no data, never shown as zero. New parts are added here as optional fields
@@ -67,6 +79,9 @@ export const WeekSummary = z.object({
   weighIn: z.object({ kg: z.number(), changeKg: z.number() }).optional(),
   // The average Readiness of the week's Check-ins (3 to 15), and the week before's when it had any; absent with none
   readiness: z.object({ average: z.number(), previous: z.number().optional() }).optional(),
+  // Measured TDEE moved the kcal target that week, or started or stopped being used; absent when nothing changed. Only
+  // the screen shows it, never the card
+  targetsChange: TargetsChange.optional(),
   // The Coach's sentence on the week and the line under it, from templates (weekVerdict in @fit/engines)
   coach: z.object({ sentence: z.string(), line: z.string() }),
 });

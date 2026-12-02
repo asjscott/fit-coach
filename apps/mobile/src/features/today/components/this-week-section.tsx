@@ -68,13 +68,12 @@ export function ThisWeekSection({
       </View>
       <DayCircles days={week.days} />
       {onLastWeek ? (
-        <View style={[styles.lastWeek, { backgroundColor: colors.raised }]}>
-          <Pressable onPress={onLastWeek} accessibilityRole="link" hitSlop={8}>
-            <Text size="sm" weight="semiBold" color="accent">
-              Last week ›
-            </Text>
-          </Pressable>
-        </View>
+        // A plain link, as Today's "See workout ›", with no grey row around it now the streak has left it
+        <Pressable onPress={onLastWeek} accessibilityRole="link" hitSlop={8} style={styles.lastWeek}>
+          <Text size="sm" weight="semiBold" color="accent">
+            Last week ›
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -83,11 +82,5 @@ export function ThisWeekSection({
 const styles = StyleSheet.create({
   tiles: { flexDirection: "row", gap: spacing[3] },
   tile: { flex: 1, minHeight: 112, gap: 2, padding: spacing[3], borderRadius: radii.md },
-  lastWeek: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    padding: spacing[3],
-    borderRadius: radii.md,
-  },
+  lastWeek: { alignSelf: "flex-start" },
 });

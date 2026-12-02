@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LocalDate } from "./check-in";
 import { EquipmentProfile } from "./equipment";
+import { TargetsStart } from "./measured-tdee";
 import { DEFAULT_WEIGHT_UNIT, fromKg, inUnitToStep, toKg, WeightUnit } from "./units";
 
 export const Goal = z.enum(["lose_fat", "build_muscle", "recomp", "athletic"]);
@@ -143,6 +144,9 @@ export const User = z.object({
   latestWeighIn: WeighIn.nullable().default(null),
   // Whether the week holding today, in the user's timezone, has a Weigh-in, as of when the user was read
   weighedInThisWeek: z.boolean().default(false),
+  // Where the Daily Targets' kcal start from: Measured TDEE or the Activity Level's estimate (ADR 0010). Absent before
+  // onboarding, and in a copy the phone kept before M12
+  targetsStart: TargetsStart.optional(),
 });
 export type User = z.infer<typeof User>;
 

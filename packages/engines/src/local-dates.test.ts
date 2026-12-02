@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dayBefore, isLoggableDate, loggableDates, mondayOfDate, weekDates, weekdayOf } from "./local-dates";
+import {
+  dayBefore,
+  isLoggableDate,
+  loggableDates,
+  mondayOfDate,
+  startOfLocalDate,
+  weekDates,
+  weekdayOf,
+} from "./local-dates";
 
 describe("dayBefore", () => {
   it("is the calendar date before, across a month, a year and daylight saving", () => {
@@ -86,5 +94,22 @@ describe("weekDates", () => {
       "2026-10-31",
       "2026-11-01",
     ]);
+  });
+});
+
+describe("startOfLocalDate", () => {
+  it.each([
+    ["UTC", "UTC", "2026-12-07", "2026-12-07T00:00:00.000Z"],
+    ["New York in winter, 5 hours behind", "America/New_York", "2026-12-07", "2026-12-07T05:00:00.000Z"],
+    ["London in summer, an hour ahead", "Europe/London", "2026-07-06", "2026-07-05T23:00:00.000Z"],
+    ["Auckland in summer, 13 hours ahead", "Pacific/Auckland", "2026-12-07", "2026-12-06T11:00:00.000Z"],
+  ])("is midnight of the date in %s", (_name, timeZone, date, expected) => {
+    expect(startOfLocalDate(date, timeZone).toISOString()).toBe(expected);
+  });
+
+  // New York's clocks go forward at 2am on 8 March 2026, after midnight, which is still 5 hours behind
+  it("is midnight on and after the day the clocks change", () => {
+    expect(startOfLocalDate("2026-03-08", "America/New_York").toISOString()).toBe("2026-03-08T05:00:00.000Z");
+    expect(startOfLocalDate("2026-03-09", "America/New_York").toISOString()).toBe("2026-03-09T04:00:00.000Z");
   });
 });

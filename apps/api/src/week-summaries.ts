@@ -4,6 +4,7 @@ import { findLatestAssessment } from "./assessments";
 import { findCheckInsBetween } from "./check-ins";
 import { db } from "./db";
 import { ignoringDuplicateKey } from "./duplicate-key";
+import { findMeasuredTdeeWeeks } from "./measured-tdee";
 import { findNutritionWeek } from "./nutrition-history";
 import { findUser } from "./users";
 import { weighInChange } from "./weigh-ins";
@@ -24,8 +25,8 @@ export type NoWeekSummary = "not-onboarded" | "no-such-week";
 const isMonday = (date: string) => weekDates(date)[0] === date;
 
 // The Week Summary for the Monday-to-Sunday week starting on `monday`, or "latest" for the week just ended, worked out
-// live by weekSummary from History, food, Weigh-ins, Check-ins and the Working Levels. A week before the user
-// onboarded, or not yet started, has none
+// live by weekSummary from History, food, Weigh-ins, Check-ins, the Working Levels and the saved Measured TDEE weeks. A
+// week before the user onboarded, or not yet started, has none
 export async function findWeekSummary(clerkUserId: string, requested: string): Promise<WeekSummary | NoWeekSummary> {
   const user = await findUser(clerkUserId);
   const onboardedAt = user?.onboardedAt;
@@ -41,7 +42,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
   const weekBefore = mondayBefore(monday);
   // A day's margin before the onboarding week's Monday covers any timezone
   const since = new Date(`${dayBefore(firstWeek)}T00:00:00Z`);
-  const [docs, food, seen, latestAssessment, weighIn, checkIns, checkInsBefore] = await Promise.all([
+  const [docs, food, seen, latestAssessment, weighIn, checkIns, checkInsBefore, targets] = await Promise.all([
     findWorkoutsSince(clerkUserId, since),
     findNutritionWeek(clerkUserId, monday),
     seenWeeks.findOne({ clerkUserId, monday }),
@@ -49,6 +50,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     weighInChange(clerkUserId, monday),
     findCheckInsBetween(clerkUserId, monday, sunday),
     findCheckInsBetween(clerkUserId, weekBefore, dayBefore(monday)),
+    findMeasuredTdeeWeeks(clerkUserId, monday),
   ]);
   if (!food) return "not-onboarded";
   const summary = weekSummary({
@@ -64,6 +66,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     weighIn,
     checkIns,
     checkInsBefore,
+    targets,
   });
   return { ...summary, seen: !!seen };
 }

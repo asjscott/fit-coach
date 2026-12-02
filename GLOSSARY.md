@@ -62,6 +62,10 @@ _Avoid_: Last time, previous performance, history (for this)
 The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
+**Progress**:
+The tab where the user looks back, and its first view: their weight trend from the weekly Weigh-ins, Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+_Avoid_: Stats, insights, analytics, dashboard
+
 **In-progress Workout**:
 The Workout the user has started but not yet finished; there is at most one at a time. Finishing it makes it a Pending Workout.
 _Avoid_: Active workout, current workout, draft workout
@@ -166,6 +170,10 @@ _Avoid_: Baseline, test results, fitness test
 What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and no range for a carry), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
 _Avoid_: Exercise state, starting load, current weight
 
+**Working Level log**:
+Every move of one Exercise's Working Level, dated, with what moved it: a Workout's progression, an Assessment or retest, or a deload week lightening it. The strength graph on Progress draws its Working Level line from it, back up at the end of a deload week though nothing is logged then. Kept since the strength graph arrived, so earlier moves aren't in it.
+_Avoid_: Level history, progression history
+
 **Reference Strength**:
 The user's estimated one-rep maximum in kg on a Pattern's barbell lift (for core, the seconds they can hold a plank), from which the Working Levels of every Exercise in that Pattern follow.
 _Avoid_: Strength score, base e1RM
@@ -225,8 +233,12 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
+
+**Measured TDEE**:
+The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 Weigh-ins. It needs 4 Weigh-ins spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
+_Avoid_: Adaptive TDEE, maintenance, metabolism
 
 **Nutrition History**:
 A week, Monday to Sunday, of the calories or protein the user ate each day against that day's range, with their daily average. The average leaves out today and days with no Food Entry; water alone doesn't count as one.

@@ -95,8 +95,8 @@ export type Workout = z.infer<typeof Workout>;
 export const PAST_WORKOUT_DAYS = 7;
 const PAST_WORKOUT_MS = PAST_WORKOUT_DAYS * 24 * 60 * 60 * 1000;
 
-// When a Workout's latest Set was logged
-const lastLoggedAt = ({ workoutExercises }: Pick<Workout, "workoutExercises">) =>
+// When a Workout's latest Set was logged: when it was logged, even for a Workout logged afterwards for an earlier day
+export const lastLoggedAt = ({ workoutExercises }: Pick<Workout, "workoutExercises">) =>
   Math.max(...workoutExercises.flatMap(({ sets }) => sets.map(({ loggedAt }) => Date.parse(loggedAt))));
 
 // A Workout lasts at most 6 hours (#152)

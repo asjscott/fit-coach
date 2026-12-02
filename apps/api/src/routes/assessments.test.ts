@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { LatestAssessment, PlannedWorkout, Workout } from "@fit/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type TestUser, useRouteTestApi } from "../test/route-test-api";
@@ -162,6 +163,50 @@ describe("the single Assessment Workout (#186)", () => {
     const later = assessmentWorkout(3);
     await upload(user, later);
     expect(levelOf(await latestAssessment(user), slug)).toMatchObject({ movedBy: { workoutId: later.id } });
+  });
+});
+
+// #218: the Assessment Workout's detail in History, and later a graph marker, opens that Assessment's results
+describe("an Assessment's results by id, or by one of its Workouts (#218)", () => {
+  it("opens an older Assessment, its Working Levels being only the latest's", async () => {
+    const user = await api.signIn();
+    const first = assessmentWorkout(30);
+    await upload(user, first);
+    const older = (await latestAssessment(user))!.assessment;
+    await upload(user, assessmentWorkout(3));
+    const latest = await latestAssessment(user);
+
+    expect((await user.get(`/assessments/${older.id}`)).body).toEqual({ assessment: older, workingLevels: [] });
+    expect((await user.get(`/assessments/by-workout/${first.id}`)).body).toEqual({
+      assessment: older,
+      workingLevels: [],
+    });
+    expect((await user.get(`/assessments/${latest!.assessment.id}`)).body).toEqual(latest);
+  });
+
+  it("opens an old pair's Assessment by either Workout", async () => {
+    const user = await api.signIn();
+    const [a, b] = assessmentPair();
+    await upload(user, a);
+    await upload(user, b);
+    const latest = await latestAssessment(user);
+    expect((await user.get(`/assessments/by-workout/${a.id}`)).body).toEqual(latest);
+    expect((await user.get(`/assessments/by-workout/${b.id}`)).body).toEqual(latest);
+  });
+
+  it("finds none for a Workout that made none, an unknown id, or another user's", async () => {
+    const user = await api.signIn();
+    const nothing = workout(30, [{ slug: "goblet-squat", sets: [lifted(10, 5, 7)] }], { assessment: "single" });
+    await upload(user, nothing);
+    expect((await user.get(`/assessments/by-workout/${nothing.id}`)).statusCode).toBe(404);
+    expect((await user.get(`/assessments/${randomUUID()}`)).statusCode).toBe(404);
+
+    const single = assessmentWorkout();
+    await upload(user, single);
+    const { id } = (await latestAssessment(user))!.assessment;
+    const someoneElse = await api.signIn();
+    expect((await someoneElse.get(`/assessments/${id}`)).statusCode).toBe(404);
+    expect((await someoneElse.get(`/assessments/by-workout/${single.id}`)).statusCode).toBe(404);
   });
 });
 
