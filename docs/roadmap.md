@@ -196,7 +196,7 @@ As settled for this milestone. Spec #176 later changed what a Miss is and how fa
 **Goal:** say plainly whether the Goal is happening. Spec [#226](https://github.com/asjscott/fit-coach/issues/226), a milestone of its own before M10.
 
 - **Weigh-ins on any day,** at most one a day; each week's weight is the average of its Weigh-ins, which Measured TDEE ([ADR 0010](adr/0010-daily-targets-start-from-measured-tdee.md), amended), the weight trend and the Week Summary read. Optional waist and body-fat % with any Weigh-in.
-- **A Target Rate for each Goal** (weekly weight change as a % of body weight), a 4-week fitted rate against it and one verdict: On track, Slower than planned, Faster than planned or Going the wrong way, with waist, body fat and strength for recomp and athletic. On a card at the top of Progress and on the Week Summary.
+- **A Target Rate for each Goal** (weekly weight change as a % of body weight), a 4-week fitted rate against it ([ADR 0011](adr/0011-the-goal-check-judges-a-28-day-rate.md)) and one verdict: On track, Slower than planned, Faster than planned or Going the wrong way, with waist, body fat and strength for recomp and athletic. On a card at the top of Progress and on the Week Summary.
 - **Off track for 3 weeks:** the Coach says why, and offers a bounded 5-point step in the Goal's % of maintenance only when the food was in range and Measured TDEE is in use. Never applied without a tap.
 - **Goal Weight,** optional for lose_fat and build_muscle: weeks to go, lose_fat's protein from it, and an offer to switch to recomp once reached.
 

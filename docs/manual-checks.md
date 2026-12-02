@@ -22,6 +22,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT1–MT6.
 - **Weigh-ins on any day (#233), on the phones' Release builds:** WD1–WD4.
+- **The Goal Check card (#228), on the phones' Release builds:** GC1–GC4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -580,6 +581,19 @@ Needs an account a few weeks old with Weigh-ins (yours, or the dev account seede
 - [ ] **WD3** On the Weigh-in Day with no Weigh-in this week yet, Today asks for one. Log one on an earlier day this week instead (with the Weigh-in Day later in the week): on the Weigh-in Day, Today doesn't ask. On another day of the week, Today never asks, though logging still works from the Food tab or Profile.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **WD4** The Week Summary screen for a week with several Weigh-ins shows the change in the week's average "since the week before", and the Coach's sentence uses the same number. Log weight's sheet reads "another Weigh-in the same day replaces it". The Measured TDEE card, for an account short of data, reads "Needs a Weigh-in in 4 weeks and 3 weeks of food: N of 4 so far", where N counts weeks, not Weigh-ins.
+  - iOS: Result: · Android: Result: · Notes:
+
+## The Goal Check card (#228)
+
+Needs an account with a Weigh-in in each of the last 3 weeks (yours, or the dev account seeded through the API on `DEV_NOW`), and one missing a week, in lb and in kg. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **GC1** Progress opens with the Goal Check card above the weight trend: the verdict in large type ("On track" in green; "Slower than planned", "Faster than planned" or "Going the wrong way" plain), then the rate against the Target Rate ("−0.7% a week · aim −0.5 to −1.0%"; "aim within ±0.25%" for recomp and athletic). Weigh in a few times to move the rate across an edge of the band: the verdict follows on the next visit.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GC2** With no Weigh-in in one of the last 3 weeks, the card has no verdict and reads "Weigh in every week to see if you're on track: none in the week of 16 Nov", naming the earliest such week's Monday. Log a Weigh-in late for that week: the card gives a verdict.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GC3** The weight trend shades the Target Rate from 4 weeks before the latest Weigh-in to today, widening from where the line through the Weigh-ins was then, with "Shaded: your Target Rate, from 4 weeks before your latest Weigh-in." under the chart. For lose_fat it slopes down, build_muscle up, recomp level. On 3 months and All it's the same band; the value axis takes it in. Dark and light themes both show it faintly behind the dots.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GC4** Profile shows the Target Rate under the Goal, in the unit chosen: "Lose 0.5–1% a week: 0.9–1.8 lb at your weight" at 80 kg in lb, "0.4–0.8 kg" in kg, "Hold steady within ±0.25% a week" for recomp. Offline, the card and band show as they last loaded under the Progress banner, and with nothing kept the card reads "The Goal Check needs a connection."
   - iOS: Result: · Android: Result: · Notes:
 
 ---

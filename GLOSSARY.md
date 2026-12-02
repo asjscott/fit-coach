@@ -63,7 +63,7 @@ The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
 **Progress**:
-The tab where the user looks back, and its first view: their weight trend (a dot for each Weigh-in and a line through each week's average), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+The tab where the user looks back, and its first view: the Goal Check, their weight trend (a dot for each Weigh-in, a line through each week's average and the Target Rate shaded from 4 weeks before the latest), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
 _Avoid_: Stats, insights, analytics, dashboard
 
 **In-progress Workout**:
@@ -79,8 +79,16 @@ The app itself, deciding what the user should train; there is no human coach.
 _Avoid_: Trainer, AI coach, Plan (when meaning the coach)
 
 **Goal**:
-What the user is training for: losing fat, building muscle, recomposition, or athletic performance.
+What the user is training for: losing fat, building muscle, recomposition, or athletic performance. Each has a Target Rate, which the Goal Check judges their weight against.
 _Avoid_: Plan, objective, program
+
+**Target Rate**:
+The weekly weight change a Goal aims for, as a percentage of body weight: lose_fat −0.5 to −1.0%, build_muscle +0.1 to +0.5%, recomp and athletic within ±0.25%, both ends included. The Coach's to judge by; no setting changes it (ADR 0011).
+_Avoid_: Target weight loss, pace, goal rate (for the band)
+
+**Goal Check**:
+Whether the user's Goal is happening: their rate, a line fitted through every Weigh-in in the 28 days up to the latest as a percentage of their average weight a week, against the Goal's Target Rate. One verdict: On track, Slower than planned, Faster than planned or Going the wrong way, given only when each of the last 3 weeks, Monday to Sunday, has a Weigh-in; otherwise it names the week without one. Worked out live, at the top of Progress (ADR 0011).
+_Avoid_: Progress check, status, score
 
 **Manual Workout**:
 A Workout whose exercises the user chose themselves, rather than having them prescribed by the coach. It has no rests between Sets, so the Rest Choice doesn't apply to it.
