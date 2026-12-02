@@ -120,6 +120,10 @@ export const GoalCheck = z.discriminatedUnion("state", [
     waist: MeasureChange.optional(),
     bodyFat: MeasureChange.optional(),
     strength: StrengthSignal.optional(),
+    // How far away the Goal Weight is at this rate (spec #226 story 58), in whole weeks from the latest week's average,
+    // and the line saying so ("About 9 weeks to 165 lb at this rate"); absent without one, going the wrong way, or
+    // under 0.1% a week
+    goalWeight: z.object({ kg: z.number(), weeks: z.int(), line: z.string() }).optional(),
   }),
   z.object({ state: z.literal("missing_week"), week: LocalDate, wording: z.string(), targetRate: TargetRate }),
 ]);

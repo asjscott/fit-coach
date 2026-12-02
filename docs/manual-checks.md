@@ -27,6 +27,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Waist and Body Fat (#227), on the phones' Release builds:** WB1–WB3.
 - **Waist, Body Fat and strength in the Goal Check (#229), on the phones' Release builds:** GS1–GS3.
 - **The calorie offer after 3 weeks off track (#231), on the phones' Release builds:** CO1–CO4.
+- **Goal Weight (#232), on the phones' Release builds:** GT1–GT4.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -646,6 +647,19 @@ Needs an account whose targets start from Measured TDEE (Profile's Targets), wit
 - [ ] **CO3** On another account (or a later offer), tap Not now: the card reads "Not now", nothing on Profile changes, and opening the Week Summary again on the other phone shows it answered, with no buttons.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **CO4** On Profile, tap Reset beside Calories: the row goes and today's kcal target is back to the Goal's own percentage. Accept a step again, then change Goal: the Calories row goes too.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Goal Weight (#232)
+
+Needs a lose_fat or build_muscle account with a Goal Check verdict (a Weigh-in in each of the last 3 weeks) whose rate is heading somewhere at 0.1% a week or more, in lb on one phone and kg on the other, and a recomp or athletic account. For the reached offer, set the Goal Weight to just past the latest week's average. While building, `pnpm --filter @fit/mobile web:signed-in` shows the same screens.
+
+- [ ] **GT1** On Profile, under the Goal's Target Rate line, a "Goal Weight" row reads "Not set". Tap it, enter a weight in your unit and Save: the row shows it as entered ("165 lb"). Open it again and Save unchanged: it still reads the same. Clear removes it. The recomp or athletic account has no Goal Weight row. Losing fat, a Goal Weight below your weight lowers today's protein target to 2.0 g per kg of it; a higher one leaves it.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GT2** With a Goal Weight the rate is heading towards, Progress's Goal Check card adds "About N weeks to 165 lb at this rate" under the rate. Set one the rate is heading away from (or on an account under 0.1% a week): the line goes.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GT3** With the Goal Weight set just past a week's average, open that week's Week Summary: a "Goal" card asks "You've reached 165 lb. Switch your Goal to recomp?" with Accept and Not now, in place of any calorie offer. Tap Accept: the card reads "Accepted: your Goal is now recomp", Profile's Goal is Recomp with no Goal Weight row, and the calorie step, if there was one, is gone.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **GT4** On another account (or after setting the Goal Weight again), tap Not now: the card reads "Not now: your Goal Weight is cleared", Profile's Goal Weight reads "Not set", and no later Week Summary asks again. Separately, set a Goal Weight, then change Goal: the Goal Weight is cleared.
   - iOS: Result: · Android: Result: · Notes:
 
 ## Write-up

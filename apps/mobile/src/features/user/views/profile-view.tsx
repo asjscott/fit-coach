@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { canAssess, usualWorkoutLength } from "@fit/engines";
-import { HealthResponse, WeightUnit } from "@fit/shared";
+import { hasGoalWeight, HealthResponse, WeightUnit } from "@fit/shared";
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
@@ -27,6 +27,7 @@ import {
 } from "@/features/nutrition/components/nutrition-rows";
 import { profileTargets, type ProfileTargets } from "@/features/progress/targets-start";
 import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
+import { GoalWeightRow } from "@/features/user/components/goal-weight-row";
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";
 import { injuryLabel } from "@/features/user/components/form/fields/user-injuries-field";
@@ -94,6 +95,8 @@ export default function ProfileView() {
               </Text>
             ) : null}
           </Stack>
+          {/* Where lose_fat and build_muscle are heading; recomp and athletic hold weight steady (spec #226 story 57) */}
+          {profile.goal && hasGoalWeight(profile.goal) ? <GoalWeightRow /> : null}
           <Row label="Days per week" value={profile.daysPerWeek} />
           <Row label="Workout Length" value={workoutLengthLabel(usualWorkoutLength(profile))} />
           <Row label="Equipment" value={equipmentSummary(equipment, unit)} />

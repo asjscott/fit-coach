@@ -107,18 +107,22 @@ const profileWithout = (fields: readonly string[]) => ({
 });
 
 // Merges profile fields into the stored profile and sets the timezone and unit when given; null if the user doesn't
-// exist. A fibre target of null is removed, so the stored profile never holds one, and a kcalPercent of null removes
-// the calorie step, as a Goal different from the stored one does
+// exist. A fibre target of null is removed, so the stored profile never holds one, a kcalPercent of null removes
+// the calorie step and a Goal Weight of null the Goal Weight. A Goal different from the stored one removes both, and a
+// Goal Weight sent with it is kept
 export async function updateUser(clerkUserId: string, { profile = {}, timeZone, unit }: UserUpdate) {
-  const { kcalPercent, ...merged } = profile;
+  const { kcalPercent, goalWeightKg, ...rest } = profile;
+  const merged = { ...rest, ...(goalWeightKg != null && { goalWeightKg }) };
   const goalChanged = merged.goal ? { $ne: ["$profile.goal", { $literal: merged.goal }] } : false;
   const clearsStep = kcalPercent === null ? true : goalChanged;
+  const clearsGoalWeight = goalWeightKg === null ? true : goalChanged;
   // $literal stops string values beginning with "$" being read as field paths
   const user = await users.findOneAndUpdate(
     { clerkUserId },
     [
       // Before the merge, which changes the Goal it compares with
       { $set: { profile: { $cond: [clearsStep, profileWithout(CALORIE_STEP_FIELDS), "$profile"] } } },
+      { $set: { profile: { $cond: [clearsGoalWeight, profileWithout(["goalWeightKg"]), "$profile"] } } },
       {
         $set: {
           profile: { $mergeObjects: ["$profile", { $literal: merged }] },

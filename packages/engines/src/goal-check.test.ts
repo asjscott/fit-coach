@@ -387,6 +387,55 @@ describe("goalCheck", () => {
     });
   });
 
+  // Spec #226 story 58: the weeks to the Goal Weight at the rate, from the latest week's average weight
+  describe("with a Goal Weight", () => {
+    // 165 lb
+    const LB_165 = 74.8427411;
+
+    // 80 kg × 0.7% = 0.56 kg a week; 5.157 kg ÷ 0.56 = 9.2 weeks
+    it("says roughly how many weeks away it is, in the user's unit", () => {
+      expect(
+        goalCheck({ goal: "lose_fat", rate: rate(-0.7), goalWeightKg: LB_165, latestAverageKg: 80, unit: "lb" }),
+      ).toMatchObject({ goalWeight: { kg: LB_165, weeks: 9, line: "About 9 weeks to 165 lb at this rate" } });
+    });
+
+    // 80 kg × 0.3% = 0.24 kg a week; 5 ÷ 0.24 = 20.8 weeks. At +0.1%, 0.08 kg a week: 62.5 weeks, rounded up
+    it("counts up to a build_muscle Goal Weight, from a rate of 0.1% a week", () => {
+      const building = { goal: "build_muscle" as const, goalWeightKg: 85, latestAverageKg: 80 };
+      expect(goalCheck({ ...building, rate: rate(0.3) })).toMatchObject({
+        goalWeight: { kg: 85, weeks: 21, line: "About 21 weeks to 85 kg at this rate" },
+      });
+      expect(goalCheck({ ...building, rate: rate(0.1) })).toMatchObject({ goalWeight: { weeks: 63 } });
+    });
+
+    // 0.5 kg ÷ 0.56 = 0.9 weeks
+    it("says a week in the singular", () => {
+      expect(goalCheck({ goal: "lose_fat", rate: rate(-0.7), goalWeightKg: 79.5, latestAverageKg: 80 })).toMatchObject({
+        goalWeight: { weeks: 1, line: "About 1 week to 79.5 kg at this rate" },
+      });
+    });
+
+    it("says nothing going the wrong way, under 0.1% a week, or past it already", () => {
+      const losing = { goal: "lose_fat" as const, goalWeightKg: 75, latestAverageKg: 80 };
+      expect(goalCheck({ ...losing, rate: rate(0.2) })).not.toHaveProperty("goalWeight");
+      expect(goalCheck({ ...losing, rate: rate(-0.09) })).not.toHaveProperty("goalWeight");
+      expect(goalCheck({ ...losing, rate: rate(0) })).not.toHaveProperty("goalWeight");
+      expect(goalCheck({ ...losing, latestAverageKg: 74, rate: rate(-0.7) })).not.toHaveProperty("goalWeight");
+      expect(
+        goalCheck({ goal: "build_muscle", rate: rate(-0.2), goalWeightKg: 85, latestAverageKg: 80 }),
+      ).not.toHaveProperty("goalWeight");
+    });
+
+    // Story 57: only lose_fat and build_muscle have one
+    it("says nothing for recomp and athletic", () => {
+      for (const goal of ["recomp", "athletic"] as const) {
+        expect(goalCheck({ goal, rate: rate(-0.2), goalWeightKg: 75, latestAverageKg: 80 })).not.toHaveProperty(
+          "goalWeight",
+        );
+      }
+    });
+  });
+
   // Spec #226 story 22
   it("names the week with no Weigh-in in place of a verdict", () => {
     expect(goalCheck({ goal: "lose_fat", rate: { missingWeek: "2026-11-16" } })).toEqual({

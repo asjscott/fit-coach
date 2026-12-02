@@ -105,6 +105,29 @@ describe("dailyTargets", () => {
   });
 });
 
+// Spec #226 story 59: lose_fat's protein from a lower Goal Weight, 2.0 g/kg of it
+describe("dailyTargets with a Goal Weight", () => {
+  const LOSING: TargetsProfile = { ...MAN, goal: "lose_fat", activityLevel: "lightly_active" };
+
+  // 2.0 × 70 = 140 g; carbs (1,930 − 560 − 576) ÷ 4 = 198.5 → 199. Fat, kcal and water stay on the 80 kg
+  it("sets lose_fat's protein from a Goal Weight lower than the weight", () => {
+    expect(dailyTargets({ ...LOSING, goalWeightKg: 70 }, 80, TODAY)).toEqual({
+      kcal: 1930,
+      proteinG: 140,
+      fatG: 64,
+      carbsG: 199,
+      fibreG: 77,
+      waterMl: 2750,
+    });
+  });
+
+  it("keeps protein on the weight with a higher Goal Weight, or for other Goals", () => {
+    expect(dailyTargets({ ...LOSING, goalWeightKg: 85 }, 80, TODAY).proteinG).toBe(160);
+    expect(dailyTargets({ ...MAN, goal: "build_muscle", goalWeightKg: 70 }, 80, TODAY).proteinG).toBe(160);
+    expect(dailyTargets({ ...MAN, goal: "recomp", goalWeightKg: 70 }, 80, TODAY).proteinG).toBe(160);
+  });
+});
+
 describe("activityLevelEstimate", () => {
   // 1,750 × 1.375 = 2,406.25; 1,315.25 × 1.2 = 1,578.3
   it("is the BMR × the Activity Level, to the kcal", () => {

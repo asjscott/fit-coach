@@ -128,7 +128,7 @@ export function DietRow() {
 }
 
 // A Profile row that opens its editor. The editor is rendered only while open, so each opening starts from what's saved
-function EditRow({
+export function EditRow({
   label,
   value,
   children: editor,
