@@ -216,15 +216,26 @@ describe("offTrackAdvice", () => {
       expect(offTrackAdvice(offTrack(later), answered)).toMatchObject({ kind: "offer" });
     });
 
-    it("gives no line either while it waits", () => {
+    // The wait holds back only the offer: the Coach still says why
+    it("still gives the Coach's line while it waits", () => {
       const answered = { ...LOSING, startingKcal: undefined, lastAnswered: "2026-11-09" };
 
-      expect(offTrackAdvice(offTrack(MONDAYS), answered)).toBeNull();
+      expect(offTrackAdvice(offTrack(MONDAYS), answered)).toEqual({
+        kind: "line",
+        line: "Your targets will correct themselves once there's 4 weeks of data.",
+      });
     });
   });
 
   it("gives nothing when the weeks are off track different ways", () => {
     expect(offTrackAdvice(weeks([-0.2, 0.4, -0.2]), LOSING)).toBeNull();
+  });
+
+  // Gaining and losing past recomp's band are both the wrong way, but not the same way
+  it("gives nothing when the weeks go the wrong way in different directions", () => {
+    const recomp = { ...LOSING, goal: "recomp" as const, kcalPercent: 100 };
+
+    expect(offTrackAdvice(weeks([0.3, -0.4, 0.3]), recomp)).toBeNull();
   });
 
   it("gives nothing after only 2 weeks off track", () => {

@@ -426,6 +426,16 @@ describe("goalCheck", () => {
       ).not.toHaveProperty("goalWeight");
     });
 
+    // Going the wrong way says nothing even heading towards a Goal Weight on the far side
+    it("says nothing going the wrong way towards a Goal Weight past the latest average", () => {
+      expect(
+        goalCheck({ goal: "lose_fat", rate: rate(0.4), goalWeightKg: 82, latestAverageKg: 80 }),
+      ).not.toHaveProperty("goalWeight");
+      expect(
+        goalCheck({ goal: "build_muscle", rate: rate(-0.4), goalWeightKg: 78, latestAverageKg: 80 }),
+      ).not.toHaveProperty("goalWeight");
+    });
+
     // Story 57: only lose_fat and build_muscle have one
     it("says nothing for recomp and athletic", () => {
       for (const goal of ["recomp", "athletic"] as const) {

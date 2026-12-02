@@ -60,21 +60,25 @@ function measuresLine({ waist, bodyFat }: GoalCheck & { state: "verdict" }, unit
   return `${what} over 4 weeks with weight steady: keep protein in range and the Workouts coming.`;
 }
 
+// The weight-rate verdict, going the wrong way told apart by direction: gaining and losing aren't the same verdict
+function offTrackWay(goal: Goal, percentPerWeek: number) {
+  const verdict = weightVerdict(goal, percentPerWeek);
+  return verdict === "wrong_way" ? `${verdict} ${Math.sign(percentPerWeek)}` : verdict;
+}
+
 // The Coach's advice on a Week Summary (spec #226 stories 41 to 51, ADR 0011), from the 3 weeks ending with its week,
-// oldest first. Only when each has the same off-track weight-rate verdict, and none is before or in the week of the
-// latest answered offer; null otherwise
+// oldest first. Only when each has the same off-track weight-rate verdict, going the same way; null otherwise. No offer
+// while any of them is before or in the week of the latest answered one (story 49), but the Coach's line still shows
 export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTrackContext): OffTrackAdvice | null {
   const { goal, kcalPercent, startingKcal, lastAnswered } = context;
   const weeks = allWeeks.slice(-GOAL_CHECK_WEEKS);
-  if (weeks.length < GOAL_CHECK_WEEKS || weeks.some(({ monday }) => lastAnswered && monday <= lastAnswered)) {
-    return null;
-  }
+  if (weeks.length < GOAL_CHECK_WEEKS) return null;
+  const waiting = weeks.some(({ monday }) => lastAnswered && monday <= lastAnswered);
   const checks = weeks.map(({ goalCheck }) => (goalCheck?.state === "verdict" ? goalCheck : null));
   if (checks.some((check) => check === null)) return null;
   const rates = checks.map((check) => check!.percentPerWeek);
-  const verdicts = new Set(rates.map((rate) => weightVerdict(goal, rate)));
-  const [verdict] = verdicts;
-  if (verdicts.size > 1) return null;
+  if (new Set(rates.map((rate) => offTrackWay(goal, rate))).size > 1) return null;
+  const verdict = weightVerdict(goal, rates.at(-1)!);
   if (verdict === "on_track") {
     // Recomp and athletic going the wrong way with weight steady: the Waist or Body Fat is going up
     const measuresUp = checks.every((check) => check!.verdict === "wrong_way");
@@ -92,6 +96,8 @@ export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTr
     return line(`You were ${way} your calories on ${n} days in ${days}. The plan holds; the food is where to look.`);
   }
   if (startingKcal === undefined) return line("Your targets will correct themselves once there's 4 weeks of data.");
+  // The line at a bound stands in for the offer, so it waits with it
+  if (waiting) return null;
 
   // Gaining faster than the Target Rate's top end lowers the calories; anything else off track raises them
   const latest = rates.at(-1)!;
@@ -102,13 +108,13 @@ export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTr
     const end = down ? "low" : "high";
     return line(`Your calories are at ${kcalPercent}% of maintenance, as ${end} as the Coach sets them for your Goal.`);
   }
-  const kcal = kcalAtPercent(startingKcal!, to);
+  const kcal = kcalAtPercent(startingKcal, to);
   const ask = `${down ? "Lower" : "Raise"} your target by ${KCAL_STEP}% (${kcalWords(kcal)} kcal)?`;
   return {
     kind: "offer",
     offer: down ? "kcal_down" : "kcal_up",
     kcalPercent: { from: kcalPercent, to },
     kcal,
-    line: `You've hit your calories and ${trendWords(goal, verdict!, latest)} for 3 weeks. ${ask}`,
+    line: `You've hit your calories and ${trendWords(goal, verdict, latest)} for 3 weeks. ${ask}`,
   };
 }

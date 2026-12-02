@@ -126,12 +126,15 @@ const GOAL_WEIGHT_MIN_RATE = 0.1;
 type GoalWeightEstimate = NonNullable<Extract<GoalCheck, { state: "verdict" }>["goalWeight"]>;
 
 // How far away the Goal Weight is at this rate (spec #226 story 58): from the latest week's average, in whole weeks,
-// at least 1. Only for lose_fat and build_muscle; none heading away from it, already past it, or under 0.1% a week
+// at least 1. Only for lose_fat and build_muscle; none going the wrong way, heading away from it, already past it, or
+// under 0.1% a week
 function goalWeightEstimate(
   { goal, goalWeightKg, latestAverageKg, unit = "kg" }: GoalCheckInput,
   percentPerWeek: number,
+  verdict: GoalVerdict,
 ): { goalWeight?: GoalWeightEstimate } {
   if (!hasGoalWeight(goal) || goalWeightKg === undefined || latestAverageKg === undefined) return {};
+  if (verdict === "wrong_way") return {};
   const togo = goalWeightKg - latestAverageKg;
   if (Math.abs(percentPerWeek) < GOAL_WEIGHT_MIN_RATE || Math.sign(togo) !== Math.sign(percentPerWeek)) return {};
   const weeks = Math.max(1, Math.round((togo * 100) / (latestAverageKg * percentPerWeek)));
@@ -241,9 +244,10 @@ export function goalCheck(input: GoalCheckInput): GoalCheck {
   }
 
   const { percentPerWeek } = rate;
-  const base = { state: "verdict" as const, percentPerWeek, targetRate, ...goalWeightEstimate(input, percentPerWeek) };
-  const compared = strength && strength.compared > 0 ? { strength } : {};
   const weight = weightVerdict(goal, percentPerWeek);
+  const estimate = goalWeightEstimate(input, percentPerWeek, weight);
+  const base = { state: "verdict" as const, percentPerWeek, targetRate, ...estimate };
+  const compared = strength && strength.compared > 0 ? { strength } : {};
   if (goal === "lose_fat") return { ...base, verdict: weight, wording: WORDING[weight] };
   if (goal === "build_muscle") {
     const wording = compared.strength
