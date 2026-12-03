@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { EquipmentProfileInput, ErrorResponse, User, UserUpdate } from "@fit/shared";
+import { EquipmentProfileInput, ErrorResponse, hasGoalWeight, User, UserUpdate } from "@fit/shared";
 import { z } from "zod";
 import { requireAuth, userIdOf } from "../auth";
 import { badRequest } from "../bad-request";
@@ -62,12 +62,17 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
     { schema: { body: UserUpdate, response: { 200: User, 404: ErrorResponse } } },
     async (req, reply) => {
       const clerkUserId = userIdOf(req)!;
-      const weightKg = req.body.profile?.weightKg;
-      if (weightKg !== undefined) {
+      const { weightKg, goalWeightKg, goal } = req.body.profile ?? {};
+      if (weightKg !== undefined || goalWeightKg != null) {
         const stored = await findUser(clerkUserId);
         // The stored weight sent back, as by an onboarding save retried after its answer was lost, changes nothing
-        if (stored?.onboardedAt && stored.profile.weightKg !== weightKg) {
+        if (weightKg !== undefined && stored?.onboardedAt && stored.profile.weightKg !== weightKg) {
           throw badRequest("Log a Weigh-in to change your weight");
+        }
+        // Recomp and athletic hold weight steady (spec #226 story 57)
+        const goalAfter = goal ?? stored?.profile.goal;
+        if (goalWeightKg != null && !(goalAfter && hasGoalWeight(goalAfter))) {
+          throw badRequest("Only losing fat and building muscle have a Goal Weight");
         }
       }
       const user = await updateUser(clerkUserId, req.body);

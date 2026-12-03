@@ -9,6 +9,8 @@ import {
   User,
   UserProfile,
   UserUpdate,
+  waistCmOf,
+  waistInUnit,
   WORKOUT_LENGTH_MINUTES,
   WorkoutLength,
 } from "./user";
@@ -186,5 +188,23 @@ describe("saving a body weight answered in the user's unit", () => {
 
   it("stores a changed body weight in place of the stored one", () => {
     expect(bodyWeightKg(170, "lb", 80)).toBe(toKg(170, "lb"));
+  });
+});
+
+// Spec #226 story 5: the Waist in inches with lb and cm with kg, stored in cm
+describe("the Waist in the user's unit", () => {
+  it("reads a Waist entered in inches back as entered", () => {
+    expect(waistInUnit(waistCmOf(34, "lb"), "lb")).toBe(34);
+    expect(waistInUnit(waistCmOf(33.5, "lb"), "lb")).toBe(33.5);
+  });
+
+  it("reads a Waist entered in cm back as entered", () => {
+    expect(waistInUnit(waistCmOf(86.5, "kg"), "kg")).toBe(86.5);
+  });
+
+  // 34 in is 86.36 cm
+  it("shows a Waist entered in the other unit to a tenth", () => {
+    expect(waistInUnit(waistCmOf(34, "lb"), "kg")).toBe(86.4);
+    expect(waistInUnit(86.5, "lb")).toBe(34.1);
   });
 });

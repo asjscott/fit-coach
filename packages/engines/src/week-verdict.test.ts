@@ -74,4 +74,34 @@ describe("weekVerdict", () => {
     expect(weekVerdict(week({ weighInChangeKg: 0.9, unit: "lb" })).line).toBe("Every Workout done, and 2 lb up.");
     expect(weekVerdict(week({ weighInChangeKg: 0.02 })).line).toBe("Every Workout done, and weight steady.");
   });
+
+  // Spec #226 story 39: the Goal Check's verdict, when the week has one
+  it("says the Goal Check's verdict and rate when the week has one", () => {
+    expect(weekVerdict(week({ goalCheck: { verdict: "on_track", percentPerWeek: -0.7 } })).sentence).toBe(
+      "A full week, and on track: 0.7% down a week.",
+    );
+    expect(
+      weekVerdict(week({ workouts: { done: 1, planned: 3 }, goalCheck: { verdict: "slower", percentPerWeek: 0.05 } }))
+        .sentence,
+    ).toBe("A short week, and slower than planned: 0.05% up a week.");
+    expect(weekVerdict(week({ goalCheck: { verdict: "wrong_way", percentPerWeek: 0 } })).sentence).toBe(
+      "A full week, and going the wrong way: weight steady.",
+    );
+  });
+
+  it("lists the verdict after a week's PRs, keeping a short week's but", () => {
+    expect(weekVerdict(week({ prs: 2, goalCheck: { verdict: "faster", percentPerWeek: 0.62 } })).sentence).toBe(
+      "A full week, two PRs, and faster than planned: 0.62% up a week.",
+    );
+    expect(
+      weekVerdict(
+        week({ workouts: { done: 2, planned: 4 }, prs: 1, goalCheck: { verdict: "on_track", percentPerWeek: 0.3 } }),
+      ).sentence,
+    ).toBe("A short week, but a PR, and on track: 0.3% up a week.");
+  });
+
+  it("keeps the sentence as it was without a verdict", () => {
+    expect(weekVerdict(week({ prs: 2 })).sentence).toBe("A full week, and two PRs.");
+    expect(weekVerdict(week({ deload: true })).sentence).toBe("A deload week, lighter on purpose.");
+  });
 });

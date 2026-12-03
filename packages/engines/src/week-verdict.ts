@@ -1,4 +1,4 @@
-import { inUnitToStep, type TargetsChange, type WeightUnit } from "@fit/shared";
+import { inUnitToStep, type GoalVerdict, type TargetsChange, type WeightUnit } from "@fit/shared";
 import { RANGE_STATE_WORDS, type RangeState } from "./nutrition-ranges";
 
 type Average = RangeState["state"];
@@ -12,9 +12,12 @@ export type WeekVerdictInput = {
   // The daily averages' range states, absent with no food logged
   kcal?: Average;
   protein?: Average;
-  // Since the Weigh-in before, absent without one this week
+  // The weekly average's change since the week with a Weigh-in before, absent without one this week
   weighInChangeKg?: number;
   deload: boolean;
+  // The Goal Check's verdict on the weight rate as of the week, and the rate as % of body weight a week; absent with
+  // none (spec #226 story 39)
+  goalCheck?: { verdict: GoalVerdict; percentPerWeek: number };
   // Weights are said in the user's unit
   unit: WeightUnit;
 };
@@ -53,15 +56,38 @@ function weightClause({ weighInChangeKg, unit }: WeekVerdictInput): string | nul
   return `${Math.abs(change).toLocaleString("en")} ${unit} ${change < 0 ? "down" : "up"}`;
 }
 
+const VERDICT_WORDS: Record<GoalVerdict, string> = {
+  on_track: "on track",
+  slower: "slower than planned",
+  faster: "faster than planned",
+  wrong_way: "going the wrong way",
+};
+
+// "on track: 0.7% down a week"
+function goalCheckClause({ verdict, percentPerWeek }: NonNullable<WeekVerdictInput["goalCheck"]>) {
+  const rate = percentPerWeek
+    ? `${Math.abs(percentPerWeek).toLocaleString("en")}% ${percentPerWeek < 0 ? "down" : "up"} a week`
+    : "weight steady";
+  return `${VERDICT_WORDS[verdict]}: ${rate}`;
+}
+
+// The template's sentence with the Goal Check's verdict as its last part, when there is one: "A full week, and two
+// PRs." becomes "A full week, two PRs, and on track: 0.7% down a week."
+function withGoalCheck(sentence: string, { goalCheck }: WeekVerdictInput) {
+  if (!goalCheck) return sentence;
+  return `${sentence.slice(0, -1).replace(", and ", ", ")}, and ${goalCheckClause(goalCheck)}.`;
+}
+
 // "A, b, and c", the first word capitalised
 function clauses(parts: string[]) {
   const listed = parts.length > 2 ? `${parts.slice(0, -1).join(", ")}, and ${parts.at(-1)}` : parts.join(", and ");
   return `${listed.charAt(0).toUpperCase()}${listed.slice(1)}.`;
 }
 
-// The Coach's sentence on the week, from the first template that matches, and a line of what happened under it
+// The Coach's sentence on the week, from the first template that matches, ending with the Goal Check's verdict when
+// there is one, and a line of what happened under it
 export function weekVerdict(week: WeekVerdictInput): WeekVerdict {
-  const sentence = TEMPLATES.find(({ matches }) => matches(week))!.sentence(week);
+  const sentence = withGoalCheck(TEMPLATES.find(({ matches }) => matches(week))!.sentence(week), week);
   if (!week.workouts.done && !week.kcal) {
     return { sentence, line: "No Workouts or food logged. A new week starts Monday." };
   }

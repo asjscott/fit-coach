@@ -1,5 +1,5 @@
 import { ObjectId, type WithId } from "mongodb";
-import { usualWorkoutLength, withDefaultLoads } from "@fit/engines";
+import { type GoalChange, usualWorkoutLength, withDefaultLoads } from "@fit/engines";
 import {
   BodyProfile,
   EquipmentProfile,
@@ -29,6 +29,9 @@ type UserDoc = {
   timeZone?: string;
   // The unit loads show in; absent until the user chooses, which means DEFAULT_WEIGHT_UNIT. Loads are stored in kg
   unit?: WeightUnit;
+  // Each change of a Goal already set, oldest first, so a past Week Summary is judged against the Goal it had then
+  // (ADR 0011); absent until the first
+  goalChanges?: GoalChange[];
 };
 
 export const users = db.collection<UserDoc>("users");
@@ -43,6 +46,9 @@ export async function migrateUsers() {
   await legacy.updateMany({ "profile.sex": { $exists: true } }, { $rename: { "profile.sex": "profile.gender" } });
 }
 
+// The unit the user chose, or DEFAULT_WEIGHT_UNIT before they have
+export const unitOf = (user: Pick<UserDoc, "unit">) => user.unit ?? DEFAULT_WEIGHT_UNIT;
+
 export function findUser(clerkUserId: string) {
   return users.findOne({ clerkUserId });
 }
@@ -50,7 +56,7 @@ export function findUser(clerkUserId: string) {
 // The stored Equipment Profiles, with a cable or machine the user hasn't set a step for stepping by the default in
 // their unit (#127). The default isn't stored, so it follows a change of unit until the user saves a step
 export const equipmentProfilesOf = (user: Pick<UserDoc, "equipmentProfiles" | "unit">) =>
-  (user.equipmentProfiles ?? []).map((profile) => withDefaultLoads(profile, user.unit ?? DEFAULT_WEIGHT_UNIT));
+  (user.equipmentProfiles ?? []).map((profile) => withDefaultLoads(profile, unitOf(user)));
 
 // What logging and planning need from a user. Onboarding requires weight and gender, and they can't be removed after
 export type OnboardedUser = {
@@ -80,7 +86,7 @@ export async function findOnboardedUser(clerkUserId: string): Promise<OnboardedU
     includeJumps: user.profile.includeJumps ?? false,
     workoutLength: usualWorkoutLength(user.profile),
     timeZone: user.timeZone ?? "UTC",
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    unit: unitOf(user),
   };
 }
 
@@ -95,16 +101,48 @@ export async function createUser(clerkUserId: string) {
   return { user: result.value, created: !result.lastErrorObject?.updatedExisting };
 }
 
+// The calorie step's fields (spec #226 stories 50 to 55): a Reset removes them all, and so does a change of Goal, which
+// starts from its own percentage
+const CALORIE_STEP_FIELDS = ["kcalPercent", "kcalPercentFrom", "kcalPercentBefore"] as const;
+
+// The stored profile without these fields, as an aggregation expression
+const profileWithout = (fields: readonly string[]) => ({
+  $arrayToObject: {
+    $filter: { input: { $objectToArray: "$profile" }, cond: { $not: [{ $in: ["$$this.k", fields] }] } },
+  },
+});
+
 // Merges profile fields into the stored profile and sets the timezone and unit when given; null if the user doesn't
-// exist. A fibre target of null is removed, so the stored profile never holds one
+// exist. A fibre target of null is removed, so the stored profile never holds one, a kcalPercent of null removes
+// the calorie step and a Goal Weight of null the Goal Weight. A Goal different from the stored one removes both, and a
+// Goal Weight sent with it is kept; the change is recorded with the Goal it replaced
 export async function updateUser(clerkUserId: string, { profile = {}, timeZone, unit }: UserUpdate) {
+  const { kcalPercent, goalWeightKg, ...rest } = profile;
+  const merged = { ...rest, ...(goalWeightKg != null && { goalWeightKg }) };
+  const goalChanged = merged.goal ? { $ne: ["$profile.goal", { $literal: merged.goal }] } : false;
+  const clearsStep = kcalPercent === null ? true : goalChanged;
+  const clearsGoalWeight = goalWeightKg === null ? true : goalChanged;
   // $literal stops string values beginning with "$" being read as field paths
   const user = await users.findOneAndUpdate(
     { clerkUserId },
     [
+      // Before the merge, which changes the Goal it compares with
       {
         $set: {
-          profile: { $mergeObjects: ["$profile", { $literal: profile }] },
+          goalChanges: {
+            $cond: [
+              { $and: [{ $ne: [{ $type: "$profile.goal" }, "missing"] }, goalChanged] },
+              { $concatArrays: [{ $ifNull: ["$goalChanges", []] }, [{ at: new Date(), from: "$profile.goal" }]] },
+              "$goalChanges",
+            ],
+          },
+        },
+      },
+      { $set: { profile: { $cond: [clearsStep, profileWithout(CALORIE_STEP_FIELDS), "$profile"] } } },
+      { $set: { profile: { $cond: [clearsGoalWeight, profileWithout(["goalWeightKg"]), "$profile"] } } },
+      {
+        $set: {
+          profile: { $mergeObjects: ["$profile", { $literal: merged }] },
           ...(timeZone && { timeZone: { $literal: timeZone } }),
           ...(unit && { unit: { $literal: unit } }),
         },
@@ -114,6 +152,16 @@ export async function updateUser(clerkUserId: string, { profile = {}, timeZone, 
     { returnDocument: "after" },
   );
   return user && markOnboardedIfComplete(user);
+}
+
+// Sets the calorie step the user accepted: the kcal's percentage of maintenance from a date, and the one the days
+// before it keep (spec #226 story 52)
+export async function setCalorieStep(
+  clerkUserId: string,
+  step: Required<Pick<UserProfile, (typeof CALORIE_STEP_FIELDS)[number]>>,
+) {
+  const fields = CALORIE_STEP_FIELDS.map((field) => [`profile.${field}`, step[field]]);
+  await users.updateOne({ clerkUserId }, { $set: Object.fromEntries(fields) });
 }
 
 // Users created before equipment profiles existed have no array
@@ -209,6 +257,6 @@ export function toUser(user: WithId<UserDoc>, read: WeighInSummary & { targetsSt
     onboardedAt: user.onboardedAt?.toISOString() ?? null,
     equipmentProfiles: equipmentProfilesOf(user),
     ...(user.timeZone && { timeZone: user.timeZone }),
-    unit: user.unit ?? DEFAULT_WEIGHT_UNIT,
+    unit: unitOf(user),
   });
 }

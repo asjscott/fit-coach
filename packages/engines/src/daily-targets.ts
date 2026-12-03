@@ -3,13 +3,19 @@ import {
   type DailyTargets,
   DEFAULT_ACTIVITY_LEVEL,
   type Goal,
+  type TargetRate,
   type UserProfile,
   WATER_GLASS_ML,
 } from "@fit/shared";
 
 // What the Daily Targets are worked out from, besides the body weight
 export type TargetsProfile = Pick<UserProfile, "gender" | "birthYear" | "heightCm" | "goal"> &
-  Partial<Pick<UserProfile, "activityLevel" | "fibreTargetG">>;
+  Partial<
+    Pick<
+      UserProfile,
+      "activityLevel" | "fibreTargetG" | "kcalPercent" | "kcalPercentFrom" | "kcalPercentBefore" | "goalWeightKg"
+    >
+  >;
 
 // Maintenance as BMR × the Activity Level, in thousandths so the sums stay exact: 1.2, 1.375, 1.55, 1.725
 const ACTIVITY_PER_MILLE: Record<ActivityLevel, number> = {
@@ -20,7 +26,34 @@ const ACTIVITY_PER_MILLE: Record<ActivityLevel, number> = {
 };
 
 // The calories as a percentage of maintenance: a 20% cut, a 10% surplus, or maintenance
-const GOAL_PERCENT: Record<Goal, number> = { lose_fat: 80, build_muscle: 110, recomp: 100, athletic: 100 };
+export const GOAL_PERCENT: Record<Goal, number> = { lose_fat: 80, build_muscle: 110, recomp: 100, athletic: 100 };
+
+// A calorie step moves the Goal's percentage this many points, never past the Goal's bounds, both ends included, so no
+// series of steps can take the targets somewhere unsafe (spec #226 story 50, ADR 0011)
+export const KCAL_STEP = 5;
+export const KCAL_PERCENT_BOUNDS: Record<Goal, { min: number; max: number }> = {
+  lose_fat: { min: 70, max: 90 },
+  build_muscle: { min: 103, max: 120 },
+  recomp: { min: 95, max: 105 },
+  athletic: { min: 95, max: 105 },
+};
+
+// The kcal as a percentage of maintenance on a date: the accepted calorie step's from the day it applies, the one
+// before it on the days before, and the Goal's own without one
+export function kcalPercentOn(profile: TargetsProfile, date: string): number {
+  const { goal, kcalPercent, kcalPercentFrom, kcalPercentBefore } = profile;
+  const percent = kcalPercentFrom && date < kcalPercentFrom ? kcalPercentBefore : kcalPercent;
+  return percent ?? GOAL_PERCENT[goal];
+}
+
+// Each Goal's Target Rate (ADR 0011): the weekly weight change it aims for, as % of body weight, both ends included.
+// Today's GOAL_PERCENT lands inside them: a 20% cut is about −0.6% a week at 80 kg, a 10% surplus about +0.3%
+export const TARGET_RATES: Record<Goal, TargetRate> = {
+  lose_fat: { min: -1, max: -0.5 },
+  build_muscle: { min: 0.1, max: 0.5 },
+  recomp: { min: -0.25, max: 0.25 },
+  athletic: { min: -0.25, max: 0.25 },
+};
 
 const PROTEIN_G_PER_KG: Record<Goal, number> = { lose_fat: 2, build_muscle: 2, recomp: 2, athletic: 1.6 };
 const FAT_G_PER_KG = 0.8;
@@ -44,24 +77,34 @@ export function activityLevelEstimate(profile: TargetsProfile, weightKg: number,
   return Math.round((bmrOf(profile, weightKg, today) * activityOf(profile)) / 1000);
 }
 
+// The kcal target from a starting kcal a day at a percentage of it, to 10 kcal
+export const kcalAtPercent = (startingKcal: number, percent: number) => toNearest((startingKcal * percent) / 100, 10);
+
 // The kcal target from a starting kcal a day: the Goal's adjustment on it, to 10 kcal
-export const goalKcal = (startingKcal: number, goal: Goal) => toNearest((startingKcal * GOAL_PERCENT[goal]) / 100, 10);
+export const goalKcal = (startingKcal: number, goal: Goal) => kcalAtPercent(startingKcal, GOAL_PERCENT[goal]);
 
 // The user's Daily Targets, the same every day (spec #158). Mifflin-St Jeor × the Activity Level, set by the Goal;
 // the macros from the body weight, with carbs filling the rest of the calories. A starting kcal, from Measured TDEE,
-// takes the place of Mifflin-St Jeor × the Activity Level (ADR 0010). Only the server calls this
+// takes the place of Mifflin-St Jeor × the Activity Level (ADR 0010), and an accepted calorie step the Goal's
+// percentage (ADR 0011). Only the server calls this
 export function dailyTargets(
   profile: TargetsProfile,
   weightKg: number,
   today: string,
   startingKcal?: number,
 ): DailyTargets {
+  const percent = kcalPercentOn(profile, today);
   const kcal =
     startingKcal === undefined
-      ? toNearest((bmrOf(profile, weightKg, today) * activityOf(profile) * GOAL_PERCENT[profile.goal]) / 100_000, 10)
-      : goalKcal(startingKcal, profile.goal);
+      ? toNearest((bmrOf(profile, weightKg, today) * activityOf(profile) * percent) / 100_000, 10)
+      : kcalAtPercent(startingKcal, percent);
 
-  const proteinG = Math.round(PROTEIN_G_PER_KG[profile.goal] * weightKg);
+  // Lose_fat's protein is from a Goal Weight lower than the weight, so a heavier user isn't set an outsized target
+  // (spec #226 story 59)
+  const { goal, goalWeightKg } = profile;
+  const proteinKg =
+    goal === "lose_fat" && goalWeightKg !== undefined && goalWeightKg < weightKg ? goalWeightKg : weightKg;
+  const proteinG = Math.round(PROTEIN_G_PER_KG[goal] * proteinKg);
   const fatG = Math.round(FAT_G_PER_KG * weightKg);
   const carbsKcal = kcal - proteinG * KCAL_PER_G.protein - fatG * KCAL_PER_G.fat;
 

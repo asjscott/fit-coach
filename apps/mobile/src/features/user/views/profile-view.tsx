@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { canAssess, usualWorkoutLength } from "@fit/engines";
-import { HealthResponse, WeightUnit } from "@fit/shared";
+import { hasGoalWeight, HealthResponse, WeightUnit } from "@fit/shared";
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
@@ -27,9 +27,12 @@ import {
 } from "@/features/nutrition/components/nutrition-rows";
 import { profileTargets, type ProfileTargets } from "@/features/progress/targets-start";
 import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
+import { GoalWeightRow } from "@/features/user/components/goal-weight-row";
 import { genderLabel } from "@/features/user/components/form/fields/user-gender-field";
 import { goalLabel } from "@/features/user/components/form/fields/user-goal-field";
 import { injuryLabel } from "@/features/user/components/form/fields/user-injuries-field";
+import { calorieStepLine } from "@/features/user/calorie-step";
+import { targetRateLine } from "@/features/user/target-rate";
 import { workoutLengthLabel } from "@/features/user/components/form/fields/user-workout-length-field";
 import { SignOutModal, signOutWarning } from "@/features/workouts/components/sign-out-modal";
 import { useLogbook } from "@/features/workouts/logbook-provider";
@@ -83,7 +86,17 @@ export default function ProfileView() {
       <Stack spacing={5}>
         <LinkRow icon="dumbbell" label="Exercise library" href="/profile/exercises" />
         <Section label="Training">
-          <Row label="Goal" value={profile.goal && goalLabel(profile.goal)} />
+          <Stack spacing={1}>
+            <Row label="Goal" value={profile.goal && goalLabel(profile.goal)} />
+            {/* The Goal's Target Rate, which the Goal Check judges the weight rate against (spec #226 story 18) */}
+            {profile.goal && profile.weightKg ? (
+              <Text size="sm" color="muted">
+                {targetRateLine(profile.goal, profile.weightKg, unit)}
+              </Text>
+            ) : null}
+          </Stack>
+          {/* Where lose_fat and build_muscle are heading; recomp and athletic hold weight steady (spec #226 story 57) */}
+          {profile.goal && hasGoalWeight(profile.goal) ? <GoalWeightRow /> : null}
           <Row label="Days per week" value={profile.daysPerWeek} />
           <Row label="Workout Length" value={workoutLengthLabel(usualWorkoutLength(profile))} />
           <Row label="Equipment" value={equipmentSummary(equipment, unit)} />
@@ -97,6 +110,7 @@ export default function ProfileView() {
         <Divider />
         <Section label="Nutrition">
           {user.targetsStart ? <TargetsRow targets={profileTargets(user.targetsStart)} /> : null}
+          <CalorieStepRow />
           <ActivityLevelRow />
           <FibreTargetRow />
           <DietRow />
@@ -296,6 +310,37 @@ function TargetsRow({ targets }: { targets: ProfileTargets }) {
           {targets.note}
         </Text>
       ) : null}
+    </Stack>
+  );
+}
+
+// The calorie step the user accepted on a Week Summary, with Reset back to the Goal's own percentage (spec #226 story
+// 53); absent without one
+function CalorieStepRow() {
+  const { user, updateUser } = useCurrentUser();
+  const { showToast } = useToast();
+  const [resetting, setResetting] = useState(false);
+  const line = user ? calorieStepLine(user.profile) : null;
+  if (!line) return null;
+
+  const reset = async () => {
+    setResetting(true);
+    try {
+      await updateUser({ profile: { kcalPercent: null } });
+    } catch (err) {
+      showToast("Couldn't reset your calories", { error: err });
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  // Reset on a line of its own, so the row wraps as the others do rather than squeezed beside it
+  return (
+    <Stack spacing={1}>
+      <Row label="Calories" value={line} />
+      <HStack justify="end">
+        <LoadingButton label="Reset" size="sm" action="secondary" variant="link" loading={resetting} onPress={reset} />
+      </HStack>
     </Stack>
   );
 }

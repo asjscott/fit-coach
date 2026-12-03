@@ -1,17 +1,35 @@
-import { kgChange, localDateOf, mondayOf, mondayOfDate } from "@fit/engines";
-import type { WeighIn } from "@fit/shared";
+import { kgChange, localDateOf, mondayOf, mondayOfDate, weeklyAverages } from "@fit/engines";
+import type { TrendWeighIn, WeighIn } from "@fit/shared";
+import { MongoServerError } from "mongodb";
 import { db } from "./db";
 import { ignoringDuplicateKey, upsertRacing } from "./duplicate-key";
 import { users } from "./users";
 
-// The shape of a Weigh-in document in MongoDB: one per user per week, keyed by the week's Monday in their timezone
-type WeighInDoc = WeighIn & { clerkUserId: string; week: string; loggedAt: Date };
+// The shape of a Weigh-in document in MongoDB: one per user per day, keyed by its local date, with the Monday of its
+// week in their timezone, and the Waist and Body Fat % entered with it, if any
+type WeighInDoc = WeighIn & {
+  clerkUserId: string;
+  week: string;
+  loggedAt: Date;
+  waistCm?: number;
+  bodyFatPercent?: number;
+};
 
 const weighIns = db.collection<WeighInDoc>("weighIns");
 
 export async function ensureWeighInIndexes() {
-  // At most one Weigh-in per user per week
-  await weighIns.createIndex({ clerkUserId: 1, week: 1 }, { unique: true });
+  // Spec #226: one a day replaced one a week. The Weigh-ins kept under it have one date each, so they carry over as
+  // they are
+  try {
+    await weighIns.dropIndex("clerkUserId_1_week_1");
+  } catch (err) {
+    // Already dropped, or a new database with no Weigh-ins yet
+    const isGone =
+      err instanceof MongoServerError && (err.codeName === "IndexNotFound" || err.codeName === "NamespaceNotFound");
+    if (!isGone) throw err;
+  }
+  // At most one Weigh-in per user per day
+  await weighIns.createIndex({ clerkUserId: 1, date: 1 }, { unique: true });
 }
 
 // What the user's record says about their Weigh-ins
@@ -25,19 +43,42 @@ export async function weighInSummary(clerkUserId: string, timeZone: string): Pro
   };
 }
 
-const latestWeighIn = (clerkUserId: string) => weighIns.findOne({ clerkUserId }, { sort: { week: -1 } });
+// The latest Weigh-in by date, whenever it was logged
+const latestWeighIn = (clerkUserId: string) => weighIns.findOne({ clerkUserId }, { sort: { date: -1 } });
 
-// The user's Weigh-ins, oldest first, with each one's week
-export const findWeighIns = (clerkUserId: string): Promise<(WeighIn & { week: string })[]> =>
-  weighIns.find({ clerkUserId }, { sort: { week: 1 }, projection: { _id: 0, date: 1, kg: 1, week: 1 } }).toArray();
+// The user's Weigh-ins, oldest first, with each one's week, and its Waist and Body Fat % where it has them
+export const findWeighIns = (clerkUserId: string): Promise<TrendWeighIn[]> =>
+  weighIns
+    .find(
+      { clerkUserId },
+      { sort: { date: 1 }, projection: { _id: 0, date: 1, kg: 1, week: 1, waistCm: 1, bodyFatPercent: 1 } },
+    )
+    .toArray();
 
-// Stores the Weigh-in for the date's week, replacing any the week already has, then keeps the profile's weight at the
-// latest Weigh-in's, which is what the Assessment and the Daily Targets read
-export async function keepWeighIn(clerkUserId: string, date: string, kg: number) {
+// What one Weigh-in measured: the weight, and the Waist in cm and Body Fat % when they were entered
+export type WeighInMeasures = { kg: number; waistCm?: number; bodyFatPercent?: number };
+
+// Stores the Weigh-in for the date, replacing any the day already has, a Waist or Body Fat % it had included, then
+// keeps the profile's weight at the latest Weigh-in's by date, which is what the Assessment and the Daily Targets read
+export async function keepWeighIn(clerkUserId: string, date: string, measures: WeighInMeasures) {
+  const { kg, waistCm, bodyFatPercent } = measures;
+  const unset = {
+    ...(waistCm === undefined && { waistCm: "" as const }),
+    ...(bodyFatPercent === undefined && { bodyFatPercent: "" as const }),
+  };
   await upsertRacing(() =>
     weighIns.updateOne(
-      { clerkUserId, week: mondayOfDate(date) },
-      { $set: { date, kg, loggedAt: new Date() } },
+      { clerkUserId, date },
+      {
+        $set: {
+          week: mondayOfDate(date),
+          kg,
+          loggedAt: new Date(),
+          ...(waistCm !== undefined && { waistCm }),
+          ...(bodyFatPercent !== undefined && { bodyFatPercent }),
+        },
+        ...(Object.keys(unset).length && { $unset: unset }),
+      },
       { upsert: true },
     ),
   );
@@ -71,12 +112,14 @@ export async function migrateWeighIns() {
   for await (const user of onboarded) await keepFirstWeighIn(user);
 }
 
-// The Weigh-in of the week starting on this Monday and its change since the Weigh-in before, in kg; null without both
+// The average of the Weigh-ins in the week starting on this Monday, and its change since the average of the latest
+// week with a Weigh-in before it, in kg; null without both
 export async function weighInChange(clerkUserId: string, monday: string) {
-  const [thisWeek, before] = await Promise.all([
-    weighIns.findOne({ clerkUserId, week: monday }),
-    weighIns.findOne({ clerkUserId, week: { $lt: monday } }, { sort: { week: -1 } }),
-  ]);
-  if (!thisWeek || !before) return null;
+  const upToThisWeek = await weighIns
+    .find({ clerkUserId, week: { $lte: monday } }, { projection: { _id: 0, date: 1, kg: 1 } })
+    .toArray();
+  const weeks = weeklyAverages(upToThisWeek);
+  const [before, thisWeek] = weeks.slice(-2);
+  if (thisWeek?.week !== monday || !before) return null;
   return { kg: thisWeek.kg, changeKg: kgChange(thisWeek.kg, before.kg) };
 }

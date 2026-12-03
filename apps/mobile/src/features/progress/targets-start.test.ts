@@ -38,16 +38,16 @@ describe("tdeeCard", () => {
     });
   });
 
-  it("says how many Weigh-ins it still needs", () => {
+  it("says how many weeks with a Weigh-in it still needs", () => {
     expect(tdeeCard(start({ kind: "not_enough_weigh_ins", weighIns: 2, needed: 4 }))).toEqual({
-      headline: "Needs 4 Weigh-ins and 3 weeks of food: 2 of 4 so far",
+      headline: "Needs a Weigh-in in 4 weeks and 3 weeks of food: 2 of 4 so far",
       detail: "Until then your targets start from your Activity Level's estimate, 2,600 kcal a day.",
     });
   });
 
   it("says how many of the 3 weeks' days the Weigh-ins span so far", () => {
     expect(tdeeCard(start({ kind: "under_3_weeks", days: 14 })).headline).toBe(
-      "Needs 4 Weigh-ins and 3 weeks of food: 14 of 21 days so far",
+      "Needs a Weigh-in in 4 weeks and 3 weeks of food: 14 of 21 days so far",
     );
   });
 

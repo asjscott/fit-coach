@@ -63,7 +63,7 @@ The user's finished Workouts, newest first.
 _Avoid_: Log, journal, activity
 
 **Progress**:
-The tab where the user looks back, and its first view: their weight trend from the weekly Weigh-ins, Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
+The tab where the user looks back, and its first view: the Goal Check, their weight trend (a dot for each Weigh-in, a line through each week's average and the Target Rate shaded over the 4 weeks to the latest), Measured TDEE and a strength graph for each Exercise, drawn over months. A switcher at its top shows History instead; the phone remembers which was chosen.
 _Avoid_: Stats, insights, analytics, dashboard
 
 **In-progress Workout**:
@@ -79,8 +79,20 @@ The app itself, deciding what the user should train; there is no human coach.
 _Avoid_: Trainer, AI coach, Plan (when meaning the coach)
 
 **Goal**:
-What the user is training for: losing fat, building muscle, recomposition, or athletic performance.
+What the user is training for: losing fat, building muscle, recomposition, or athletic performance. Each has a Target Rate, which the Goal Check judges their weight against.
 _Avoid_: Plan, objective, program
+
+**Target Rate**:
+The weekly weight change a Goal aims for, as a percentage of body weight: lose_fat −0.5 to −1.0%, build_muscle +0.1 to +0.5%, recomp and athletic within ±0.25%, both ends included. The Coach's to judge by; no setting changes it (ADR 0011).
+_Avoid_: Target weight loss, pace, goal rate (for the band)
+
+**Goal Check**:
+Whether the user's Goal is happening: their rate, a line fitted through every Weigh-in in the 28 days up to the latest as a percentage of their average weight a week, against the Goal's Target Rate. One verdict: On track, Slower than planned, Faster than planned or Going the wrong way, given only when each of the last 3 weeks, Monday to Sunday, has a Weigh-in; otherwise it names the week without one. Lose_fat and build_muscle are judged on weight alone, build_muscle with the strength signal beside it ("7 of 9 Exercises up"); recomp and athletic, with weight steady, on whether the Waist or Body Fat is going up. Worked out live, at the top of Progress (ADR 0011). With a Goal Weight it says roughly how far away that is.
+_Avoid_: Progress check, status, score
+
+**Goal Weight**:
+Where a user losing fat or building muscle is heading, optional and set on Profile in their unit; recomp and athletic have none. The Goal Check says roughly how many weeks away it is at the rate ("About 9 weeks to 165 lb at this rate"), from the latest week's average weight, except when heading away from it or under 0.1% a week. Losing fat, a Goal Weight below the weight sets protein (2.0 g/kg of it). When a week's average reaches it, that week's Week Summary offers to switch the Goal to recomp; accepting switches it, declining clears the Goal Weight. A change of Goal clears it too (ADR 0011).
+_Avoid_: Target weight, ideal weight
 
 **Manual Workout**:
 A Workout whose exercises the user chose themselves, rather than having them prescribed by the coach. It has no rests between Sets, so the Rest Choice doesn't apply to it.
@@ -211,7 +223,7 @@ What the Coach says about the day in the evening, from 6 to 10 pm on Today: the 
 _Avoid_: Evening summary, daily summary, daily report
 
 **Week Summary**:
-What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change since the last Weigh-in, and the Readiness trend. It's worked out from the week whenever it's shown, so something logged late still counts.
+What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, the Goal Check's verdict and rate as of the week's Sunday when there is one (the Coach's sentence ends with it), and the Readiness trend. It can make one offer, answered once: a calorie step after 3 weeks off track, or switching the Goal to recomp once the week's average reaches the Goal Weight, which comes first. It's worked out from the week whenever it's shown, so something logged late still counts.
 _Avoid_: Weekly review, weekly report, recap
 
 ### Nutrition and activity
@@ -233,11 +245,11 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). The Goal sets the calories as a percentage of that (80% to lose fat, 110% to build muscle, 100% otherwise) until the user accepts a calorie step a Week Summary offers after 3 weeks off track: 5 points of the percentage at a time, from the next day, within the Goal's bounds, shown on Profile with Reset and cleared by a change of Goal (ADR 0011). Protein is from the weight, or from a lower Goal Weight when losing fat. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
 
 **Measured TDEE**:
-The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 Weigh-ins. It needs 4 Weigh-ins spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
+The calories a day the user really burns, worked out from their Weigh-ins and Food Entries: the average logged on days with a Food Entry, plus the weight lost × 7,700 kcal/kg over the days between up to their last 8 weeks with a Weigh-in, each week's weight the average of its Weigh-ins, from the first week's Monday to the last's. It needs 4 weeks with a Weigh-in spanning 3 weeks and food logged on 80% of those days, and is ignored more than 25% away from the Activity Level's estimate. Worked out at each Weigh-in, for that week.
 _Avoid_: Adaptive TDEE, maintenance, metabolism
 
 **Nutrition History**:
@@ -245,12 +257,20 @@ A week, Monday to Sunday, of the calories or protein the user ate each day again
 _Avoid_: History (alone, which is Workouts), food log, trends
 
 **Weigh-in**:
-The user's body weight for one week, Monday to Sunday: at most one per week, a later one replacing it. The latest is the body weight everything else reads.
+The user's body weight on one day: any day, as often as they like, at most one a day, a second that day replacing the first. The latest by date is the body weight everything else reads. Each week's weight, Monday to Sunday, is the average of its Weigh-ins: Measured TDEE, the weight trend's line and its headline changes, and the Week Summary read that.
 _Avoid_: Weight entry, weight log, body weight (for one entry)
 
 **Weigh-in Day**:
-The day of the week the user weighs in, Monday unless they choose another, when Today asks for the week's Weigh-in.
+The day of the week Today asks for a Weigh-in, Monday unless the user chooses another, when the week has none yet. It's only the reminder: a Weigh-in can be logged on any day.
 _Avoid_: Weigh day, check-in day
+
+**Waist**:
+The user's waist measurement, entered optionally with any Weigh-in: at the navel, relaxed, tape level. In inches with lb and cm with kg, stored in cm. Progress charts it once there are 2. Under 0.5 cm over 4 weeks is steady. With weight held steady, it's what shows a recomp or athletic Goal working.
+_Avoid_: Waistline, girth, measurements
+
+**Body Fat**:
+The user's body-fat percentage, as a smart scale shows it (3–60, to one decimal), entered optionally with any Weigh-in. Progress charts it once there are 2. Under 1 point over 4 weeks is steady; it counts in the Goal Check for recomp and athletic only.
+_Avoid_: BF%, body composition, lean mass
 
 **Diet**:
 What the user eats and avoids: any, pescatarian, vegetarian or vegan, and the foods they avoid, such as dairy, gluten, nuts or pork. It only decides which Food Ideas the Coach offers.

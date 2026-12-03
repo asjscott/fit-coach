@@ -38,8 +38,8 @@ describe("measuredTdee", () => {
     expect(measuredTdee({ weighIns: FOUR_WEEKS, foodDays, estimateKcal: 2406 })).toEqual({ kind: "value", kcal: 2367 });
   });
 
-  // The window runs from the first Weigh-in's day up to the last's: food on the last Weigh-in's day or after it isn't
-  // in the weight change measured
+  // The window runs from the first week's Monday up to the last week's: food in the last week with a Weigh-in isn't in
+  // the weight change measured
   it("leaves out food logged outside the window", () => {
     const foodDays = [
       ...eating("2026-10-20", "2026-11-02", 4000),
@@ -50,8 +50,30 @@ describe("measuredTdee", () => {
     expect(measuredTdee({ weighIns: FOUR_WEEKS, foodDays, estimateKcal: 2406 })).toEqual({ kind: "value", kcal: 2467 });
   });
 
-  // Spec #214 story 22
-  it("needs 4 Weigh-ins, saying how many so far", () => {
+  // Spec #226 story 14: each week is one weight, the mean of its Weigh-ins, whichever days they were
+  it("gives the same from several Weigh-ins in a week as from their average alone", () => {
+    const daily = weighIns(
+      // Thursday of the first week
+      ["2026-11-05", 80],
+      // 79.8, 79.6 and 79.4 average 79.6
+      ["2026-11-09", 79.8],
+      ["2026-11-11", 79.6],
+      ["2026-11-14", 79.4],
+      ["2026-11-19", 79.3],
+      // 79.2 and 78.8 average 79
+      ["2026-11-24", 79.2],
+      ["2026-11-26", 78.8],
+    );
+    const foodDays = eating("2026-11-02", "2026-11-23", 2100);
+
+    expect(measuredTdee({ weighIns: daily, foodDays, estimateKcal: 2406 })).toEqual(
+      measuredTdee({ weighIns: FOUR_WEEKS, foodDays, estimateKcal: 2406 }),
+    );
+    expect(measuredTdee({ weighIns: daily, foodDays, estimateKcal: 2406 })).toEqual({ kind: "value", kcal: 2467 });
+  });
+
+  // Spec #214 story 22, and #226 story 16
+  it("needs 4 weeks with a Weigh-in, saying how many so far", () => {
     const three = FOUR_WEEKS.slice(1);
     const foodDays = eating("2026-11-02", "2026-11-23", 2100);
 
@@ -60,36 +82,42 @@ describe("measuredTdee", () => {
       weighIns: 3,
       needed: 4,
     });
+    // Seven Weigh-ins in 3 weeks are still 3 weeks
+    const dailyForThreeWeeks = weighIns(
+      ["2026-11-09", 80],
+      ["2026-11-10", 80],
+      ["2026-11-11", 80],
+      ["2026-11-16", 80],
+      ["2026-11-17", 80],
+      ["2026-11-23", 80],
+      ["2026-11-24", 80],
+    );
+    expect(measuredTdee({ weighIns: dailyForThreeWeeks, foodDays, estimateKcal: 2406 })).toMatchObject({
+      kind: "not_enough_weigh_ins",
+      weighIns: 3,
+    });
     expect(measuredTdee({ weighIns: [], foodDays: [], estimateKcal: 2406 })).toMatchObject({ weighIns: 0 });
   });
 
-  it("needs the 4 Weigh-ins to span 3 weeks", () => {
-    const twentyDays = weighIns(["2026-11-03", 80], ["2026-11-09", 79.6], ["2026-11-16", 79.3], ["2026-11-23", 79]);
-    const foodDays = eating("2026-11-03", "2026-11-23", 2100);
-
-    expect(measuredTdee({ weighIns: twentyDays, foodDays, estimateKcal: 2406 })).toEqual({
-      kind: "under_3_weeks",
-      days: 20,
-    });
-  });
-
-  // Spec #214 story 24. A 25-day window: 20 days is exactly 80%, 19 just under. No weight change, so the average
+  // Spec #214 story 24. Weeks of 19 October (a Sunday's Weigh-in), 26 October, 2 November and 23 November (a
+  // Thursday's): a 35-day window from 19 October up to 23 November, so 28 days is exactly 80%, 27 just under. No
+  // weight change, so the average
   describe("needs a Food Entry on 80% of the window's days", () => {
-    const window = weighIns(["2026-11-01", 80], ["2026-11-08", 80], ["2026-11-15", 80], ["2026-11-26", 80]);
+    const window = weighIns(["2026-10-25", 80], ["2026-10-26", 80], ["2026-11-02", 80], ["2026-11-26", 80]);
 
     it("uses exactly 80%", () => {
-      const foodDays = eating("2026-11-06", "2026-11-26", 2300);
+      const foodDays = eating("2026-10-26", "2026-11-23", 2300);
 
       expect(measuredTdee({ weighIns: window, foodDays, estimateKcal: 2406 })).toEqual({ kind: "value", kcal: 2300 });
     });
 
     it("doesn't use just under", () => {
-      const foodDays = eating("2026-11-07", "2026-11-26", 2300);
+      const foodDays = eating("2026-10-27", "2026-11-23", 2300);
 
       expect(measuredTdee({ weighIns: window, foodDays, estimateKcal: 2406 })).toEqual({
         kind: "under_80_percent_logged",
-        loggedDays: 19,
-        days: 25,
+        loggedDays: 27,
+        days: 35,
       });
     });
   });
@@ -115,8 +143,9 @@ describe("measuredTdee", () => {
     });
   });
 
-  // Spec #214 story 21. A 9th, older Weigh-in 10 kg heavier would add 10 × 7,700 ÷ 56 = 1,375 kcal a day if it counted
-  it("uses only the last 8 Weigh-ins", () => {
+  // Spec #214 story 21, and #226 story 15. A 9th, older week 10 kg heavier would add 10 × 7,700 ÷ 56 = 1,375 kcal a
+  // day if it counted
+  it("uses only the last 8 weeks with a Weigh-in", () => {
     const nine = weighIns(
       ["2026-09-28", 90],
       ["2026-10-05", 80],

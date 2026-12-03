@@ -67,6 +67,26 @@ describe("weekSummaryBars", () => {
       tone: "success",
     });
   });
+
+  // Spec #226 story 38: a fifth row with the Goal Check's verdict and rate, left out in a week with none
+  it("ends with the Goal Check's verdict and rate", () => {
+    const goalCheck = (verdict: "on_track" | "slower" | "wrong_way", percentPerWeek: number) =>
+      weekSummaryBars(
+        week({
+          weeklyBudget: { met: 7, muscles: 9, short: [] },
+          goalCheck: { verdict, wording: "", percentPerWeek, targetRate: { min: -1, max: -0.5 } },
+        }),
+      ).at(-1);
+    expect(goalCheck("on_track", -0.7)).toEqual({
+      label: "Goal Check",
+      value: "On track · −0.7% a week",
+      fill: 1,
+      tone: "success",
+    });
+    expect(goalCheck("slower", -0.25)).toMatchObject({ value: "Slower than planned · −0.25% a week", tone: "warning" });
+    expect(goalCheck("wrong_way", 0.3)).toMatchObject({ value: "Going the wrong way · +0.3% a week", tone: "danger" });
+    expect(weekSummaryBars(week()).map(({ label }) => label)).not.toContain("Goal Check");
+  });
 });
 
 // Stories 35 and 38: Today asks for the week just ended from 6 pm on Sunday, and later in the week while it isn't
