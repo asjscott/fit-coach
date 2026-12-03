@@ -41,7 +41,9 @@ Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /we
   { answer } (answerWeekOffer) answers it once: 404 with no offer, 409 when answered; accepting a calorie step sets
   the profile's kcalPercent from tomorrow, accepting switch_to_recomp changes the Goal. A week is judged against the
   Goal it had when due (weekGoal, from the user's goalChanges, which updateUser records), and makes no new offer once
-  the Goal has changed since
+  the Goal has changed since. The off-track advice reads each of its 3 weeks' verdict against that week's own Goal,
+  and a change of Goal starts a new count as an answered offer does: no offer or line until 3 weeks due after it
+  (weekSummary's adviceOf works out goalFrom for offTrackAdvice)
 Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, weeks, weekly Volume and the Previous
   Sets selection, pure functions
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
