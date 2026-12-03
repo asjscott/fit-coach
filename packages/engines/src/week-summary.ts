@@ -51,11 +51,15 @@ export type GoalChange = { at: Date; from: Goal };
 // so a later change, such as accepting the switch to recomp the week offered, leaves it as it was. That's the Goal the
 // first change after then replaced, or the current one with none since
 export function weekGoal(goal: Goal, changes: readonly GoalChange[], monday: string, timeZone: string): Goal {
-  // 6 pm on Sunday is the Monday after's midnight less 6 hours; the clocks don't change in between
-  const nextMonday = startOfLocalDate(daysFrom(monday, 7), timeZone);
-  const due = nextMonday.getTime() - (24 - EVENING_HOUR) * 60 * 60 * 1000;
+  const due = dueAt(monday, timeZone);
   const after = changes.filter(({ at }) => at.getTime() > due).sort((a, b) => a.at.getTime() - b.at.getTime());
   return after[0]?.from ?? goal;
+}
+
+// When a week's Week Summary is due, in ms: 6 pm on its Sunday, the Monday after's midnight less 6 hours, as the clocks
+// don't change in between
+function dueAt(monday: string, timeZone: string): number {
+  return startOfLocalDate(daysFrom(monday, 7), timeZone).getTime() - (24 - EVENING_HOUR) * 60 * 60 * 1000;
 }
 
 // Everything a week's Week Summary is worked out from (ADR 0009), loaded by the server
@@ -88,15 +92,15 @@ export type AnsweredOffer = { monday: string; offer: WeekOffer };
 
 // The food of the weeks before this one among the 3 the advice reads (goalCheckWeeks), oldest first, null for a week
 // before the user onboarded; the offers the user answered; Measured TDEE's starting kcal while the targets start from
-// it; the kcal as a percentage of maintenance when a calorie step set it; the Goal Weight; and whether the user's Goal
-// has changed since the week, which leaves it no offer to make, since an offer acts on the Goal they have now
+// it; the kcal as a percentage of maintenance when a calorie step set it; the Goal Weight; and the user's changes of
+// Goal, which judge each of the weeks against its own Goal and start a new count, absent with none
 export type WeekAdviceInput = {
   foodBefore: readonly (NutritionWeek | null)[];
   answered: readonly AnsweredOffer[];
   startingKcal?: number;
   kcalPercent?: number;
   goalWeightKg?: number;
-  goalChanged?: boolean;
+  goalChanges?: readonly GoalChange[];
 };
 
 // A week's saved Measured TDEE, and the kcal the Daily Targets started from before and after its Weigh-in
@@ -244,14 +248,17 @@ function targetsChangeOf({ targets: { week, before }, goal }: WeekSummaryInput):
 }
 
 // The week's offer, or the Coach's line on 3 weeks off track (spec #226 stories 41 to 61, ADR 0011): the offer as
-// answered once the user has; none once their Goal has changed since; otherwise, one offer a week, the Goal Weight
-// reached first, since the job the calories were set for is done, else the advice on the 3 weeks ending with this one,
-// as the data and the targets are now. A new count of 3 weeks starts after the latest answered calorie step
+// answered once the user has; none once their Goal has changed since, as an offer acts on the Goal they have now;
+// otherwise, one offer a week, the Goal Weight reached first, since the job the calories were set for is done, else
+// the advice on the 3 weeks ending with this one, as the data and the targets are now, each judged against its own
+// week's Goal. A new count of 3 weeks starts after the latest answered calorie step, and with the first week due after
+// the latest change of Goal
 function adviceOf(input: WeekSummaryInput): { offer?: WeekOffer; offTrackLine?: string } {
-  const { monday, goal, unit, weighIns, food, advice } = input;
+  const { monday, goal, unit, weighIns, food, advice, timeZone } = input;
   const own = advice.answered.find((answered) => answered.monday === monday);
   if (own) return { offer: own.offer };
-  if (advice.goalChanged) return {};
+  const changes = advice.goalChanges ?? [];
+  if (changes.some(({ at }) => at.getTime() > dueAt(monday, timeZone))) return {};
   const weekAverageKg = weeklyAverages(weighIns).find(({ week }) => week === monday)?.kg;
   const reached = goalWeightReached(goal, advice.goalWeightKg, weekAverageKg, unit);
   if (reached) return { offer: { ...reached, answer: null } };
@@ -259,12 +266,17 @@ function adviceOf(input: WeekSummaryInput): { offer?: WeekOffer; offTrackLine?: 
   const foods = [...advice.foodBefore, food];
   const weeks = goalCheckWeeks(monday).map((week, i) => {
     const weekFood = foods[i];
+    const ownGoal = weekGoal(goal, changes, week, timeZone);
     return {
       monday: week,
-      goalCheck: goalCheckAsOf(goal, weighIns, weekDates(week)[6], unit),
+      goal: ownGoal,
+      goalCheck: goalCheckAsOf(ownGoal, weighIns, weekDates(week)[6], unit),
       kcal: weekFood ? weekKcal(weekFood) : undefined,
     };
   });
+  // The first of them due at or after the latest change of Goal; the first with none
+  const latestChange = Math.max(...changes.map(({ at }) => at.getTime()));
+  const goalFrom = weeks.find((week) => dueAt(week.monday, timeZone) >= latestChange)?.monday;
   const lastAnswered = advice.answered
     .filter(({ offer }) => offer.kind === "kcal_down" || offer.kind === "kcal_up")
     .map((answered) => answered.monday)
@@ -275,6 +287,7 @@ function adviceOf(input: WeekSummaryInput): { offer?: WeekOffer; offTrackLine?: 
     kcalPercent: advice.kcalPercent ?? GOAL_PERCENT[goal],
     startingKcal: advice.startingKcal,
     lastAnswered,
+    goalFrom,
     unit,
   });
   if (!offTrack) return {};

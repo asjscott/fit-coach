@@ -251,3 +251,26 @@ describe("A past week's Week Summary, once the Goal or the calories change", () 
     expect((await summary(user, "2026-11-23")).goalCheck).toMatchObject({ verdict: "slower" });
   });
 });
+
+// A change of Goal starts a new count of 3 weeks, as an answered offer does: the weeks due before it aren't counted, so
+// there's no advice until 3 Week Summaries under the new Goal (spec #226 stories 54 and 55, ADR 0011)
+describe("GET /week-summaries/:monday, after a change of Goal", () => {
+  // Recomp from the start, holding steady on track; build_muscle from the Saturday of WEEK, before its Sunday 6 pm, so
+  // WEEK is slower than planned and the 2 weeks before it on track
+  it("offers nothing on the week of the change, though it's off track", async () => {
+    setNow(`${START}T12:00:00Z`);
+    const user = await api.signIn();
+    expect((await user.patch("/user", { profile: { goal: "recomp" } })).statusCode).toBe(200);
+    await live(user, START, "2026-12-04");
+    setNow("2026-12-05T12:00:00Z");
+    expect((await user.patch("/user", { profile: { goal: "build_muscle" } })).statusCode).toBe(200);
+    await live(user, "2026-12-05", SUNDAY);
+
+    setNow("2026-12-07T12:00:00Z");
+    const week = await summary(user, WEEK);
+    expect(week.goalCheck).toMatchObject({ verdict: "slower" });
+    expect(week).not.toHaveProperty("offer");
+    expect(week).not.toHaveProperty("offTrackLine");
+    expect((await summary(user, "2026-11-23")).goalCheck).toMatchObject({ verdict: "on_track" });
+  });
+});

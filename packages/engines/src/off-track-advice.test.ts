@@ -239,6 +239,31 @@ describe("offTrackAdvice", () => {
     });
   });
 
+  // Each week's verdict is the one its own Week Summary shows: losing 0.7% a week is on track for lose_fat and going the
+  // wrong way for recomp
+  describe("after a change of Goal", () => {
+    const RECOMP: OffTrackContext = { ...LOSING, goal: "recomp", kcalPercent: 100 };
+
+    it("judges each week against its own Goal", () => {
+      const judged = weeks([-0.7, -0.7, -0.7]).map((week, i): OffTrackWeek => ({
+        ...week,
+        goal: i < 2 ? "lose_fat" : "recomp",
+      }));
+
+      expect(offTrackAdvice(judged, RECOMP)).toBeNull();
+    });
+
+    // Story 55: a new Goal starts a new count, holding back the Coach's lines as well as the offer
+    it("gives nothing until 3 weeks are judged against the new Goal", () => {
+      const sinceLast = { ...RECOMP, goalFrom: MONDAYS[2] };
+      const sinceFirst = { ...RECOMP, goalFrom: MONDAYS[0] };
+
+      expect(offTrackAdvice(weeks([-0.7, -0.7, -0.7]), sinceLast)).toBeNull();
+      expect(offTrackAdvice(weeks([-0.7, -0.7, -0.7]), { ...sinceLast, startingKcal: undefined })).toBeNull();
+      expect(offTrackAdvice(weeks([-0.7, -0.7, -0.7]), sinceFirst)).toMatchObject({ kind: "offer" });
+    });
+  });
+
   it("gives nothing when the weeks are off track different ways", () => {
     expect(offTrackAdvice(weeks([-0.2, 0.4, -0.2]), LOSING)).toBeNull();
   });

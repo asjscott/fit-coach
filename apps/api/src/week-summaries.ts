@@ -109,7 +109,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
       startingKcal,
       kcalPercent: user.profile.kcalPercent,
       goalWeightKg: user.profile.goalWeightKg,
-      goalChanged: goal !== profile.goal,
+      goalChanges: user.goalChanges ?? [],
     },
   });
   return { ...summary, seen: !!seen };

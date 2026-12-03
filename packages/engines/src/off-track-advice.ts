@@ -2,18 +2,20 @@ import type { Goal, GoalCheck, GoalVerdict, WeekKcal, WeightUnit } from "@fit/sh
 import { kcalAtPercent, KCAL_PERCENT_BOUNDS, KCAL_STEP, TARGET_RATES } from "./daily-targets";
 import { bodyFatWords, GOAL_CHECK_WEEKS, waistWords, weightVerdict } from "./goal-check";
 
-// A Week Summary's week, as the advice reads it: its Goal Check as of its Sunday (null with no Weigh-in by then), and
-// its kcal, absent with no food logged
-export type OffTrackWeek = { monday: string; goalCheck: GoalCheck | null; kcal?: WeekKcal };
+// A Week Summary's week, as the advice reads it: its Goal Check as of its Sunday (null with no Weigh-in by then), its
+// kcal, absent with no food logged, and the Goal it was judged against, the context's when absent
+export type OffTrackWeek = { monday: string; goalCheck: GoalCheck | null; kcal?: WeekKcal; goal?: Goal };
 
 // What else the advice is worked out from: the Goal, the kcal as a percentage of maintenance now, Measured TDEE's
 // starting kcal while the targets start from it (absent on the Activity Level's estimate), the Monday of the latest
-// Week Summary whose offer the user answered, and the unit weights are said in
+// Week Summary whose offer the user answered, the Monday of the first week judged against the Goal since its latest
+// change (absent with none), and the unit weights are said in
 export type OffTrackContext = {
   goal: Goal;
   kcalPercent: number;
   startingKcal?: number;
   lastAnswered?: string;
+  goalFrom?: string;
   unit: WeightUnit;
 };
 
@@ -57,18 +59,22 @@ function offTrackWay(goal: Goal, percentPerWeek: number) {
   return verdict === "wrong_way" ? `${verdict} ${Math.sign(percentPerWeek)}` : verdict;
 }
 
-// The Coach's advice on a Week Summary (spec #226 stories 41 to 51, ADR 0011), from the 3 weeks ending with its week,
-// oldest first. Only when each has the same off-track weight-rate verdict, going the same way; null otherwise. No offer
-// while any of them is before or in the week of the latest answered one (story 49), but the Coach's line still shows
+// The Coach's advice on a Week Summary (spec #226 stories 41 to 55, ADR 0011), from the 3 weeks ending with its week,
+// oldest first. Only when each has the same off-track weight-rate verdict, each judged against its own week's Goal as
+// its Week Summary shows it, going the same way; null otherwise. A change of Goal starts a new count: nothing while any
+// of them is before the first week of the Goal (story 55). No offer while any is before or in the week of the latest
+// answered one (stories 49 and 54), but the Coach's line still shows
 export function offTrackAdvice(allWeeks: readonly OffTrackWeek[], context: OffTrackContext): OffTrackAdvice | null {
-  const { goal, kcalPercent, startingKcal, lastAnswered } = context;
+  const { goal, kcalPercent, startingKcal, lastAnswered, goalFrom } = context;
   const weeks = allWeeks.slice(-GOAL_CHECK_WEEKS);
   if (weeks.length < GOAL_CHECK_WEEKS) return null;
+  if (goalFrom && weeks.some(({ monday }) => monday < goalFrom)) return null;
   const waiting = weeks.some(({ monday }) => lastAnswered && monday <= lastAnswered);
   const checks = weeks.map(({ goalCheck }) => (goalCheck?.state === "verdict" ? goalCheck : null));
   if (checks.some((check) => check === null)) return null;
   const rates = checks.map((check) => check!.percentPerWeek);
-  if (new Set(rates.map((rate) => offTrackWay(goal, rate))).size > 1) return null;
+  const ways = weeks.map((week, i) => offTrackWay(week.goal ?? goal, rates[i]!));
+  if (new Set(ways).size > 1) return null;
   const verdict = weightVerdict(goal, rates.at(-1)!);
   if (verdict === "on_track") {
     // Recomp and athletic going the wrong way with weight steady: the Waist or Body Fat is going up
