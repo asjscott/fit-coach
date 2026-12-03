@@ -11,7 +11,8 @@ import { ChartDetail, NotLoaded } from "./chart-parts";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
-// The weight trend (spec #214 stories 10 to 18): the two changes as its headline, then a point for each Weigh-in. The
+// The weight trend (spec #214 stories 10 to 18, #226 stories 9 and 11): the two changes as its headline, then a dot for each
+// Weigh-in and a line through the weekly averages. The
 // trend is undefined until it loads or the phone's copy is read; with neither offline, it needs a connection
 export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTrend; needsConnection: boolean }) {
   const unit = useWeightUnit();
@@ -56,6 +57,11 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
           ) : (
             <Text color="muted">{view.noneInRange}</Text>
           )}
+          {view.chart.slopedBand.length ? (
+            <Text size="sm" color="muted">
+              Shaded: your Target Rate over the 4 weeks to your latest Weigh-in, and on to today.
+            </Text>
+          ) : null}
           <ChartDetail>
             {detail ? (
               <>
@@ -66,7 +72,7 @@ export function WeightTrendCard({ trend, needsConnection }: { trend?: WeightTren
               </>
             ) : (
               <Text size="sm" color="muted">
-                Tap a point for its date and weight.
+                Tap a dot for its date and weight.
               </Text>
             )}
           </ChartDetail>

@@ -13,7 +13,7 @@ import { wholeNumber } from "../nutrition/format";
 
 export type TdeeCard = { headline: string; detail: string };
 
-const NEEDS = `Needs ${MEASURED_TDEE_WEIGH_INS} Weigh-ins and ${MEASURED_TDEE_DAYS / 7} weeks of food`;
+const NEEDS = `Needs a Weigh-in in ${MEASURED_TDEE_WEIGH_INS} weeks and ${MEASURED_TDEE_DAYS / 7} weeks of food`;
 const STEP = `${WEEKLY_STEP_KCAL} kcal a week`;
 
 function notYet(measuredTdee: Exclude<MeasuredTdee, { kind: "value" | "outside_guard" }>): string {

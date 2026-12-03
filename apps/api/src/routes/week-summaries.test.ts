@@ -336,6 +336,21 @@ describe("GET /week-summaries/:monday, the body", () => {
     expect(week.coach.line).toBe("1 of 3 Workouts done, and 0.4 kg down.");
   });
 
+  // Spec #226: each week's weight is the average of its Weigh-ins
+  it("gives the change in weekly average with several Weigh-ins a week", async () => {
+    const user = await signInAt();
+    expect((await user.patch("/user", { unit: "kg" })).statusCode).toBe(200);
+    // With the 80 kg the user onboarded with on 4 November: 80 and 79 average 79.5
+    await weighInOn(user, "2026-11-06", 79);
+    // 79.4 and 79 average 79.2: 0.3 down, where 12 November's alone would read 0.5 down from the 79 before it
+    await weighInOn(user, "2026-11-10", 79.4);
+    await weighInOn(user, "2026-11-12", 79);
+
+    setNow("2026-11-16T12:00:00Z");
+    const week = await summary(user, "2026-11-09");
+    expect(week.weighIn).toEqual({ kg: 79.2, changeKg: -0.3 });
+  });
+
   it("leaves out the Weigh-in and Readiness of a week with no Weigh-in and no Check-ins", async () => {
     const user = await signInAt();
     await checkInOn(user, "2026-11-05", 3, 3, 3);
@@ -360,6 +375,74 @@ describe("GET /week-summaries/:monday, the body", () => {
 
     setNow("2026-11-09T12:00:00Z");
     expect(await summary(user, "2026-11-02")).not.toHaveProperty("weighIn");
+  });
+});
+
+// Spec #226 stories 38, 39 and 36: the Goal Check as of the week's Sunday, worked out live
+describe("GET /week-summaries/:monday, the Goal Check", () => {
+  // build_muscle, from the 80 kg the user onboarded with on 4 November, 0.2 kg a week up: 0.2 of the mean 80.2 is 0.25%
+  // a week, inside build_muscle's +0.1 to +0.5%
+  it("judges the Weigh-ins up to the week's Sunday, leaving out later ones", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+    await weighInOn(user, "2026-11-18", 80.4);
+    // After the week of 16 November: it doesn't count for that week
+    await weighInOn(user, "2026-11-24", 83);
+
+    setNow("2026-11-25T12:00:00Z");
+    const week = await summary(user, "2026-11-16");
+    expect(week.goalCheck).toEqual({
+      verdict: "on_track",
+      wording: "On track",
+      percentPerWeek: 0.25,
+      targetRate: { min: 0.1, max: 0.5 },
+    });
+    expect(week.coach.sentence).toBe("A quiet week, and on track: 0.25% up a week.");
+  });
+
+  it("has no verdict in a week while one of its last 3 weeks has no Weigh-in", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+
+    setNow("2026-11-16T12:00:00Z");
+    // The weeks of 26 October and 2 November go into the week of 9 November's: the first has none
+    const week = await summary(user, "2026-11-09");
+    expect(week).not.toHaveProperty("goalCheck");
+    expect(week.coach.sentence).toBe("A quiet week.");
+  });
+
+  // Spec #226 story 38: the weeks before it have a Weigh-in each, but its own has none
+  it("has no verdict in a week with no Weigh-in of its own", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+    await weighInOn(user, "2026-11-18", 80.4);
+
+    setNow("2026-11-30T12:00:00Z");
+    const week = await summary(user, "2026-11-23");
+    expect(week).not.toHaveProperty("goalCheck");
+    expect(week.coach.sentence).toBe("A quiet week.");
+  });
+
+  it("counts a Weigh-in logged late for the week", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+    setNow("2026-11-23T12:00:00Z");
+    expect(await summary(user, "2026-11-16")).not.toHaveProperty("goalCheck");
+
+    // Logged on Monday 23 November, for Wednesday 18
+    setNow("2026-11-23T13:00:00Z");
+    expect((await user.put("/weigh-ins/2026-11-18", { weight: 80.4, unit: "kg" })).statusCode).toBe(200);
+    expect((await summary(user, "2026-11-16")).goalCheck).toMatchObject({ verdict: "on_track", percentPerWeek: 0.25 });
+  });
+
+  it("judges each user's own Weigh-ins", async () => {
+    const user = await signInAt();
+    await weighInOn(user, "2026-11-11", 80.2);
+    await weighInOn(user, "2026-11-18", 80.4);
+    const other = await signInAt("2026-11-04T13:00:00Z");
+
+    setNow("2026-11-23T12:00:00Z");
+    expect(await summary(other, "2026-11-16")).not.toHaveProperty("goalCheck");
   });
 });
 

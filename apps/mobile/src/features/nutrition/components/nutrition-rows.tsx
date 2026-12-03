@@ -72,7 +72,7 @@ const WEEKDAY_LABELS: Record<Weekday, string> = {
   sunday: "Sunday",
 };
 
-// The day Today asks for the week's Weigh-in, Monday unless the user picks another (spec #158 story 8)
+// The day Today asks for a Weigh-in when the week has none, Monday unless the user picks another (spec #158 story 8)
 export function WeighInDayRow() {
   const { user } = useCurrentUser();
   const weighInDay = user?.profile.weighInDay ?? DEFAULT_WEIGH_IN_DAY;
@@ -128,7 +128,7 @@ export function DietRow() {
 }
 
 // A Profile row that opens its editor. The editor is rendered only while open, so each opening starts from what's saved
-function EditRow({
+export function EditRow({
   label,
   value,
   children: editor,

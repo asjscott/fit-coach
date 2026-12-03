@@ -36,6 +36,7 @@ import { ensureWeighInIndexes, migrateWeighIns } from "./weigh-ins";
 import { ensureWorkoutIndexes } from "./workouts";
 import { ensureWaterIndexes } from "./water";
 import { ensureWeekSummaryIndexes } from "./week-summaries";
+import { ensureOfferIndexes } from "./offers";
 import { ensureWorkingLevelLogIndexes } from "./working-level-log";
 
 // The API with every route registered and its indexes made, not yet listening. Reads MONGODB_URI (db.ts) and
@@ -101,6 +102,7 @@ export async function buildApp({
   await setUp("create Measured TDEE indexes", ensureMeasuredTdeeIndexes);
   await setUp("create water indexes", ensureWaterIndexes);
   await setUp("create week summary indexes", ensureWeekSummaryIndexes);
+  await setUp("create offer indexes", ensureOfferIndexes);
   await setUp("create working level log indexes", ensureWorkingLevelLogIndexes);
   await setUp("migrate users", migrateUsers);
   await setUp("migrate working levels", migrateWorkingLevels);

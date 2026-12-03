@@ -64,7 +64,7 @@ These were made while building and stay: whole-Workout upload instead of per-Set
 
 ## Order
 
-**M6 Progression → M7 Nutrition → #188 (ranges, Nutrition History, Saved Meals) → #195 (Mobility Workouts and a hold timer) → M8 Daily loop → M12 Progress → M10 Activities → M13 Release-lite.**
+**M6 Progression → M7 Nutrition → #188 (ranges, Nutrition History, Saved Meals) → #195 (Mobility Workouts and a hold timer) → M8 Daily loop → M12 Progress → Goal Check (#226) → M10 Activities → M13 Release-lite.**
 
 M9 Rewards is cut down to PR detection (M6) and a Weekly Streak (M8). M11 Meal planner is cut. The numbers are kept from the PDF so old references still point somewhere.
 
@@ -127,7 +127,7 @@ As settled for this milestone. Spec #176 later changed what a Miss is and how fa
 
 - **Built for the native app.** The phones' Release builds are the daily app, so barcodes use the Expo camera's own scanner; web gets search, Saved Foods and copy, and barcodes wait for the PWA (#120).
 - **Profile:** an Activity Level (sedentary ×1.2, lightly active ×1.375, active ×1.55, very active ×1.725), described by job and daily steps. It covers daily life and strength Workouts, never Activities, so M10 can credit those without counting them twice. Also a Diet, a Weigh-in Day and a fibre target.
-- **Weigh-ins, weekly.** One Weigh-in per week (Monday to Sunday), on a Weigh-in Day (Monday by default), asked for on Today that day; a later one that week replaces it, and a missed one can be logged later. The profile shows the latest instead of an editable weight, and onboarding's weight is the first. A Weigh-in never moves Working Levels: body weight is only read at an Assessment.
+- **Weigh-ins, weekly.** One Weigh-in per week (Monday to Sunday), on a Weigh-in Day (Monday by default), asked for on Today that day; a later one that week replaces it, and a missed one can be logged later. _Changed by the Goal Check (#226): a Weigh-in on any day, at most one a day, each week's weight the average of its Weigh-ins; the Weigh-in Day is only the reminder, when the week has none._ The profile shows the latest instead of an editable weight, and onboarding's weight is the first. A Weigh-in never moves Working Levels: body weight is only read at an Assessment.
 - **Daily Targets**, the same every day. Mifflin-St Jeor × Activity Level; −20% for lose_fat, +10% for build_muscle, maintenance for recomp and athletic. Protein 2.0 g/kg for lose_fat, build_muscle and recomp, 1.6 g/kg for athletic. Fat at least 0.8 g/kg; carbs fill the rest. Fibre 40 g per 1,000 kcal of the kcal target, which the user can change in Profile. Water 35 ml/kg, rounded to 250 ml.
 - **Today:** four equal rings at the very top, for kcal left, protein left, fibre and water. Under them, the Coach's summary of what's left ("1,036 kcal and 54 g of protein left") with a line on how to fill it from Food Ideas. Fibre and water are goals, never nagged. Water is shown, not logged, on Today. Food never changes the Planned Workout; the Check-in covers a bad day.
 - **Tabs:** Today · Food · History · Profile. The Exercise library becomes the first row in Profile.
@@ -184,12 +184,23 @@ As settled for this milestone. Spec #176 later changed what a Miss is and how fa
 **Goal:** see whether it's working, over months. Spec [#214](https://github.com/asjscott/fit-coach/issues/214).
 
 - **The Progress tab:** History's tab becomes Progress, with a Progress | History switcher at its top that the phone remembers, opening on Progress the first time. History works as before under it, and links to a Workout's detail still open there. Progress caches its charts on the phone and shows them offline under the "Can't reach Fit Coach" banner.
-- **Weight trend:** a point for each weekly Weigh-in joined by a line, with no smoothing and no target-rate band; the change since the first Weigh-in and over the last 4 weeks; tap a point for its date and weight; a 3 months | 6 months | All switcher, All by default, shared by every chart.
+- **Weight trend:** a point for each weekly Weigh-in joined by a line, with no smoothing and no target-rate band; the change since the first Weigh-in and over the last 4 weeks; _changed by the Goal Check (#226): a dot for each Weigh-in, a line through each week's average, the changes read from those averages, and the Target Rate drawn as a band;_ tap a point for its date and weight; a 3 months | 6 months | All switcher, All by default, shared by every chart.
 - **Measured TDEE:** once there are 4 Weigh-ins over at least 3 weeks and food logged on 80% of the days between them, the kcal a day actually burned, by energy balance (7,700 kcal/kg). It replaces Mifflin-St Jeor × the Activity Level as the Daily Targets' kcal starting point, moving at most 150 kcal a week, and is ignored when over 25% from the Activity Level's estimate. A card on Progress, a line on Profile and on the Week Summary screen when it moves the targets. Past days' targets never change.
 - **Strength graph:** for an Exercise the user picks, the best Set of each Workout by the PR rules, the Working Level as a line from a new log of every move, Block starts marked, deload weeks shaded and each Assessment as a marker that opens its results. Each ladder variant is its own Exercise; carries have none.
 - **Assessment results** leave Today once a later Workout is finished, and open from the Assessment Workout's detail in History and from its marker on the strength graph.
 
 **Done when:** the graphs match the user's real data from M6 to M8; Measured TDEE is within its ±25% guard and agrees with the user's own sense of maintenance after 4 or more weeks of it; and the manual checks pass on both phones' Release builds.
+
+## Goal Check
+
+**Goal:** say plainly whether the Goal is happening. Spec [#226](https://github.com/asjscott/fit-coach/issues/226), a milestone of its own before M10.
+
+- **Weigh-ins on any day,** at most one a day; each week's weight is the average of its Weigh-ins, which Measured TDEE ([ADR 0010](adr/0010-daily-targets-start-from-measured-tdee.md), amended), the weight trend and the Week Summary read. Optional waist and body-fat % with any Weigh-in.
+- **A Target Rate for each Goal** (weekly weight change as a % of body weight), a 4-week fitted rate against it ([ADR 0011](adr/0011-the-goal-check-judges-a-28-day-rate.md)) and one verdict: On track, Slower than planned, Faster than planned or Going the wrong way, with waist, body fat and strength for recomp and athletic. On a card at the top of Progress and on the Week Summary.
+- **Off track for 3 weeks:** the Coach says why, and offers a bounded 5-point step in the Goal's % of maintenance only when the food was in range and Measured TDEE is in use. Never applied without a tap.
+- **Goal Weight,** optional for lose_fat and build_muscle: weeks to go, lose_fat's protein from it, and an offer to switch to recomp once reached.
+
+**Done when:** 6 weeks of real Weigh-ins (with waist) give a verdict that agrees with the user's own sense of how it's going, an offer or the Coach's line has been seen on a Week Summary, and the manual checks pass on both phones' Release builds.
 
 ## M10 Activities
 

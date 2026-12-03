@@ -33,6 +33,17 @@ Week Summary (apps/api/src/week-summaries.ts, routes/week-summaries.ts): GET /we
   one moved in a later week drops out of the earlier week's moves. Today's card: useWeekSummaryCard and week-summary-card.tsx in features/today; the screen (/week-summary?monday=)
   is views/week-summary-view.tsx with its parts in week-summary-screen.ts, opened from the card and from "Last week"
   in This week (lastWeekLink)
+  The Goal Check and the offer (spec #226, ADR 0011): weekSummary judges the week with goalCheckAsOf (goal-check.ts)
+  and works out the week's offer or offTrackLine (adviceOf: an answered offer as it was, else the Goal Weight reached,
+  else offTrackAdvice in off-track-advice.ts over the 3 weeks goalCheckWeeks names). The API loads the Weigh-ins, the
+  food of the weeks before, Measured TDEE's starting kcal and the answered offers (apps/api/src/offers.ts, the offers
+  collection, unique on user and week, holding only answered offers). POST /week-summaries/:monday/offer with
+  { answer } (answerWeekOffer) answers it once: 404 with no offer, 409 when answered; accepting a calorie step sets
+  the profile's kcalPercent from tomorrow, accepting switch_to_recomp changes the Goal. A week is judged against the
+  Goal it had when due (weekGoal, from the user's goalChanges, which updateUser records), and makes no new offer once
+  the Goal has changed since. The off-track advice reads each of its 3 weeks' verdict against that week's own Goal,
+  and a change of Goal starts a new count as an answered offer does: no offer or line until 3 weeks due after it
+  (weekSummary's adviceOf works out goalFrom for offTrackAdvice)
 Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, weeks, weekly Volume and the Previous
   Sets selection, pure functions
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
@@ -208,6 +219,10 @@ Schemas: packages/shared/src/assessments.ts; Set.rpe and Workout.assessment in w
   (the stored one, as a retried onboarding save sends, is taken). A Weigh-in never touches Working Levels. The date
   window (today and the 6 days before, in the user's timezone) is `loggableDates` / `isLoggableDate` in `@fit/engines`,
   for Food Entries and water too; routes check it with `requireLoggableDate` (`apps/api/src/loggable-date.ts`).
+- **A Weigh-in's Waist and Body Fat are optional and replaced with it** (#227): `PUT /weigh-ins/:date` takes `waist` in
+  the unit that goes with `unit` (in with lb, cm with kg; `waistCmOf` / `waistInUnit` in `@fit/shared`), stored as
+  `waistCm`, and `bodyFatPercent`. A second Weigh-in that day without one `$unset`s it. `findWeighIns` and
+  `GET /progress/weight`'s `weighIns` carry both where entered; the user's `latestWeighIn` doesn't.
 - **The Daily Targets' kcal start from Measured TDEE once it's in use** (#217, ADR 0010, `apps/api/src/measured-tdee.ts`):
   `PUT /weigh-ins/:date` runs `recalculateMeasuredTdee` for the latest Weigh-in's week before `keepTodaysTargets`, which
   passes the latest week's `startingKcal` to `dailyTargets` (none while `onEstimate`). Food logging never recalculates

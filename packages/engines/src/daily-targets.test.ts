@@ -79,6 +79,53 @@ describe("dailyTargets", () => {
   ] as const)("applies %s's adjustment to a starting kcal in place of the estimate", (goal, expected) => {
     expect(dailyTargets({ ...MAN, goal, activityLevel: "sedentary" }, 80, TODAY, 2600)).toEqual(expected);
   });
+
+  // Spec #226 story 50: an accepted calorie step changes the Goal's percentage of maintenance
+  describe("with a calorie step", () => {
+    const LOSING: TargetsProfile = { ...MAN, goal: "lose_fat", activityLevel: "lightly_active" };
+
+    // 2,406.25 × 0.75 = 1,804.7 → 1,800; carbs (1,800 − 640 − 576) ÷ 4 = 146
+    it("takes the stepped percentage in place of the Goal's on the estimate", () => {
+      expect(dailyTargets({ ...LOSING, kcalPercent: 75 }, 80, TODAY)).toMatchObject({ kcal: 1800, carbsG: 146 });
+    });
+
+    // From 2,600 kcal: × 0.75 = 1,950
+    it("takes the stepped percentage on Measured TDEE's starting kcal", () => {
+      expect(dailyTargets({ ...LOSING, kcalPercent: 75 }, 80, TODAY, 2600).kcal).toBe(1950);
+    });
+
+    // Story 52: accepted today, it starts tomorrow; today keeps the percentage it had (the Goal's 80% when none)
+    it("keeps the percentage before the step on days before it applies", () => {
+      const stepped = { ...LOSING, kcalPercent: 70, kcalPercentFrom: "2026-11-19" };
+
+      expect(dailyTargets(stepped, 80, TODAY, 2600).kcal).toBe(2080);
+      expect(dailyTargets({ ...stepped, kcalPercentBefore: 75 }, 80, TODAY, 2600).kcal).toBe(1950);
+      expect(dailyTargets(stepped, 80, "2026-11-19", 2600).kcal).toBe(1820);
+    });
+  });
+});
+
+// Spec #226 story 59: lose_fat's protein from a lower Goal Weight, 2.0 g/kg of it
+describe("dailyTargets with a Goal Weight", () => {
+  const LOSING: TargetsProfile = { ...MAN, goal: "lose_fat", activityLevel: "lightly_active" };
+
+  // 2.0 × 70 = 140 g; carbs (1,930 − 560 − 576) ÷ 4 = 198.5 → 199. Fat, kcal and water stay on the 80 kg
+  it("sets lose_fat's protein from a Goal Weight lower than the weight", () => {
+    expect(dailyTargets({ ...LOSING, goalWeightKg: 70 }, 80, TODAY)).toEqual({
+      kcal: 1930,
+      proteinG: 140,
+      fatG: 64,
+      carbsG: 199,
+      fibreG: 77,
+      waterMl: 2750,
+    });
+  });
+
+  it("keeps protein on the weight with a higher Goal Weight, or for other Goals", () => {
+    expect(dailyTargets({ ...LOSING, goalWeightKg: 85 }, 80, TODAY).proteinG).toBe(160);
+    expect(dailyTargets({ ...MAN, goal: "build_muscle", goalWeightKg: 70 }, 80, TODAY).proteinG).toBe(160);
+    expect(dailyTargets({ ...MAN, goal: "recomp", goalWeightKg: 70 }, 80, TODAY).proteinG).toBe(160);
+  });
 });
 
 describe("activityLevelEstimate", () => {

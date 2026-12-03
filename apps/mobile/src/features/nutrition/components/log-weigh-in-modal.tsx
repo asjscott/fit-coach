@@ -1,7 +1,15 @@
-import { bodyWeightAnswer, bodyWeightInUnit } from "@fit/shared";
+import { bodyWeightInUnit, waistUnitOf } from "@fit/shared";
 import { useRef, useState } from "react";
 import { Chip } from "@/components/chip";
-import { FormControl, FormControlError, FormControlErrorText } from "@/components/form-control";
+import {
+  FormControl,
+  FormControlError,
+  FormControlErrorText,
+  FormControlHelper,
+  FormControlHelperText,
+  FormControlLabel,
+  FormControlLabelText,
+} from "@/components/form-control";
 import { Heading } from "@/components/heading";
 import { Input, InputField } from "@/components/input";
 import { LoadingButton } from "@/components/loading-button";
@@ -10,22 +18,28 @@ import { HStack, Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { useToast } from "@/contexts/toast-context";
 import { useCurrentUser, useTimeZone, useWeightUnit } from "@/features/user/current-user-provider";
-import { weighInDays } from "../weigh-in";
+import { weighInAnswers, weighInDays, type WeighInText } from "../weigh-in";
 
 // Logs a Weigh-in in the user's unit, for today unless they pick one of the 6 days before (spec #158 stories 14 to
-// 17). Rendered only while open, so each opening starts from today and the latest weight. It can always be closed:
-// closing while Save waits stops waiting, and Profile keeps the weight it had (#172)
+// 17), with an optional Waist, in inches with lb and cm with kg, and Body Fat % (spec #226 stories 5 to 7). Rendered
+// only while open, so each opening starts from today and the latest weight, the Waist and Body Fat blank. It can
+// always be closed: closing while Save waits stops waiting, and Profile keeps the weight it had (#172)
 export function LogWeighInModal({ onClose }: { onClose: () => void }) {
   const { user, logWeighIn } = useCurrentUser();
   const unit = useWeightUnit();
+  const waistUnit = waistUnitOf(unit);
   const { showToast } = useToast();
   // The days as the server counts them, so every day offered is one it takes
   const timeZone = useTimeZone();
   const [days] = useState(() => weighInDays(new Date(), timeZone));
   const [date, setDate] = useState(days[0].date);
   const latestKg = user?.latestWeighIn?.kg;
-  const [text, setText] = useState(latestKg ? String(bodyWeightInUnit(latestKg, unit)) : "");
-  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState<WeighInText>({
+    weight: latestKg ? String(bodyWeightInUnit(latestKg, unit)) : "",
+    waist: "",
+    bodyFat: "",
+  });
+  const [errors, setErrors] = useState<Partial<Record<keyof WeighInText, string>>>({});
   const [saving, setSaving] = useState(false);
   const saveController = useRef<AbortController | null>(null);
 
@@ -34,17 +48,26 @@ export function LogWeighInModal({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
+  const field = (name: keyof WeighInText) => ({
+    value: text[name],
+    onChangeText: (value: string) => {
+      setText((before) => ({ ...before, [name]: value }));
+      setErrors((before) => ({ ...before, [name]: undefined }));
+    },
+    keyboardType: "decimal-pad" as const,
+  });
+
   const handleSave = async () => {
-    const parsed = bodyWeightAnswer(unit).safeParse(text.trim() === "" ? undefined : Number(text.replace(",", ".")));
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the number");
+    const answers = weighInAnswers(text, unit);
+    if ("errors" in answers) {
+      setErrors(answers.errors);
       return;
     }
     const controller = new AbortController();
     saveController.current = controller;
     setSaving(true);
     try {
-      await logWeighIn(date, { weight: parsed.data, unit }, controller.signal);
+      await logWeighIn(date, answers.upload, controller.signal);
       onClose();
     } catch (err) {
       // Closed while saving: the user has moved on, so there's nothing to say
@@ -54,6 +77,13 @@ export function LogWeighInModal({ onClose }: { onClose: () => void }) {
       if (!controller.signal.aborted) setSaving(false);
     }
   };
+
+  const error = (name: keyof WeighInText) =>
+    errors[name] ? (
+      <FormControlError>
+        <FormControlErrorText>{errors[name]}</FormControlErrorText>
+      </FormControlError>
+    ) : null;
 
   return (
     <Modal isOpen onClose={close}>
@@ -65,26 +95,39 @@ export function LogWeighInModal({ onClose }: { onClose: () => void }) {
         <ModalBody>
           <Stack spacing={4}>
             <Text color="muted">
-              Weigh yourself before breakfast. Your Daily Targets follow it, and another Weigh-in this week replaces it.
+              Weigh yourself before breakfast. Your Daily Targets follow it, and another Weigh-in the same day replaces
+              it.
             </Text>
-            <FormControl isInvalid={!!error}>
+            <FormControl isInvalid={!!errors.weight}>
+              <Input>
+                <InputField {...field("weight")} placeholder={unit} accessibilityLabel={`Weight in ${unit}`} />
+              </Input>
+              {error("weight")}
+            </FormControl>
+            <FormControl isInvalid={!!errors.waist}>
+              <FormControlLabel>
+                <FormControlLabelText>Waist (optional)</FormControlLabelText>
+              </FormControlLabel>
               <Input>
                 <InputField
-                  value={text}
-                  onChangeText={(value) => {
-                    setText(value);
-                    setError(null);
-                  }}
-                  keyboardType="decimal-pad"
-                  placeholder={unit}
-                  accessibilityLabel={`Weight in ${unit}`}
+                  {...field("waist")}
+                  placeholder={waistUnit}
+                  accessibilityLabel={`Waist in ${waistUnit}, optional`}
                 />
               </Input>
-              {error ? (
-                <FormControlError>
-                  <FormControlErrorText>{error}</FormControlErrorText>
-                </FormControlError>
-              ) : null}
+              <FormControlHelper>
+                <FormControlHelperText size="sm">At your navel, relaxed, tape level</FormControlHelperText>
+              </FormControlHelper>
+              {error("waist")}
+            </FormControl>
+            <FormControl isInvalid={!!errors.bodyFat}>
+              <FormControlLabel>
+                <FormControlLabelText>Body Fat (optional)</FormControlLabelText>
+              </FormControlLabel>
+              <Input>
+                <InputField {...field("bodyFat")} placeholder="%" accessibilityLabel="Body Fat in percent, optional" />
+              </Input>
+              {error("bodyFat")}
             </FormControl>
             <Stack spacing={2}>
               <Text size="sm" color="muted">

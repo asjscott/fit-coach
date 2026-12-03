@@ -3,6 +3,7 @@ import { LocalDate } from "./check-in";
 import { Muscle } from "./exercises";
 import { MeasuredTdee } from "./measured-tdee";
 import { SetTarget } from "./planned-workouts";
+import { GoalCheck } from "./progress";
 import { Pr } from "./workouts";
 
 const RangeStateName = z.enum(["below", "in", "over"]);
@@ -43,6 +44,34 @@ export const TargetsChange = z.object({
 });
 export type TargetsChange = z.infer<typeof TargetsChange>;
 
+// A Goal Check with a verdict, as GET /progress/goal-check gives it, without its state
+export const WeekGoalCheck = GoalCheck.options[0].omit({ state: true });
+export type WeekGoalCheck = z.infer<typeof WeekGoalCheck>;
+
+// What a Week Summary can offer (spec #226): a calorie step down or up after 3 weeks off track, or switching the Goal to
+// recomp once Goal Weight is reached
+export const OfferKind = z.enum(["kcal_down", "kcal_up", "switch_to_recomp"]);
+export type OfferKind = z.infer<typeof OfferKind>;
+
+// The user's answer to an offer: it can only be answered once
+export const OfferAnswer = z.enum(["accepted", "not_now"]);
+export type OfferAnswer = z.infer<typeof OfferAnswer>;
+
+// An offer on a Week Summary, with the Coach's question, and the user's answer once given (null before). A calorie step
+// carries the kcal as a percentage of maintenance before and after it, and the kcal target after
+export const WeekOffer = z.object({
+  kind: OfferKind,
+  line: z.string(),
+  kcalPercent: z.object({ from: z.int(), to: z.int() }).optional(),
+  kcal: z.int().optional(),
+  answer: OfferAnswer.nullable(),
+});
+export type WeekOffer = z.infer<typeof WeekOffer>;
+
+// Body for POST /week-summaries/:monday/offer
+export const OfferAnswerUpload = z.object({ answer: OfferAnswer });
+export type OfferAnswerUpload = z.infer<typeof OfferAnswerUpload>;
+
 // GET /week-summaries/:monday: the Week Summary (GLOSSARY.md), worked out live each time it's asked for (ADR 0009).
 // Each optional part is left out when it has no data, never shown as zero. New parts are added here as optional fields
 export const WeekSummary = z.object({
@@ -75,13 +104,21 @@ export const WeekSummary = z.object({
   prs: z.array(Pr).min(1).optional(),
   // Working Levels that Workouts that week moved up or down; absent with none
   moves: z.array(WorkingLevelMove).min(1).optional(),
-  // The week's Weigh-in and its change since the one before; absent without both
+  // The average of the week's Weigh-ins and its change since the latest week's before it; absent without both
   weighIn: z.object({ kg: z.number(), changeKg: z.number() }).optional(),
   // The average Readiness of the week's Check-ins (3 to 15), and the week before's when it had any; absent with none
   readiness: z.object({ average: z.number(), previous: z.number().optional() }).optional(),
   // Measured TDEE moved the kcal target that week, or started or stopped being used; absent when nothing changed. Only
   // the screen shows it, never the card
   targetsChange: TargetsChange.optional(),
+  // The Goal Check's verdict as of the week's Sunday (spec #226 stories 38 and 39), from the Weigh-ins up to then as
+  // they are now; absent while one of its last 3 weeks has no Weigh-in
+  goalCheck: WeekGoalCheck.optional(),
+  // An offer the week's summary makes, answered or not; absent with none (spec #226 stories 42 to 48)
+  offer: WeekOffer.optional(),
+  // The Coach's line on why the weight has been off track for 3 weeks, when there's no offer to make (stories 44 to
+  // 47 and 51); absent otherwise
+  offTrackLine: z.string().optional(),
   // The Coach's sentence on the week and the line under it, from templates (weekVerdict in @fit/engines)
   coach: z.object({ sentence: z.string(), line: z.string() }),
 });
