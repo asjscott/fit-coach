@@ -28,6 +28,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Waist, Body Fat and strength in the Goal Check (#229), on the phones' Release builds:** GS1–GS3.
 - **The calorie offer after 3 weeks off track (#231), on the phones' Release builds:** CO1–CO4.
 - **Goal Weight (#232), on the phones' Release builds:** GT1–GT4.
+- **Workout screen fixes and warm-up (#237–#240), on the phones' Release builds:** HT7, DK1–DK3, WS1–WS9, WU1–WU7.
 - **Run when you next train:** P9 and S1, a full Workout with a timer, resting as the timer says. Both can be one session.
 - **🕒 Due later, while you use the app:** C5 (the day after a check-in), P16 (a Monday), J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -243,6 +244,8 @@ On the installed web app on the iPhone, with the silent switch off and the volum
   - Result: Pass · Notes:
 - [x] **HT6** With VoiceOver, the clock reads as "Hold, 0:12 left", each change (Hold, Target reached, Top of the range) is announced, and the buttons behind can't be reached. With Reduce Motion on there's no flash.
   - Result: PAss · Notes:
+- [ ] **HT7** (#237) On a planned side plank, Start timer: "Get into position, side 1 of 2", then the countdown and up past it; the button reads Next side. Tap it at, say, 0:38: "Switch sides" for 5 s, then a 0:38 countdown with "Side 1: 0:38" under the name, a beep and vibration at 0, and counting on until Stop. Stop fills in the lower of the two sides (stop side 2 at 0:25: 25 s; past 0:38: 38 s). Cancel on either side leaves the seconds as they were. A plank is still one hold, and the side plank in an Assessment is one hold with no Next side.
+  - iOS: Result: · Android: Result: · Notes:
 
 ## Guided flow (#200)
 
@@ -664,6 +667,17 @@ Needs a lose_fat or build_muscle account with a Goal Check verdict (a Weigh-in i
   - iOS: Result: · Android: Result: · Notes: Previous result, before the new count after a Goal change (simulator, Expo Go, light, re-run on 2726a9b): ✅ "You've reached 85.5 kg. Switch your Goal to recomp?"; Accept: "Accepted: your Goal is now recomp", Profile's Goal Recomp with no Goal Weight row. The week stays "…and on track: 0.89% down a week.", the tile green "−0.89% a week · on track", Targets "went up 80 kcal", on the screen and reopened; the week before unchanged too (API: only the offer's answer and seen differ). After accepting a calorie step (CO2's account): the week unchanged. A Goal change on Profile today (through `PATCH /user`, as Edit profile sends): the week's verdict and the weeks before unchanged, its recomp offer gone with the Goal Weight. A Goal change on Saturday 28 Nov (API clock): the week of 23 Nov is judged against recomp ("going the wrong way", +90 kcal), the week of 16 Nov not. ⚠️ That week then offers "You've hit your calories and lost weight for 3 weeks. Raise your target by 5%…?", though the two weeks before it read on track: the advice judges all 3 weeks against the week's Goal. Fine if the offer is meant to act on the Goal the user has now.
 - [x] **GT4** On another account (or after setting the Goal Weight again), tap Not now: the card reads "Not now: your Goal Weight is cleared", Profile's Goal Weight reads "Not set", and no later Week Summary asks again. Separately, set a Goal Weight, then change Goal: the Goal Weight is cleared.
   - iOS: Result: ✅ (simulator, Expo Go, light) On a lose_fat account in lb, Not now: "Not now: your Goal Weight is cleared", Profile "Not set". With the API's clock a week on, no offer. Goal Weight set, then Goal changed (API): cleared. · Android: Result: · Notes:
+
+## Dialogs over the keyboard on the web app (#238)
+
+In Safari in the iOS Simulator (`pnpm --filter @fit/mobile web:signed-in`, I/O → Keyboard → Toggle Software Keyboard on), then on the installed web app on the iPhone. Scroll the page behind a little first.
+
+- [ ] **DK1** Profile → Log weight: tap the weight, then Waist, then Body Fat. Neither the page behind nor the dialog moves on any tap; the dialog sits above the keyboard, its body scrolls, and Cancel and Save can be seen and tapped.
+  - iOS: Result: · Notes:
+- [ ] **DK2** The same in Goal Weight (Profile), the saved-food editor (Food → a Saved Food) and a nutrition row's dialog (Profile → Targets). Turn the phone sideways with the keyboard up: the dialog still fits.
+  - iOS: Result: · Notes:
+- [ ] **DK3** Close each dialog by Cancel, Save and the backdrop: the page behind is where it was, and scrolls again. On the native apps (phone builds) the dialogs look and behave as before.
+  - iOS: Result: · Android: Result: · Notes:
 
 ## Write-up
 
