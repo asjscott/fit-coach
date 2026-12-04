@@ -1,6 +1,6 @@
 import type { HoldState } from "@fit/engines";
 import { describe, expect, it } from "vitest";
-import { guidedClock, guidedHeading, holdWords } from "./hold-words";
+import { guidedClock, guidedHeading, holdWords, warmUpHeading } from "./hold-words";
 
 const state = (over: Partial<HoldState>): HoldState => ({
   phase: "hold",
@@ -68,5 +68,15 @@ describe("guidedClock", () => {
       clock: "0:09",
       label: "Switch sides, 0:09 left",
     });
+  });
+});
+
+describe("warmUpHeading (#240)", () => {
+  it("says to get ready, then to go, naming the side of a one-sided move", () => {
+    expect(warmUpHeading(state({ phase: "lead-in" }), 1, false)).toBe("Get ready");
+    expect(warmUpHeading(state({}), 1, false)).toBe("Go");
+    expect(warmUpHeading(state({ side: 1 }), 2, false)).toBe("Go, side 1 of 2");
+    expect(warmUpHeading(state({ phase: "lead-in", side: 2 }), 2, false)).toBe("Switch sides");
+    expect(warmUpHeading(state({}), 1, true)).toBe("Paused");
   });
 });

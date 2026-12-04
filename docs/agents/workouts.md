@@ -166,6 +166,17 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   ("Sets 7 of 18"), a minimised rest under it, and a ⋯ with Add exercise and Discard workout. End workout is in the
   footer, enabled only on the last card (`canEndWorkout`). A guided Recovery Workout (`isGuidedWorkout`) keeps the
   list, as its flow runs over it (#200).
+- **The warm-up** (#240): `warmUpMoves` (`@fit/engines`, `warm-up.ts`) picks about 5 minutes of moves for the
+  Workout's Exercises' Patterns: a full-body move first, then hips and ankles for squat and hinge and shoulders and
+  upper back for push and pull, shared out by how many of each, from its own table of the dynamic Recovery Exercises
+  and the Warm-up Exercises (`data/warm-up.ts`, `Exercise.warmUp`), within the Equipment and injuries. `warmUpHold`
+  times a move with `guidedStep` like the guided flow, with 5 s between. `WarmUpProvider` (`warm-up-provider.tsx`,
+  inside the LogbookProvider) runs it in memory and logs nothing; `offersWarmUp` (`warm-up-offer.ts`) puts its card
+  first in the pager for a planned, Manual or Assessment Workout started since the app opened, until it's done,
+  skipped or ended, so a Workout reopened after a cold start opens on its first Exercise card. `WarmUpScreen` is the
+  modal. A Warm-up Exercise is never planned (`plan-workout.ts`), credits nothing (`creditsPerSet`, `fatigue.ts`),
+  has no PR, and isn't in the Add exercise picker (`pickerRows`); the library lists it under "Warm-up", which needs
+  `seed:exercises` re-run for the stored collection.
 - **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked in the Next Workout sheet (`rest-choice-row.tsx`: Auto and a slider, under the Workout Length; #206 moved it
   there from Today), stored in device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the
   Logbook or on the Planned Workout (ADR 0003), which is still built at Long on Auto. `restAfterSet`, `pairRestPlan`

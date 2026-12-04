@@ -21,7 +21,7 @@ export function* creditingSets(workouts: readonly FatigueWorkout[]) {
   for (const { endedAt, workoutExercises } of once) {
     for (const { slug, sets } of workoutExercises) {
       const exercise = exerciseBySlug(slug);
-      if (!exercise || exercise.recovery) continue;
+      if (!exercise || exercise.recovery || exercise.warmUp) continue;
       for (const set of sets) {
         const loggedAt = endedAt && Date.parse(set.loggedAt) > Date.parse(endedAt) ? endedAt : set.loggedAt;
         yield { exercise, loggedAt };

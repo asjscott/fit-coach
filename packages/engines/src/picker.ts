@@ -24,7 +24,9 @@ export function pickerRows(
 ): PickerRow[] {
   // Case-insensitive, so "barbell" and "Barbell" sort together
   const term = search.trim().toLowerCase();
-  const matches = term ? exercises.filter((e) => e.name.toLowerCase().includes(term)) : exercises;
+  // A Warm-up Exercise is for the warm-up only, which logs nothing (#240)
+  const loggable = exercises.filter((e) => !e.warmUp);
+  const matches = term ? loggable.filter((e) => e.name.toLowerCase().includes(term)) : loggable;
   const byName = [...matches].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const rows = byName.map((exercise) => ({
     exercise,

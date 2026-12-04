@@ -32,11 +32,14 @@ export function CardPager({
   index,
   onIndexChange,
   renderCard,
+  labelOf = (i) => cardLabel(i, count),
 }: {
   count: number;
   index: number;
   onIndexChange: (index: number) => void;
   renderCard: (index: number) => ReactNode;
+  // What a card is called, for screen readers: "Exercise 2 of 6" unless given
+  labelOf?: (index: number) => string;
 }) {
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
@@ -58,8 +61,8 @@ export function CardPager({
   useEffect(() => {
     if (shown.current === index) return;
     shown.current = index;
-    AccessibilityInfo.announceForAccessibility(cardLabel(index, count));
-  }, [index, count]);
+    AccessibilityInfo.announceForAccessibility(labelOf(index));
+  }, [index, labelOf]);
 
   const pan = useMemo(() => {
     const settle = (to: number) => {
@@ -121,7 +124,13 @@ export function CardPager({
         </Animated.View>
       </View>
       {count > 1 ? (
-        <PageDots count={count} index={index} onChoose={onIndexChange} onAccessibilityAction={onAccessibilityAction} />
+        <PageDots
+          count={count}
+          index={index}
+          labelOf={labelOf}
+          onChoose={onIndexChange}
+          onAccessibilityAction={onAccessibilityAction}
+        />
       ) : null}
     </View>
   );
@@ -132,11 +141,13 @@ export function CardPager({
 function PageDots({
   count,
   index,
+  labelOf,
   onChoose,
   onAccessibilityAction,
 }: {
   count: number;
   index: number;
+  labelOf: (index: number) => string;
   onChoose: (index: number) => void;
   onAccessibilityAction: (event: AccessibilityActionEvent) => void;
 }) {
@@ -148,7 +159,7 @@ function PageDots({
       style={styles.dots}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel={cardLabel(index, count)}
+      accessibilityLabel={labelOf(index)}
       accessibilityValue={{ min: 1, max: count, now: index + 1 }}
       accessibilityActions={[
         { name: "previous", label: "Previous" },
@@ -159,12 +170,7 @@ function PageDots({
       onAccessibilityAction={onAccessibilityAction}
     >
       {Array.from({ length: count }, (_, i) => (
-        <Pressable
-          key={i}
-          onPress={() => onChoose(i)}
-          accessibilityLabel={cardLabel(i, count)}
-          style={styles.dotTarget}
-        >
+        <Pressable key={i} onPress={() => onChoose(i)} accessibilityLabel={labelOf(i)} style={styles.dotTarget}>
           <View style={[styles.dot, { backgroundColor: i === index ? colors.accent : colors.line }]} />
         </Pressable>
       ))}

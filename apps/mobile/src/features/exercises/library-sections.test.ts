@@ -60,6 +60,19 @@ describe("librarySections", () => {
     ]);
   });
 
+  it("lists the Warm-up Exercises in a group of their own, labelled Warm-up (#240)", () => {
+    const { sections } = librarySections([exercise("leg-swings"), ...library, exercise("walk")], {
+      equipmentProfile: NO_EQUIPMENT,
+      showAll: false,
+    });
+    expect(titlesAndSlugs(sections)).toEqual([
+      ["Push", ["push-up"]],
+      ["Core", ["plank"]],
+      ["Recovery", ["walk"]],
+      ["Warm-up", ["leg-swings"]],
+    ]);
+  });
+
   it("counts the Exercises the equipment supports out of the whole library", () => {
     expect(librarySections(library, { equipmentProfile: NO_EQUIPMENT, showAll: false })).toMatchObject({
       availableCount: 2,

@@ -5,16 +5,16 @@ import { exerciseMaximum, referenceStrength, STRENGTH_RATIOS } from "./strength-
 // Checks the hand-set ratio table against the library
 
 describe("strength ratios", () => {
-  it("has an entry for every library Exercise but the Recovery Exercises, which take no Working Level", () => {
+  it("has an entry for every library Exercise but the Recovery and Warm-up Exercises, which take no Working Level", () => {
     expect(
-      EXERCISES.filter((e) => !e.recovery)
+      EXERCISES.filter((e) => !e.recovery && !e.warmUp)
         .map((e) => e.slug)
         .filter((slug) => !STRENGTH_RATIOS[slug]),
     ).toEqual([]);
   });
 
-  it("has no entry for an Exercise that isn't in the library, or a Recovery Exercise", () => {
-    const slugs = new Set(EXERCISES.filter((e) => !e.recovery).map((e) => e.slug));
+  it("has no entry for an Exercise that isn't in the library, or a Recovery or Warm-up Exercise", () => {
+    const slugs = new Set(EXERCISES.filter((e) => !e.recovery && !e.warmUp).map((e) => e.slug));
     expect(Object.keys(STRENGTH_RATIOS).filter((slug) => !slugs.has(slug))).toEqual([]);
   });
 

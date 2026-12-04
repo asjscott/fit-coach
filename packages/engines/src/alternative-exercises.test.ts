@@ -11,6 +11,7 @@ const bodyweightCandidates = (injuries: InjuryTag[] = []): Candidate[] =>
   EXERCISES.filter(
     (exercise) =>
       !exercise.recovery &&
+      !exercise.warmUp &&
       isAvailable(exercise, builtInEquipment("bodyweight_only", "kg")) &&
       isSafeFor(exercise, injuries),
   ).map((exercise) => ({ exercise, target }));

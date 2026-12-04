@@ -9,9 +9,9 @@ type WorkoutWithExercises = Pick<Workout, "workoutExercises">;
 const BALLISTIC_PR_REPS = 8;
 
 // What an Exercise's PR measures, or null for one that has none: a carry, whose reps mean nothing, a Recovery
-// Exercise, which isn't training, and an Exercise the library doesn't know
+// or Warm-up Exercise, which isn't training, and an Exercise the library doesn't know
 export function prMeasure(exercise: Exercise | undefined): PrMeasure | null {
-  if (!exercise || exercise.recovery) return null;
+  if (!exercise || exercise.recovery || exercise.warmUp) return null;
   if (isCarry(exercise)) return null;
   if (exercise.loadType === "bodyweight") return "reps";
   if (exercise.loadType === "timed") return "seconds";

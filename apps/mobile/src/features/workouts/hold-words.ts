@@ -36,3 +36,11 @@ export function holdWords(state: HoldState, target: TargetRange | null, sides: 1
   const clock = elapsedClockLabel((countsDown ? state.secondsLeft : state.secondsHeld) * 1000);
   return { phase, clock, label: `${phase}, ${clock} ${countsDown ? "left" : "held"}` };
 }
+
+// What the warm-up says it's doing (#240): moves rather than holds, so "Go" in place of "Hold"
+export function warmUpHeading({ phase, side }: Pick<HoldState, "phase" | "side">, sides: 1 | 2, paused: boolean) {
+  if (paused) return "Paused";
+  if (phase === "lead-in") return side === 2 ? "Switch sides" : "Get ready";
+  if (phase === "done") return "Done";
+  return sides === 2 ? `Go, side ${side} of 2` : "Go";
+}

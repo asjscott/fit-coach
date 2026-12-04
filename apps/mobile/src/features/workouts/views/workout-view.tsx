@@ -9,6 +9,9 @@ import {
   setsDoneOfPlanned,
   supersetGroups,
   supersetTurn,
+  NO_EQUIPMENT,
+  WARM_UP_MINUTES,
+  warmUpMoves,
   workoutCards,
   workoutVolume,
 } from "@fit/engines";
@@ -23,15 +26,16 @@ import { LoadingButton } from "@/components/loading-button";
 import { OverflowMenu, type OverflowMenuItem } from "@/components/overflow-menu";
 import { Pressable } from "@/components/pressable";
 import { Screen } from "@/components/screen";
+import { SectionLabel } from "@/components/section-label";
 import { Stack } from "@/components/stack";
 import { Stat } from "@/components/stat";
 import { Text } from "@/components/text";
 import { useToast } from "@/contexts/toast-context";
-import { usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
+import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/features/user/current-user-provider";
 import { useNow } from "@/hooks/use-now";
 import { fonts, spacing, useTheme } from "@/theme";
 import { errorMessage } from "@/utils/error-message";
-import { CardPager } from "../components/card-pager";
+import { CardPager, cardLabel } from "../components/card-pager";
 import { CurrentExerciseBox, type NextAction } from "../components/current-exercise-box";
 import { GuidedScreen } from "../components/guided-screen";
 import { HoldScreen } from "../components/hold-screen";
@@ -44,7 +48,10 @@ import { elapsedClockLabel, relativeDateLabel, supersetLetter, timeLabel, volume
 import { useHasEnded } from "../hooks/use-has-ended";
 import { useLeaveWorkout } from "../hooks/use-leave-workout";
 import { useStartWorkout } from "../hooks/use-open-workout";
+import { exerciseName } from "../library";
 import { useLogbook } from "../logbook-provider";
+import { useWarmUp } from "../warm-up-provider";
+import { WarmUpScreen } from "../components/warm-up-screen";
 
 // The In-progress Workout, laid out for logging between sets (#239): one full-screen card per Exercise (a superset pair
 // on one), swiped between, under a top bar with the time, Sets done of planned and a minimised rest, and End workout,
@@ -67,12 +74,20 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
   const { showToast } = useToast();
   const leaveWorkout = useLeaveWorkout();
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const { offersWarmUp } = useWarmUp();
+
   const { workoutExercises } = workout;
   const tests = workout.assessment && primaryEquipment ? testProgress(workout, primaryEquipment) : undefined;
   const [currentId, choose] = useCurrentWorkoutExercise(
     workoutExercises.map((we) => we.id),
     tests?.nextTestId ?? nextPlannedExercise(workoutExercises),
   );
+  // On the warm-up card while it's offered, until a swipe or a dot leaves it, or another Exercise becomes current (one
+  // just added)
+  const [warmUpCard, setWarmUpCard] = useState({ on: true, currentId });
+  if (warmUpCard.currentId !== currentId) setWarmUpCard({ on: false, currentId });
+  const onWarmUpCard = warmUpCard.on;
+  const setOnWarmUpCard = (on: boolean) => setWarmUpCard({ on, currentId });
   // Where Log extra set opened the steppers, until a Set of it is logged or deleted, or another Exercise is chosen
   const [extra, setExtra] = useState<{ id: string; loggedSets: number } | null>(null);
   const loggedSets = (id: string) => workoutExercises.find((we) => we.id === id)?.sets.length ?? 0;
@@ -149,10 +164,15 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
 
   if (!guided) {
     const cards = workoutCards(workoutExercises);
-    const index = cardOf(cards, currentId);
+    // The warm-up's card comes first, until it's done or skipped (#240)
+    const warmUpFirst = offersWarmUp(workout) ? 1 : 0;
+    const index = warmUpFirst && onWarmUpCard ? 0 : cardOf(cards, currentId) + warmUpFirst;
+    const total = cards.length + warmUpFirst;
     const membersOf = (ids: readonly string[]) =>
       ids.flatMap((id) => workoutExercises.filter((workoutExercise) => workoutExercise.id === id));
-    const renderCard = (i: number) => {
+    const renderCard = (at: number) => {
+      if (warmUpFirst && at === 0) return <WarmUpCard workout={workout} />;
+      const i = at - warmUpFirst;
       const [workoutExercise, partner] = membersOf(cards[i] ?? []);
       if (!workoutExercise) return null;
       return (
@@ -179,9 +199,10 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
         </KeyboardAwareScrollView>
       );
     };
-    // A swipe or a dot shows a card: its Exercise, or the pair's whose turn it is
-    const show = (i: number) => {
-      const ids = cards[i] ?? [];
+    // A swipe or a dot shows a card: the warm-up, or its Exercise, or the pair's whose turn it is
+    const show = (at: number) => {
+      setOnWarmUpCard(warmUpFirst === 1 && at === 0);
+      const ids = cards[at - warmUpFirst] ?? [];
       const turn = supersetTurn(membersOf(ids));
       const id = turn?.id ?? ids[0];
       if (id) choose(id);
@@ -196,7 +217,7 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           }}
         />
         <MinimisedRest />
-        {cards.length === 0 ? (
+        {total === 0 ? (
           <View style={styles.cardContent}>
             <Text color="muted" style={styles.empty}>
               Add an Exercise to start logging Sets.
@@ -209,14 +230,20 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
             />
           </View>
         ) : (
-          <CardPager count={cards.length} index={index} onIndexChange={show} renderCard={renderCard} />
+          <CardPager
+            count={total}
+            index={index}
+            onIndexChange={show}
+            renderCard={renderCard}
+            labelOf={(at) => (warmUpFirst && at === 0 ? "Warm-up" : cardLabel(at - warmUpFirst, cards.length))}
+          />
         )}
         <View style={[styles.footer, { borderTopColor: colors.line, backgroundColor: colors.bg }]}>
           {/* The main button once every test is done; ending early stays possible (untested Patterns) */}
           <LoadingButton
             label="End workout"
             action={tests?.allDone ? "primary" : "secondary"}
-            disabled={!canEndWorkout(cards.length, index)}
+            disabled={!canEndWorkout(total, index)}
             onPress={() => {
               minimizeRest();
               router.push("/workout/finish");
@@ -225,6 +252,7 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           />
         </View>
         {timers}
+        <WarmUpScreen />
       </Screen>
     );
   }
@@ -426,6 +454,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing[5], paddingBottom: spacing[8] },
   cardContent: { padding: spacing[5], paddingBottom: spacing[8] },
   clock: { fontVariant: ["tabular-nums"] },
+  warmUpTitle: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 },
   restBar: { paddingHorizontal: spacing[5], paddingTop: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth },
   title: { alignItems: "center" },
   titleText: { fontFamily: fonts.semiBold },
@@ -446,3 +475,36 @@ const styles = StyleSheet.create({
   guide: { marginBottom: spacing[3] },
   footer: { paddingHorizontal: spacing[5], paddingVertical: spacing[3], borderTopWidth: StyleSheet.hairlineWidth },
 });
+
+// The warm-up's card (#240): about 5 minutes of moving moves for this Workout's Patterns, started hands-free or skipped
+// in one tap. Either way, once it's over the card goes
+function WarmUpCard({ workout }: { workout: InProgressWorkout }) {
+  const { startWarmUp, endWarmUp } = useWarmUp();
+  const primaryEquipment = usePrimaryEquipmentProfile();
+  const injuries = useCurrentUser().user?.profile.injuries ?? [];
+  const moves = warmUpMoves({
+    slugs: workout.workoutExercises.map(({ slug }) => slug),
+    equipmentProfile: primaryEquipment ?? NO_EQUIPMENT,
+    injuries,
+  });
+  return (
+    <KeyboardAwareScrollView contentContainerStyle={styles.cardContent}>
+      <Stack spacing={4}>
+        <Stack spacing={1}>
+          <SectionLabel color="accent">Before you start</SectionLabel>
+          <Text accessibilityRole="header" style={styles.warmUpTitle}>
+            {`Warm up · ${WARM_UP_MINUTES} min`}
+          </Text>
+          <Text color="muted">Moving warm-up moves for today&apos;s Workout, timed for you. Nothing is logged.</Text>
+        </Stack>
+        <Stack spacing={1}>
+          {moves.map(({ slug }) => (
+            <Text key={slug}>{exerciseName(slug)}</Text>
+          ))}
+        </Stack>
+        <LoadingButton label="Start warm-up" onPress={() => startWarmUp(workout.id, moves)} fullWidth />
+        <LoadingButton label="Skip" action="secondary" onPress={() => endWarmUp(workout.id)} fullWidth />
+      </Stack>
+    </KeyboardAwareScrollView>
+  );
+}

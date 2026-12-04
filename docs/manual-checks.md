@@ -702,6 +702,25 @@ On the installed web app on the iPhone and on the phones' Release builds, with a
 - [ ] **WS9** A Mobility or Walk and mobility Workout still opens its guided flow over the list, as before (GF1–GF10).
   - iOS: Result: · Android: Result: · Notes:
 
+## The warm-up (#240)
+
+On the installed web app on the iPhone and the phones' Release builds, with the silent switch off and the volume up. Run `pnpm --filter @fit/api seed:exercises` first, so the library has the new moves.
+
+- [ ] **WU1** Start the Day's Workout: it opens on a "Warm up · 5 min" card before the first Exercise card, listing 6 to 8 moves, with Start warm-up and Skip. The same for a Manual Workout and the Assessment; not for a past Workout, Mobility, or Walk and mobility.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU2** Skip: one tap and the first Exercise card shows, the warm-up card gone (one dot fewer).
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU3** A leg day's warm-up is hips and ankles (leg swings, squats, hinges…) after a full-body move, an upper day's is shoulders and upper back (arm circles, wall slides…), with no static stretches. Band pull-aparts only once a band is in the Equipment Profile. With a knee injury, no squats or ankle rocks.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU4** Start warm-up: each move shows its name, cues, a countdown, what's next and "move 2 of 7", with 5 s to get ready before each (and "Switch sides" between a one-sided move's sides), beeping and vibrating as Mobility does, readable from a few feet away, the screen staying awake. With Sound off it's silent.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU5** Pause and Resume keep the time; Skip goes to the next move; End warm-up goes to the first Exercise card. After the last move it goes there by itself. Lock the phone mid-move: it's paused on return.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU6** Nothing is logged: Sets stays at 0, and History shows no warm-up rows after Finish. The top bar's clock includes the warm-up's minutes.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WU7** Mid-warm-up, force-quit the app and reopen it: Resume workout opens on the first Exercise card, with no warm-up card. In the Exercise library the five new moves are under "Warm-up", and their page says "Warm-up"; Add exercise doesn't offer them. With VoiceOver, each move is announced.
+  - iOS: Result: · Android: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.
