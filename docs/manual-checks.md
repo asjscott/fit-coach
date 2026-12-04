@@ -679,6 +679,29 @@ In Safari in the iOS Simulator (`pnpm --filter @fit/mobile web:signed-in`, I/O �
 - [ ] **DK3** Close each dialog by Cancel, Save and the backdrop: the page behind is where it was, and scrolls again. On the native apps (phone builds) the dialogs look and behave as before.
   - iOS: Result: · Android: Result: · Notes:
 
+## The Workout screen's cards (#239)
+
+On the installed web app on the iPhone and on the phones' Release builds, with a planned Workout that has a superset (a short Length), a Manual Workout, a past Workout and an Assessment.
+
+- [ ] **WS1** A planned Workout opens on its first Exercise with Sets left, one card filling the screen, page dots under it, and the top bar fixed above: the time ticking and "Sets 0 of 18". A superset pair is one card with both Exercises, alternating as before.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS2** Swipe left and right from the middle of a card: it follows the finger and settles on the next or previous card; a short drag springs back. Scroll a long card up and down: it scrolls without swiping. A drag from the very left edge goes back (iOS) or does nothing on the web app, never moving a card.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS3** Tap a page dot: it slides to that card. With VoiceOver or TalkBack, the dots read "Exercise 2 of 6", swipe up/down (or the actions rotor) offers Previous and Next, and each change is announced.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS4** Log a Set: the full-screen rest shows over the card as before; minimise it and it sits under the top bar, with −15 s, +15 s and Skip, while the cards swipe beneath it. The top bar's Sets go up.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS5** Once an Exercise has its Sets, Next exercise slides to the next one with Sets left (wrapping to one skipped earlier). Log extra set, the hold timer (a plank), Previous Sets, the card's ⋯ (swap, remove) and the RPE row work as before.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS6** End workout is greyed out on every card but the last, even when earlier cards have Sets left; on the last it opens Finish. The top bar's ⋯ has Add exercise, which adds a card after the last and slides to it, and Discard workout.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS7** In an Assessment, Next test and Skip test slide to the next test's card, End workout is the main button once every test is done, and the top bar reads "Assessment · Sets 3". There's no Add exercise.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS8** Log a past Workout from Today: the top bar shows "Done Yesterday, 6:00 PM" in place of the clock, and no Set starts a rest. A Manual Workout reads "Sets 3" with no "of".
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **WS9** A Mobility or Walk and mobility Workout still opens its guided flow over the list, as before (GF1–GF10).
+  - iOS: Result: · Android: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.

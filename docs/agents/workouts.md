@@ -155,6 +155,17 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   wrapping round, with a superset as one step; the rest screen's "Next" goes by it too. `WorkoutView` gives the same
   action to the Exercise's box and the rest screen, and holds which Exercise Log extra set opened. A Workout's last
   planned Set has no rest (`restAfterSet`), nor does the Set that finishes an Assessment's last test; a Set past the plan rests as usual.
+- **The Workout screen is a card per Exercise** (#239): `workoutCards` (`@fit/engines`, `workout-cards.ts`) gives the
+  cards in the Workout's order, a superset pair on one, an added Exercise after the last; `cardOf` finds the current
+  Workout Exercise's card, so whatever chooses one (Next exercise, Next test, the rest screen's Next, adding) slides
+  the pager there. `CardPager` (`components/card-pager.tsx`) swipes with a PanResponder that takes a sideways drag
+  starting more than `CARD_EDGE` from either screen edge (`card-swipe.ts`; on the web `x0` is 0 until a responder has
+  the gesture, so it starts from `moveX − dx`, and `userSelect: none` stops a mouse drag's text selection ending it),
+  renders only the cards beside the one shown, and gives screen readers one page-dot element ("Exercise 2 of 6") with
+  Previous and Next. The header is the fixed top bar: the time (or a past Workout's day) over `setsDoneOfPlanned`
+  ("Sets 7 of 18"), a minimised rest under it, and a ⋯ with Add exercise and Discard workout. End workout is in the
+  footer, enabled only on the last card (`canEndWorkout`). A guided Recovery Workout (`isGuidedWorkout`) keeps the
+  list, as its flow runs over it (#200).
 - **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked in the Next Workout sheet (`rest-choice-row.tsx`: Auto and a slider, under the Workout Length; #206 moved it
   there from Today), stored in device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the
   Logbook or on the Planned Workout (ADR 0003), which is still built at Long on Auto. `restAfterSet`, `pairRestPlan`
