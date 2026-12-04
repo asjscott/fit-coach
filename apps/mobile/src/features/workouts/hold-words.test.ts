@@ -33,6 +33,19 @@ describe("holdWords", () => {
     );
   });
 
+  it("names the side of a one-sided hold, and switching to side 2 (#237)", () => {
+    expect(holdWords(state({ phase: "lead-in", secondsLeft: 5 }), range, 2).phase).toBe(
+      "Get into position, side 1 of 2",
+    );
+    expect(holdWords(state({ phase: "lead-in", side: 2, secondsLeft: 5 }), { min: 38 }, 2).label).toBe(
+      "Switch sides, 0:05 left",
+    );
+    expect(holdWords(state({ side: 2, secondsLeft: 38 }), { min: 38 }, 2).phase).toBe("Hold, side 2 of 2");
+    expect(holdWords(state({ phase: "over", side: 2, secondsHeld: 40 }), { min: 38 }, 2).phase).toBe(
+      "Target reached, side 2 of 2",
+    );
+  });
+
   it("only says to hold with no target", () => {
     expect(holdWords(state({ phase: "over", secondsHeld: 12 }), null).label).toBe("Hold, 0:12 held");
   });

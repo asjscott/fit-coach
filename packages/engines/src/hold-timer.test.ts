@@ -6,6 +6,7 @@ import {
   holdState,
   pauseHold,
   resumeHold,
+  stoppedHold,
   strengthHold,
   type Hold,
   type HoldRun,
@@ -79,6 +80,48 @@ describe("a hold until Stop", () => {
     expect(finishedHoldSeconds(plank, run, after(47.4))).toBe(42);
     expect(finishedHoldSeconds(plank, run, after(47.6))).toBe(43);
     expect(finishedHoldSeconds(plank, run, after(3))).toBe(0);
+  });
+});
+
+describe("a one-sided hold until Stop (#237)", () => {
+  const sidePlank: Hold = { ...plank, sides: 2 };
+  // Stopped 38 s into side 1's hold
+  const stopped = stoppedHold(sidePlank, run, after(43));
+  const side2 = "nextSide" in stopped ? stopped.nextSide : undefined;
+  const side2Run: HoldRun = { startedAt: after(50).getTime(), pauses: [] };
+
+  it("goes on to side 2 when side 1 is stopped", () => {
+    expect(stateAt(sidePlank, 40)).toMatchObject({ side: 1, phase: "over", secondsHeld: 35 });
+    expect(side2).toBeDefined();
+  });
+
+  it("gives 5 s to switch sides, then counts down from side 1's seconds, then up", () => {
+    expect(stateAt(side2!, 50, side2Run)).toMatchObject({ phase: "lead-in", side: 2, secondsLeft: 5 });
+    expect(stateAt(side2!, 55, side2Run)).toMatchObject({ phase: "hold", side: 2, secondsLeft: 38 });
+    expect(stateAt(side2!, 93, side2Run)).toMatchObject({ phase: "over", side: 2, secondsHeld: 38 });
+    expect(stateAt(side2!, 120, side2Run)).toMatchObject({ phase: "over", side: 2, secondsHeld: 65 });
+  });
+
+  it("cues side 2's start and its 0, once", () => {
+    expect(cuesOf(side2!, 120, { startedAt: START, pauses: [] })).toEqual([
+      [5, "start"],
+      [43, "bottom"],
+    ]);
+    expect(holdCues(side2!, run, after(4.9), after(5))).toEqual([{ cue: "start", side: 2 }]);
+  });
+
+  it("fills in the lower of the two sides", () => {
+    expect(stoppedHold(side2!, side2Run, after(80))).toEqual({ seconds: 25 });
+    expect(stoppedHold(side2!, side2Run, after(150))).toEqual({ seconds: 38 });
+  });
+
+  it("only counts up on side 2 when side 1 held nothing", () => {
+    const fromNothing = stoppedHold(sidePlank, run, after(3));
+    expect(fromNothing).toEqual({ nextSide: expect.objectContaining({ target: null }) });
+  });
+
+  it("ends a one-sided hold, or an Assessment's, on Stop", () => {
+    expect(stoppedHold(plank, run, after(47.6))).toEqual({ seconds: 43 });
   });
 });
 
@@ -161,8 +204,10 @@ describe("strengthHold", () => {
     expect(strengthHold(logged("plank"), training)?.target).toBeNull();
   });
 
-  it("times one hold for a one-sided Exercise", () => {
-    expect(strengthHold(logged("side-plank", 30), training)?.sides).toBe(1);
+  it("times both sides of a one-sided Exercise, and one hold per test in an Assessment (#237)", () => {
+    expect(strengthHold(logged("side-plank", 30), training)?.sides).toBe(2);
+    expect(strengthHold(logged("plank", 30), training)?.sides).toBe(1);
+    expect(strengthHold(logged("side-plank", 30), { ...training, assessment: "single" })?.sides).toBe(1);
   });
 
   it("isn't for the walk, other Recovery Exercises, loaded carries or reps", () => {

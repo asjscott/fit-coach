@@ -12,8 +12,9 @@ export type Hold = {
   leadInSeconds: number;
   sides: 1 | 2;
 } & (
-  | // Goes on past its target until the user stops it; none only counts up. A max that isn't past the min is one target
-    { ends: "on-stop"; target: TargetRange | null }
+  | // Goes on past its target until the user stops it; none only counts up. A max that isn't past the min is one target.
+    // With 2 sides it times side 1 until Stop, then side 2 as a hold of its own, with the seconds side 1 held (#237)
+    { ends: "on-stop"; target: TargetRange | null; firstSideSeconds?: number }
     // Ends by itself after the target's min on each side
   | { ends: "at-target"; target: TargetRange }
 );
@@ -64,7 +65,8 @@ function elapsedMs({ startedAt, pauses }: HoldRun, now: Date): number {
 
 // Which side it's on and the time into that side's lead-in and hold
 function sideAt(hold: Hold, elapsed: number): { side: 1 | 2; ms: number } {
-  if (hold.ends !== "at-target" || hold.sides === 1) return { side: 1, ms: elapsed };
+  if (hold.ends === "on-stop") return { side: hold.firstSideSeconds === undefined ? 1 : 2, ms: elapsed };
+  if (hold.sides === 1) return { side: 1, ms: elapsed };
   const sideMs = (hold.leadInSeconds + hold.target.min) * 1000;
   return elapsed < sideMs ? { side: 1, ms: elapsed } : { side: 2, ms: elapsed - sideMs };
 }
@@ -91,10 +93,11 @@ function allCues({ leadInSeconds, ...hold }: Hold): (HoldCue & { atMs: number })
   const cue = (name: HoldCue["cue"], side: 1 | 2, seconds: number) => ({ cue: name, side, atMs: seconds * 1000 });
   if (hold.ends === "on-stop") {
     const top = topOf(hold.target);
+    const side = hold.firstSideSeconds === undefined ? 1 : 2;
     return [
-      cue("start", 1, leadInSeconds),
-      ...(hold.target ? [cue("bottom", 1, leadInSeconds + hold.target.min)] : []),
-      ...(top === undefined ? [] : [cue("top", 1, leadInSeconds + top)]),
+      cue("start", side, leadInSeconds),
+      ...(hold.target ? [cue("bottom", side, leadInSeconds + hold.target.min)] : []),
+      ...(top === undefined ? [] : [cue("top", side, leadInSeconds + top)]),
     ];
   }
   const { min } = hold.target;
@@ -119,9 +122,19 @@ export function finishedHoldSeconds(hold: Hold, run: HoldRun, now: Date): number
   return Math.max(0, Math.round(ms / 1000 - hold.leadInSeconds));
 }
 
-// The hold a Set of this Workout Exercise is timed as, or null when it isn't timed or is a Recovery Exercise's. One
-// hold for a one-sided Exercise too, as its Set records one side. A test in an Assessment has no target, and a deload
-// week's is one number
+// What Stop does to a hold until Stop: on side 1 of 2 it goes on to side 2, which counts down from side 1's seconds,
+// then up (none when side 1 held nothing); otherwise it fills in the seconds held. For both sides that's the lower, as a
+// one-sided Set's value is per side, so a fading side 2 doesn't move the target up
+export function stoppedHold(hold: Hold, run: HoldRun, now: Date): { nextSide: Hold } | { seconds: number } {
+  const seconds = finishedHoldSeconds(hold, run, now);
+  if (hold.ends !== "on-stop" || hold.sides === 1) return { seconds };
+  if (hold.firstSideSeconds !== undefined) return { seconds: Math.min(seconds, hold.firstSideSeconds) };
+  return { nextSide: { ...hold, target: seconds > 0 ? { min: seconds } : null, firstSideSeconds: seconds } };
+}
+
+// The hold a Set of this Workout Exercise is timed as, or null when it isn't timed or is a Recovery Exercise's. A
+// one-sided Exercise is timed on both sides, as its Set covers both (#237), but a test in an Assessment is one hold
+// and has no target. A deload week's target is one number
 export function strengthHold(
   { slug, loadType, planned }: Pick<InProgressWorkoutExercise, "slug" | "loadType" | "planned">,
   { assessment, deloadWeek }: Pick<InProgressWorkout, "assessment" | "deloadWeek">,
@@ -133,5 +146,6 @@ export function strengthHold(
     assessment || aim?.unit !== "seconds"
       ? null
       : ((deloadWeek ? null : targetRange(exercise, aim)) ?? { min: aim.seconds });
-  return { leadInSeconds: HOLD_LEAD_IN_SECONDS, sides: 1, ends: "on-stop", target: range };
+  const sides = exercise.unilateral && !assessment ? 2 : 1;
+  return { leadInSeconds: HOLD_LEAD_IN_SECONDS, sides, ends: "on-stop", target: range };
 }

@@ -126,10 +126,13 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   description (`Hold`: lead-in, sides, target, and whether it ends on Stop or at the target), its `HoldRun` (start and
   pauses) and now, and counts no ticks. The guided flow (#195) builds on the same module. `strengthHold` gives a Workout
   Exercise's hold, or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
-  target. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
+  target and is one hold per test. A one-sided Exercise's hold has 2 sides (#237, replacing spec #195 story 10's one
+  hold), as its Set covers both: `stoppedHold` says what Stop does, Next side on side 1, which becomes a hold of its own
+  (`firstSideSeconds`) with a new lead-in, counting down from side 1's seconds and on up until Stop, which fills in the
+  lower of the two. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
   looks at it every 100 ms and beeps, vibrates and flashes at the bottom and top of the range (once for one number),
   with the rest's sound and switch, and flashes (`RestFlash`, none with reduced motion); a cue long past on return from the background isn't given.
-  `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. Stop leaves whole seconds in
+  `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. The last Stop leaves whole seconds in
   `heldSeconds`, which that Exercise's new Set's stepper takes until the Set is logged; Cancel leaves them as they were.
 - **The guided flow** (#200): `guided-flow.ts` (`@fit/engines`) says whether a Workout is guided (every Exercise a Recovery
   Exercise, some planned holds), where it is from the logged Sets and this run's `GuidedCourse` (`guidedPlace`), and what happens

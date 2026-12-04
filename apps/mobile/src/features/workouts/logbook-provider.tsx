@@ -4,7 +4,6 @@ import {
   backHold,
   canMoveGuide,
   createLogbook,
-  finishedHoldSeconds,
   guidedHold,
   guidedPlace,
   guidedStart,
@@ -20,6 +19,7 @@ import {
   restStep,
   resumeHold,
   skipHold,
+  stoppedHold,
   startGuidedRun,
   takesAnotherSet,
   type FinishResult,
@@ -119,7 +119,8 @@ type LogbookContextValue = {
   skipRest: () => void;
   expandRest: () => void;
   minimizeRest: () => void;
-  // The hold being timed, or null. Starting one ends a rest; Stop fills in its seconds, and Cancel leaves them
+  // The hold being timed, or null. Starting one ends a rest; Stop fills in its seconds, or on side 1 of 2 goes on to
+  // side 2, and Cancel leaves them
   hold: CurrentHold | null;
   startHold: (workoutExerciseId: string, hold: Hold) => void;
   stopHold: () => void;
@@ -600,10 +601,15 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
     setHold({ workoutExerciseId, hold: started, run: { startedAt: Date.now(), pauses: [] } });
   }, []);
 
+  // Side 1 of a one-sided hold goes on to side 2 (#237)
   const stopHold = () => {
     if (!hold) return;
-    const seconds = finishedHoldSeconds(hold.hold, hold.run, new Date());
-    setHeldSeconds({ workoutExerciseId: hold.workoutExerciseId, seconds });
+    const stopped = stoppedHold(hold.hold, hold.run, new Date());
+    if ("nextSide" in stopped) {
+      setHold({ ...hold, hold: stopped.nextSide, run: { startedAt: Date.now(), pauses: [] } });
+      return;
+    }
+    setHeldSeconds({ workoutExerciseId: hold.workoutExerciseId, seconds: stopped.seconds });
     setHold(null);
   };
 

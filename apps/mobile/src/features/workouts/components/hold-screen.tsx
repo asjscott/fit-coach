@@ -9,7 +9,7 @@ import { Text } from "@/components/text";
 import { useWeightUnit } from "@/features/user/current-user-provider";
 import { useNow } from "@/hooks/use-now";
 import { columnMaxWidth, fonts, spacing, useTheme } from "@/theme";
-import { plannedSetsLabel } from "../format";
+import { elapsedClockLabel, plannedSetsLabel } from "../format";
 import { holdWords } from "../hold-words";
 import { exerciseName, targetReading } from "../library";
 import { useLogbook, type CurrentHold } from "../logbook-provider";
@@ -42,7 +42,9 @@ function Holding({ current, workout }: { current: CurrentHold; workout: InProgre
   const { hold, run, workoutExerciseId } = current;
   // The clock may last have been looked at before the hold began
   const state = holdState(hold, run, new Date(now));
-  const { phase, clock, label } = holdWords(state, hold.target);
+  const { phase, clock, label } = holdWords(state, hold.target, hold.sides);
+  // Stop on side 1 of 2 goes on to side 2 (#237)
+  const toNextSide = hold.ends === "on-stop" && hold.sides === 2 && hold.firstSideSeconds === undefined;
   const held = workout.workoutExercises.find(({ id }) => id === workoutExerciseId);
 
   // A typed value leaves the keyboard up
@@ -65,7 +67,11 @@ function Holding({ current, workout }: { current: CurrentHold; workout: InProgre
             <Text centered accessibilityRole="header" style={styles.name}>
               {exerciseName(held.slug)}
             </Text>
-            {held.planned && hold.target ? (
+            {hold.ends === "on-stop" && hold.firstSideSeconds !== undefined ? (
+              <Text centered size="xl" color="muted">
+                {`Side 1: ${elapsedClockLabel(hold.firstSideSeconds * 1000)}`}
+              </Text>
+            ) : held.planned && hold.target ? (
               <Text centered size="xl" color="muted">
                 {`Target: ${plannedSetsLabel(held.planned, unit, targetReading(held.slug, workout.deloadWeek))}`}
               </Text>
@@ -76,7 +82,12 @@ function Holding({ current, workout }: { current: CurrentHold; workout: InProgre
       <HStack spacing={3}>
         <LoadingButton label="Cancel" size="xl" action="secondary" onPress={cancelHold} style={styles.bigButton} />
         {state.phase === "lead-in" ? null : (
-          <LoadingButton label="Stop" size="xl" onPress={stopHold} style={styles.bigButton} />
+          <LoadingButton
+            label={toNextSide ? "Next side" : "Stop"}
+            size="xl"
+            onPress={stopHold}
+            style={styles.bigButton}
+          />
         )}
       </HStack>
     </View>
