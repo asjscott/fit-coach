@@ -122,13 +122,17 @@ export function finishedHoldSeconds(hold: Hold, run: HoldRun, now: Date): number
   return Math.max(0, Math.round(ms / 1000 - hold.leadInSeconds));
 }
 
+// Whether Stop goes on to side 2 rather than filling in the seconds: side 1 of a one-sided hold until Stop (#237)
+export const stopsToNextSide = (hold: Hold) =>
+  hold.ends === "on-stop" && hold.sides === 2 && hold.firstSideSeconds === undefined;
+
 // What Stop does to a hold until Stop: on side 1 of 2 it goes on to side 2, which counts down from side 1's seconds,
 // then up (none when side 1 held nothing); otherwise it fills in the seconds held. For both sides that's the lower, as a
 // one-sided Set's value is per side, so a fading side 2 doesn't move the target up
 export function stoppedHold(hold: Hold, run: HoldRun, now: Date): { nextSide: Hold } | { seconds: number } {
   const seconds = finishedHoldSeconds(hold, run, now);
   if (hold.ends !== "on-stop" || hold.sides === 1) return { seconds };
-  if (hold.firstSideSeconds !== undefined) return { seconds: Math.min(seconds, hold.firstSideSeconds) };
+  if (!stopsToNextSide(hold)) return { seconds: Math.min(seconds, hold.firstSideSeconds ?? seconds) };
   return { nextSide: { ...hold, target: seconds > 0 ? { min: seconds } : null, firstSideSeconds: seconds } };
 }
 

@@ -50,12 +50,13 @@ function vibrate(end: boolean) {
 export function WarmUpProvider({ children }: { children: ReactNode }) {
   const { workout, restSoundOn } = useLogbook();
   const [warmUp, setWarmUp] = useState<CurrentWarmUp | null>(null);
-  const [over, setOver] = useState<readonly string[]>([]);
+  // The Workouts whose warm-up is over: done, skipped or ended
+  const [warmedUp, setWarmedUp] = useState<readonly string[]>([]);
   const lookedAt = useRef<Date | null>(null);
 
   const endWarmUp = useCallback((workoutId: string) => {
     setWarmUp(null);
-    setOver((ids) => (ids.includes(workoutId) ? ids : [...ids, workoutId]));
+    setWarmedUp((ids) => (ids.includes(workoutId) ? ids : [...ids, workoutId]));
   }, []);
 
   // Finished, discarded or signed out: nothing to warm up for
@@ -123,7 +124,7 @@ export function WarmUpProvider({ children }: { children: ReactNode }) {
   return (
     <WarmUpContext
       value={{
-        offersWarmUp: (inProgress) => offersWarmUp(inProgress, APP_STARTED_AT, over),
+        offersWarmUp: (inProgress) => offersWarmUp(inProgress, APP_STARTED_AT, warmedUp),
         warmUp,
         startWarmUp,
         pauseWarmUp,

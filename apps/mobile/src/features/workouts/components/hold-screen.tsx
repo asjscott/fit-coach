@@ -1,4 +1,4 @@
-import { holdState } from "@fit/engines";
+import { holdState, stopsToNextSide } from "@fit/engines";
 import type { InProgressWorkout } from "@fit/shared";
 import { useEffect } from "react";
 import { AccessibilityInfo, Keyboard, Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
@@ -44,7 +44,7 @@ function Holding({ current, workout }: { current: CurrentHold; workout: InProgre
   const state = holdState(hold, run, new Date(now));
   const { phase, clock, label } = holdWords(state, hold.target, hold.sides);
   // Stop on side 1 of 2 goes on to side 2 (#237)
-  const toNextSide = hold.ends === "on-stop" && hold.sides === 2 && hold.firstSideSeconds === undefined;
+  const toNextSide = stopsToNextSide(hold);
   const held = workout.workoutExercises.find(({ id }) => id === workoutExerciseId);
 
   // A typed value leaves the keyboard up

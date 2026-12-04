@@ -24,6 +24,14 @@ describe("offersWarmUp (#240)", () => {
     expect(offersWarmUp(workout({ assessment: "single" }), APP_STARTED, [])).toBe(true);
   });
 
+  it("doesn't once a Set is logged, so leaving and coming back opens on the Exercise", () => {
+    const logged = workout().workoutExercises.map((we) => ({
+      ...we,
+      sets: [{ kind: "bodyweight" as const, reps: 10, loggedAt: "2026-12-04T09:15:00Z" }],
+    }));
+    expect(offersWarmUp(workout({ workoutExercises: logged }), APP_STARTED, [])).toBe(false);
+  });
+
   it("doesn't once the warm-up is done or skipped", () => {
     expect(offersWarmUp(workout(), APP_STARTED, ["w1"])).toBe(false);
   });

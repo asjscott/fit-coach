@@ -26,4 +26,4 @@ export function setsDoneOfPlanned({ workoutExercises }: { workoutExercises: read
 }
 
 // End workout is on every card but works only on the last in order, even with Sets left on earlier ones
-export const canEndWorkout = (cards: number, index: number) => cards === 0 || index === cards - 1;
+export const canEndWorkout = (cardCount: number, index: number) => cardCount === 0 || index === cardCount - 1;
