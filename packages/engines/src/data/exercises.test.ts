@@ -1,4 +1,4 @@
-import { Exercise, InjuryTag, Pattern, PRESETS, RecoveryArea, type Muscle } from "@fit/shared";
+import { Exercise, InjuryTag, isTrainingExercise, Pattern, PRESETS, RecoveryArea, type Muscle } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { builtInEquipment, isAvailable, type ProfileWithLoads } from "../equipment";
 import { creditsPerSet } from "../week-ledger";
@@ -190,7 +190,7 @@ describe("exercise library", () => {
     });
 
     it("are the only Exercises other than Recovery ones with no Pattern", () => {
-      expect(EXERCISES.filter((e) => !e.recovery && !e.warmUp && e.patterns.length === 0)).toEqual([]);
+      expect(EXERCISES.filter((e) => isTrainingExercise(e) && e.patterns.length === 0)).toEqual([]);
       expect(EXERCISES.filter((e) => e.warmUp && e.recovery)).toEqual([]);
     });
   });

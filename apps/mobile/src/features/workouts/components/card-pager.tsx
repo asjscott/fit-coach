@@ -23,8 +23,6 @@ const RENDERED_AROUND = 1;
 // change of selection ends the swipe
 const PAN_Y = (Platform.OS === "web" ? { touchAction: "pan-y", userSelect: "none" } : {}) as ViewStyle;
 
-export const cardLabel = (index: number, count: number) => `Exercise ${index + 1} of ${count}`;
-
 // One full-screen card at a time, swiped left and right, with page dots under them (#239). A swipe starts clear of the
 // screen's edges, leaving those to iOS's swipe-back. A change of `index` from outside (Next exercise, a dot) slides to it
 export function CardPager({
@@ -32,14 +30,14 @@ export function CardPager({
   index,
   onIndexChange,
   renderCard,
-  labelOf = (i) => cardLabel(i, count),
+  labelOf,
 }: {
   count: number;
   index: number;
   onIndexChange: (index: number) => void;
   renderCard: (index: number) => ReactNode;
-  // What a card is called, for screen readers: "Exercise 2 of 6" unless given
-  labelOf?: (index: number) => string;
+  // What a card is called, for screen readers: "Exercise 2 of 6"
+  labelOf: (index: number) => string;
 }) {
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;

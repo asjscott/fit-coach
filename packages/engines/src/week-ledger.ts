@@ -1,4 +1,4 @@
-import type { Exercise, Muscle, Workout } from "@fit/shared";
+import { isTrainingExercise, type Exercise, type Muscle, type Workout } from "@fit/shared";
 import { exerciseBySlug } from "./data/exercises";
 import { isJump } from "./jumps";
 import type { LoggedWorkoutExercise } from "./recovery-workout";
@@ -20,9 +20,9 @@ const SECONDARY_CREDIT = 0.5;
 export function creditsPerSet(
   exercise: Pick<Exercise, "muscles" | "recovery" | "warmUp" | "ballistic" | "loadType">,
 ): MuscleCredits {
-  const { muscles, recovery, warmUp } = exercise;
+  const { muscles } = exercise;
   const credits: MuscleCredits = {};
-  if (recovery || warmUp) return credits;
+  if (!isTrainingExercise(exercise)) return credits;
   if (isJump(exercise)) {
     for (const muscle of muscles.primary) credits[muscle] = SECONDARY_CREDIT;
     return credits;

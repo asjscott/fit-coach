@@ -1,4 +1,4 @@
-import type { Muscle } from "@fit/shared";
+import { isTrainingExercise, type Muscle } from "@fit/shared";
 import { exerciseBySlug } from "./data/exercises";
 import { addCredits, creditsPerSet, type MuscleCredits } from "./week-ledger";
 import { FATIGUE_HOURS, FATIGUE_LIMIT } from "./weekly-budget";
@@ -21,7 +21,7 @@ export function* creditingSets(workouts: readonly FatigueWorkout[]) {
   for (const { endedAt, workoutExercises } of once) {
     for (const { slug, sets } of workoutExercises) {
       const exercise = exerciseBySlug(slug);
-      if (!exercise || exercise.recovery || exercise.warmUp) continue;
+      if (!exercise || !isTrainingExercise(exercise)) continue;
       for (const set of sets) {
         const loggedAt = endedAt && Date.parse(set.loggedAt) > Date.parse(endedAt) ? endedAt : set.loggedAt;
         yield { exercise, loggedAt };

@@ -1,5 +1,6 @@
 import {
   BuiltInEquipment,
+  isTrainingExercise,
   type Assessment,
   type Exercise,
   type Goal,
@@ -150,13 +151,7 @@ export function deloadTargets(
   const { equipmentProfile } = input;
   return [...workingLevelsOn(input).values()].flatMap((level) => {
     const exercise = exerciseBySlug(level.slug);
-    if (
-      !exercise ||
-      exercise.recovery ||
-      exercise.warmUp ||
-      isJump(exercise) ||
-      !isAvailable(exercise, equipmentProfile)
-    )
+    if (!exercise || !isTrainingExercise(exercise) || isJump(exercise) || !isAvailable(exercise, equipmentProfile))
       return [];
     const target = targetFrom(level, exercise, equipmentProfile);
     if (!target) return [];
@@ -198,8 +193,7 @@ function possibleExercises(input: PlanWorkoutInput): Candidate[] {
     const level = levels.get(exercise.slug);
     if (
       !level ||
-      exercise.recovery ||
-      exercise.warmUp ||
+      !isTrainingExercise(exercise) ||
       isJump(exercise) ||
       !isAvailable(exercise, equipmentProfile) ||
       !isSafeFor(exercise, injuries)

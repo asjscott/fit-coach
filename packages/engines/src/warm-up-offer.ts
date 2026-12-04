@@ -1,4 +1,4 @@
-import { isGuidedWorkout } from "@fit/engines";
+import { isGuidedWorkout } from "./guided-flow";
 import type { InProgressWorkout } from "@fit/shared";
 
 // Whether the Workout opens on the warm-up card (#240): a planned, Manual or Assessment Workout started since the app

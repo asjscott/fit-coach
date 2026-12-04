@@ -1,4 +1,4 @@
-import type { InjuryTag, PlannedExercise, SetTarget } from "@fit/shared";
+import { isTrainingExercise, type InjuryTag, type PlannedExercise, type SetTarget } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { alternativeOptions, withAlternatives, type Candidate } from "./alternative-exercises";
 import { EXERCISES, exerciseBySlug } from "./data/exercises";
@@ -10,8 +10,7 @@ const target: SetTarget = { unit: "reps", reps: 10 };
 const bodyweightCandidates = (injuries: InjuryTag[] = []): Candidate[] =>
   EXERCISES.filter(
     (exercise) =>
-      !exercise.recovery &&
-      !exercise.warmUp &&
+      isTrainingExercise(exercise) &&
       isAvailable(exercise, builtInEquipment("bodyweight_only", "kg")) &&
       isSafeFor(exercise, injuries),
   ).map((exercise) => ({ exercise, target }));

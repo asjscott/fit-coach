@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardOf, canEndWorkout, setsDoneOfPlanned, workoutCards } from "./workout-cards";
+import { canEndWorkout, chosenOn, pageShown, setsDoneOfPlanned, workoutPages, type WorkoutPage } from "./workout-cards";
 
 // A Workout Exercise with this many Sets logged, and its plan
 const we = (id: string, logged: number, plannedSets?: number, supersetWith?: string) => ({
@@ -10,22 +10,75 @@ const we = (id: string, logged: number, plannedSets?: number, supersetWith?: str
   }),
 });
 
-describe("workoutCards (#239)", () => {
+describe("workoutPages (#239, #240)", () => {
+  const ids = (pages: readonly WorkoutPage[]) => pages.map((page) => (page.kind === "warm-up" ? "warm-up" : page.ids));
+
   it("is one card per Exercise in planned order, and one per superset pair", () => {
     const workout = [we("a", 0, 3), we("b", 0, 3, "c"), we("c", 0, 3, "b"), we("d", 0, 2)];
-    expect(workoutCards(workout)).toEqual([["a"], ["b", "c"], ["d"]]);
+    expect(ids(workoutPages(workout, { warmUp: false }))).toEqual([["a"], ["b", "c"], ["d"]]);
   });
 
   it("puts an added Exercise on a card after the last one", () => {
-    expect(workoutCards([we("a", 2, 3), we("b", 0, 3), we("added", 1)])).toEqual([["a"], ["b"], ["added"]]);
+    const workout = [we("a", 2, 3), we("b", 0, 3), we("added", 1)];
+    expect(ids(workoutPages(workout, { warmUp: false }))).toEqual([["a"], ["b"], ["added"]]);
   });
 
-  it("finds the card a Workout Exercise is on", () => {
-    const cards = [["a"], ["b", "c"], ["d"]];
-    expect(cardOf(cards, "c")).toBe(1);
-    expect(cardOf(cards, "d")).toBe(2);
-    expect(cardOf(cards, null)).toBe(0);
-    expect(cardOf(cards, "gone")).toBe(0);
+  it("opens on the warm-up's card while it's offered", () => {
+    expect(ids(workoutPages([we("a", 0, 3), we("b", 0, 3)], { warmUp: true }))).toEqual(["warm-up", ["a"], ["b"]]);
+  });
+
+  it("names each card for screen readers, counting only the Exercise cards", () => {
+    const pages = workoutPages([we("a", 0, 3), we("b", 0, 3, "c"), we("c", 0, 3, "b")], { warmUp: true });
+    expect(pages.map(({ label }) => label)).toEqual(["Warm-up", "Exercise 1 of 2", "Exercise 2 of 2"]);
+  });
+});
+
+describe("pageShown (#239, #240)", () => {
+  const workout = [we("a", 0, 3), we("b", 0, 3, "c"), we("c", 0, 3, "b"), we("d", 0, 2)];
+
+  it("is the card of the current Workout Exercise", () => {
+    const pages = workoutPages(workout, { warmUp: false });
+    expect(pageShown(pages, { currentId: "c", onWarmUp: false })).toBe(1);
+    expect(pageShown(pages, { currentId: "d", onWarmUp: false })).toBe(2);
+  });
+
+  it("is the first card with none current, or one that's gone", () => {
+    const pages = workoutPages(workout, { warmUp: false });
+    expect(pageShown(pages, { currentId: null, onWarmUp: false })).toBe(0);
+    expect(pageShown(pages, { currentId: "gone", onWarmUp: false })).toBe(0);
+  });
+
+  it("is the warm-up's card while on it, and otherwise counts past it", () => {
+    const pages = workoutPages(workout, { warmUp: true });
+    expect(pageShown(pages, { currentId: "c", onWarmUp: true })).toBe(0);
+    expect(pageShown(pages, { currentId: "c", onWarmUp: false })).toBe(2);
+    expect(pageShown(pages, { currentId: null, onWarmUp: false })).toBe(1);
+  });
+
+  it("is an Exercise's card once the warm-up's card has gone", () => {
+    expect(pageShown(workoutPages(workout, { warmUp: false }), { currentId: "a", onWarmUp: true })).toBe(0);
+  });
+});
+
+describe("chosenOn (#239)", () => {
+  it("makes a card's Exercise current", () => {
+    const workout = [we("a", 0, 3), we("d", 0, 2)];
+    expect(chosenOn(workoutPages(workout, { warmUp: false })[1]!, workout)).toBe("d");
+  });
+
+  it("makes current the pair member whose turn it is", () => {
+    const workout = [we("b", 2, 3, "c"), we("c", 1, 3, "b")];
+    expect(chosenOn(workoutPages(workout, { warmUp: false })[0]!, workout)).toBe("c");
+  });
+
+  it("makes the pair's first current once both are done", () => {
+    const workout = [we("b", 3, 3, "c"), we("c", 3, 3, "b")];
+    expect(chosenOn(workoutPages(workout, { warmUp: false })[0]!, workout)).toBe("b");
+  });
+
+  it("makes nothing current on the warm-up's card", () => {
+    const workout = [we("a", 0, 3)];
+    expect(chosenOn(workoutPages(workout, { warmUp: true })[0]!, workout)).toBeUndefined();
   });
 });
 

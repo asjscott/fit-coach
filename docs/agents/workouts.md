@@ -155,10 +155,11 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   wrapping round, with a superset as one step; the rest screen's "Next" goes by it too. `WorkoutView` gives the same
   action to the Exercise's box and the rest screen, and holds which Exercise Log extra set opened. A Workout's last
   planned Set has no rest (`restAfterSet`), nor does the Set that finishes an Assessment's last test; a Set past the plan rests as usual.
-- **The Workout screen is a card per Exercise** (#239): `workoutCards` (`@fit/engines`, `workout-cards.ts`) gives the
-  cards in the Workout's order, a superset pair on one, an added Exercise after the last; `cardOf` finds the current
-  Workout Exercise's card, so whatever chooses one (Next exercise, Next test, the rest screen's Next, adding) slides
-  the pager there. `CardPager` (`components/card-pager.tsx`) swipes with a PanResponder that takes a sideways drag
+- **The Workout screen is a card per Exercise** (#239): `workoutPages` (`@fit/engines`, `workout-cards.ts`) gives the
+  cards in the Workout's order, the warm-up's first while it's offered, a superset pair on one, an added Exercise
+  after the last, each with its screen-reader label; `pageShown` finds the card to show from the current Workout
+  Exercise, so whatever chooses one (Next exercise, Next test, the rest screen's Next, adding) slides the pager there,
+  and `chosenOn` is the Exercise a swipe or a dot makes current (a pair's whose turn it is). The screen only renders. `CardPager` (`components/card-pager.tsx`) swipes with a PanResponder that takes a sideways drag
   starting more than `CARD_EDGE` from either screen edge (`card-swipe.ts`; on the web `x0` is 0 until a responder has
   the gesture, so it starts from `moveX − dx`, and `userSelect: none` stops a mouse drag's text selection ending it),
   renders only the cards beside the one shown, and gives screen readers one page-dot element ("Exercise 2 of 6") with
@@ -171,11 +172,11 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   upper back for push and pull, shared out by how many of each, from its own table of the dynamic Recovery Exercises
   and the Warm-up Exercises (`data/warm-up.ts`, `Exercise.warmUp`), within the Equipment and injuries. `warmUpHold`
   times a move with `guidedStep` like the guided flow, with 5 s between. `WarmUpProvider` (`warm-up-provider.tsx`,
-  inside the LogbookProvider) runs it in memory and logs nothing; `offersWarmUp` (`warm-up-offer.ts`) puts its card
+  inside the LogbookProvider) runs it in memory and logs nothing; `offersWarmUp` (`@fit/engines`, `warm-up-offer.ts`) puts its card
   first in the pager for a planned, Manual or Assessment Workout started since the app opened, until it's done,
   skipped or ended, so a Workout reopened after a cold start opens on its first Exercise card. `WarmUpScreen` is the
-  modal. A Warm-up Exercise is never planned (`plan-workout.ts`), credits nothing (`creditsPerSet`, `fatigue.ts`),
-  has no PR, and isn't in the Add exercise picker (`pickerRows`); the library lists it under "Warm-up", which needs
+  modal. A Warm-up Exercise, like a Recovery Exercise, fails `isTrainingExercise` (`@fit/shared`), the one check
+  for it: never planned (`plan-workout.ts`), credits nothing (`creditsPerSet`, `fatigue.ts`), has no PR, and isn't in the Add exercise picker (`pickerRows`); the library lists it under "Warm-up", which needs
   `seed:exercises` re-run for the stored collection.
 - **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked in the Next Workout sheet (`rest-choice-row.tsx`: Auto and a slider, under the Workout Length; #206 moved it
   there from Today), stored in device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the

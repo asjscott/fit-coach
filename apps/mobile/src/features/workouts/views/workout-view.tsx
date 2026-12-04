@@ -1,18 +1,18 @@
 import {
   canEndWorkout,
-  cardOf,
+  chosenOn,
   guidedPlace,
   isGuidedWorkout,
   nextPlannedExercise,
   nextStep,
+  pageShown,
   setCount,
   setsDoneOfPlanned,
   supersetGroups,
-  supersetTurn,
   NO_EQUIPMENT,
   WARM_UP_MINUTES,
   warmUpMoves,
-  workoutCards,
+  workoutPages,
   workoutVolume,
 } from "@fit/engines";
 import type { InProgressWorkout } from "@fit/shared";
@@ -35,7 +35,7 @@ import { useCurrentUser, usePrimaryEquipmentProfile, useWeightUnit } from "@/fea
 import { useNow } from "@/hooks/use-now";
 import { fonts, spacing, useTheme } from "@/theme";
 import { errorMessage } from "@/utils/error-message";
-import { CardPager, cardLabel } from "../components/card-pager";
+import { CardPager } from "../components/card-pager";
 import { CurrentExerciseBox, type NextAction } from "../components/current-exercise-box";
 import { GuidedScreen } from "../components/guided-screen";
 import { HoldScreen } from "../components/hold-screen";
@@ -86,8 +86,6 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
   // just added)
   const [warmUpCard, setWarmUpCard] = useState({ on: true, currentId });
   if (warmUpCard.currentId !== currentId) setWarmUpCard({ on: false, currentId });
-  const onWarmUpCard = warmUpCard.on;
-  const setOnWarmUpCard = (on: boolean) => setWarmUpCard({ on, currentId });
   // Where Log extra set opened the steppers, until a Set of it is logged or deleted, or another Exercise is chosen
   const [extra, setExtra] = useState<{ id: string; loggedSets: number } | null>(null);
   const loggedSets = (id: string) => workoutExercises.find((we) => we.id === id)?.sets.length ?? 0;
@@ -163,17 +161,14 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
   );
 
   if (!guided) {
-    const cards = workoutCards(workoutExercises);
     // The warm-up's card comes first, until it's done or skipped (#240)
-    const warmUpFirst = offersWarmUp(workout) ? 1 : 0;
-    const index = warmUpFirst && onWarmUpCard ? 0 : cardOf(cards, currentId) + warmUpFirst;
-    const total = cards.length + warmUpFirst;
-    const membersOf = (ids: readonly string[]) =>
-      ids.flatMap((id) => workoutExercises.filter((workoutExercise) => workoutExercise.id === id));
+    const pages = workoutPages(workoutExercises, { warmUp: offersWarmUp(workout) });
+    const index = pageShown(pages, { currentId, onWarmUp: warmUpCard.on });
     const renderCard = (at: number) => {
-      if (warmUpFirst && at === 0) return <WarmUpCard workout={workout} />;
-      const i = at - warmUpFirst;
-      const [workoutExercise, partner] = membersOf(cards[i] ?? []);
+      const page = pages[at];
+      if (page?.kind === "warm-up") return <WarmUpCard workout={workout} />;
+      if (!page) return null;
+      const [workoutExercise, partner] = page.ids.flatMap((id) => workoutExercises.filter((we) => we.id === id));
       if (!workoutExercise) return null;
       return (
         <KeyboardAwareScrollView contentContainerStyle={styles.cardContent}>
@@ -190,8 +185,8 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           ) : (
             <CurrentExerciseBox
               workoutExercise={workoutExercise}
-              position={i}
-              count={cards.length}
+              position={page.position}
+              count={page.count}
               next={nextFor(workoutExercise.id)}
               onSkipTest={() => skip(workoutExercise.id)}
             />
@@ -199,12 +194,12 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
         </KeyboardAwareScrollView>
       );
     };
-    // A swipe or a dot shows a card: the warm-up, or its Exercise, or the pair's whose turn it is
+    // A swipe or a dot shows a card, making its Exercise current
     const show = (at: number) => {
-      setOnWarmUpCard(warmUpFirst === 1 && at === 0);
-      const ids = cards[at - warmUpFirst] ?? [];
-      const turn = supersetTurn(membersOf(ids));
-      const id = turn?.id ?? ids[0];
+      const page = pages[at];
+      if (!page) return;
+      setWarmUpCard({ on: page.kind === "warm-up", currentId });
+      const id = chosenOn(page, workoutExercises);
       if (id) choose(id);
     };
 
@@ -217,7 +212,7 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           }}
         />
         <MinimisedRest />
-        {total === 0 ? (
+        {pages.length === 0 ? (
           <View style={styles.cardContent}>
             <Text color="muted" style={styles.empty}>
               Add an Exercise to start logging Sets.
@@ -231,11 +226,11 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           </View>
         ) : (
           <CardPager
-            count={total}
+            count={pages.length}
             index={index}
             onIndexChange={show}
             renderCard={renderCard}
-            labelOf={(at) => (warmUpFirst && at === 0 ? "Warm-up" : cardLabel(at - warmUpFirst, cards.length))}
+            labelOf={(at) => pages[at]?.label ?? ""}
           />
         )}
         <View style={[styles.footer, { borderTopColor: colors.line, backgroundColor: colors.bg }]}>
@@ -243,7 +238,7 @@ function InProgress({ workout }: { workout: InProgressWorkout }) {
           <LoadingButton
             label="End workout"
             action={tests?.allDone ? "primary" : "secondary"}
-            disabled={!canEndWorkout(total, index)}
+            disabled={!canEndWorkout(pages.length, index)}
             onPress={() => {
               minimizeRest();
               router.push("/workout/finish");

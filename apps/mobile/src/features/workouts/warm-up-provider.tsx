@@ -1,6 +1,7 @@
 import {
   guidedStep,
   isHoldPaused,
+  offersWarmUp,
   pauseHold,
   resumeHold,
   startGuidedRun,
@@ -13,7 +14,6 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Reac
 import { AppState, Vibration } from "react-native";
 import { useLogbook } from "./logbook-provider";
 import { playRestBeep, unlockRestSound } from "./rest-sound";
-import { offersWarmUp } from "./warm-up-offer";
 
 // When the app opened: a Workout started before it was reopened, and never warms up (#240)
 const APP_STARTED_AT = Date.now();

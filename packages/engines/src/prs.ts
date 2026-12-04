@@ -1,4 +1,11 @@
-import type { Exercise, Set as LoggedSet, Pr, PrMeasure, Workout } from "@fit/shared";
+import {
+  isTrainingExercise,
+  type Exercise,
+  type Set as LoggedSet,
+  type Pr,
+  type PrMeasure,
+  type Workout,
+} from "@fit/shared";
 import { exerciseBySlug } from "./data/exercises";
 import { e1rm, MAX_E1RM_REPS } from "./e1rm";
 import { isCarry } from "./working-levels";
@@ -11,7 +18,7 @@ const BALLISTIC_PR_REPS = 8;
 // What an Exercise's PR measures, or null for one that has none: a carry, whose reps mean nothing, a Recovery
 // or Warm-up Exercise, which isn't training, and an Exercise the library doesn't know
 export function prMeasure(exercise: Exercise | undefined): PrMeasure | null {
-  if (!exercise || exercise.recovery || exercise.warmUp) return null;
+  if (!exercise || !isTrainingExercise(exercise)) return null;
   if (isCarry(exercise)) return null;
   if (exercise.loadType === "bodyweight") return "reps";
   if (exercise.loadType === "timed") return "seconds";

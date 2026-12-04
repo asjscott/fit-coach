@@ -63,8 +63,13 @@ export const Exercise = z
     cues: z.array(z.string()).max(3),
     videoUrl: z.url().nullable(),
   })
-  .refine((exercise) => exercise.recovery || exercise.warmUp || exercise.patterns.length > 0, {
+  .refine((exercise) => !isTrainingExercise(exercise) || exercise.patterns.length > 0, {
     error: "Only a Recovery or Warm-up Exercise trains no Pattern",
     path: ["patterns"],
   });
 export type Exercise = z.infer<typeof Exercise>;
+
+// Trains a Pattern and counts: not a Recovery or Warm-up Exercise, which credit nothing, set no PRs and are never planned
+export function isTrainingExercise(exercise: { recovery?: boolean; warmUp?: boolean }) {
+  return !exercise.recovery && !exercise.warmUp;
+}

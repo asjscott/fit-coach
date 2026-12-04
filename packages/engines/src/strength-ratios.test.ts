@@ -1,3 +1,4 @@
+import { isTrainingExercise } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "./data/exercises";
 import { exerciseMaximum, referenceStrength, STRENGTH_RATIOS } from "./strength-ratios";
@@ -7,14 +8,14 @@ import { exerciseMaximum, referenceStrength, STRENGTH_RATIOS } from "./strength-
 describe("strength ratios", () => {
   it("has an entry for every library Exercise but the Recovery and Warm-up Exercises, which take no Working Level", () => {
     expect(
-      EXERCISES.filter((e) => !e.recovery && !e.warmUp)
+      EXERCISES.filter((e) => isTrainingExercise(e))
         .map((e) => e.slug)
         .filter((slug) => !STRENGTH_RATIOS[slug]),
     ).toEqual([]);
   });
 
   it("has no entry for an Exercise that isn't in the library, or a Recovery or Warm-up Exercise", () => {
-    const slugs = new Set(EXERCISES.filter((e) => !e.recovery && !e.warmUp).map((e) => e.slug));
+    const slugs = new Set(EXERCISES.filter((e) => isTrainingExercise(e)).map((e) => e.slug));
     expect(Object.keys(STRENGTH_RATIOS).filter((slug) => !slugs.has(slug))).toEqual([]);
   });
 
