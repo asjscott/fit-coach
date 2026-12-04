@@ -22,10 +22,25 @@ function phaseName({ phase, atTop }: HoldState, target: TargetRange | null): str
   return atTop ? "Top of the range" : "Target reached";
 }
 
+// The phase, with the side when it has two; switching to side 2 says so instead (#237)
+function sidedPhaseName(state: HoldState, target: TargetRange | null, sides: 1 | 2): string {
+  if (sides === 1) return phaseName(state, target);
+  if (state.phase === "lead-in" && state.side === 2) return "Switch sides";
+  return `${phaseName(state, target)}, side ${state.side} of 2`;
+}
+
 // How a running hold reads: its phase, the clock, and both for screen readers
-export function holdWords(state: HoldState, target: TargetRange | null) {
-  const phase = phaseName(state, target);
+export function holdWords(state: HoldState, target: TargetRange | null, sides: 1 | 2 = 1) {
+  const phase = sidedPhaseName(state, target, sides);
   const countsDown = state.phase === "lead-in" || state.phase === "hold";
   const clock = elapsedClockLabel((countsDown ? state.secondsLeft : state.secondsHeld) * 1000);
   return { phase, clock, label: `${phase}, ${clock} ${countsDown ? "left" : "held"}` };
+}
+
+// What the warm-up says it's doing (#240): moves rather than holds, so "Go" in place of "Hold"
+export function warmUpHeading({ phase, side }: Pick<HoldState, "phase" | "side">, sides: 1 | 2, paused: boolean) {
+  if (paused) return "Paused";
+  if (phase === "lead-in") return side === 2 ? "Switch sides" : "Get ready";
+  if (phase === "done") return "Done";
+  return sides === 2 ? `Go, side ${side} of 2` : "Go";
 }

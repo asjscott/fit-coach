@@ -126,10 +126,13 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   description (`Hold`: lead-in, sides, target, and whether it ends on Stop or at the target), its `HoldRun` (start and
   pauses) and now, and counts no ticks. The guided flow (#195) builds on the same module. `strengthHold` gives a Workout
   Exercise's hold, or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
-  target. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
+  target and is one hold per test. A one-sided Exercise's hold has 2 sides (#237, replacing spec #195 story 10's one
+  hold), as its Set covers both: `stoppedHold` says what Stop does, Next side on side 1, which becomes a hold of its own
+  (`firstSideSeconds`) with a new lead-in, counting down from side 1's seconds and on up until Stop, which fills in the
+  lower of the two. Running, it's `hold` on the LogbookProvider, in memory beside the rest, which starting it clears. The provider
   looks at it every 100 ms and beeps, vibrates and flashes at the bottom and top of the range (once for one number),
   with the rest's sound and switch, and flashes (`RestFlash`, none with reduced motion); a cue long past on return from the background isn't given.
-  `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. Stop leaves whole seconds in
+  `HoldScreen` is a modal like the rest screen and shares its `BigClock` and `SoundSwitch`. The last Stop leaves whole seconds in
   `heldSeconds`, which that Exercise's new Set's stepper takes until the Set is logged; Cancel leaves them as they were.
 - **The guided flow** (#200): `guided-flow.ts` (`@fit/engines`) says whether a Workout is guided (every Exercise a Recovery
   Exercise, some planned holds), where it is from the logged Sets and this run's `GuidedCourse` (`guidedPlace`), and what happens
@@ -152,6 +155,29 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   wrapping round, with a superset as one step; the rest screen's "Next" goes by it too. `WorkoutView` gives the same
   action to the Exercise's box and the rest screen, and holds which Exercise Log extra set opened. A Workout's last
   planned Set has no rest (`restAfterSet`), nor does the Set that finishes an Assessment's last test; a Set past the plan rests as usual.
+- **The Workout screen is a card per Exercise** (#239): `workoutPages` (`@fit/engines`, `workout-cards.ts`) gives the
+  cards in the Workout's order, the warm-up's first while it's offered, a superset pair on one, an added Exercise
+  after the last, each with its screen-reader label; `pageShown` finds the card to show from the current Workout
+  Exercise, so whatever chooses one (Next exercise, Next test, the rest screen's Next, adding) slides the pager there,
+  and `chosenOn` is the Exercise a swipe or a dot makes current (a pair's whose turn it is). The screen only renders. `CardPager` (`components/card-pager.tsx`) swipes with a PanResponder that takes a sideways drag
+  starting more than `CARD_EDGE` from either screen edge (`card-swipe.ts`; on the web `x0` is 0 until a responder has
+  the gesture, so it starts from `moveX − dx`, and `userSelect: none` stops a mouse drag's text selection ending it),
+  renders only the cards beside the one shown, and gives screen readers one page-dot element ("Exercise 2 of 6") with
+  Previous and Next. The header is the fixed top bar: the time (or a past Workout's day) over `setsDoneOfPlanned`
+  ("Sets 7 of 18"), a minimised rest under it, and a ⋯ with Add exercise and Discard workout. End workout is in the
+  footer, enabled only on the last card (`canEndWorkout`). A guided Recovery Workout (`isGuidedWorkout`) keeps the
+  list, as its flow runs over it (#200).
+- **The warm-up** (#240): `warmUpMoves` (`@fit/engines`, `warm-up.ts`) picks about 5 minutes of moves for the
+  Workout's Exercises' Patterns: a full-body move first, then hips and ankles for squat and hinge and shoulders and
+  upper back for push and pull, shared out by how many of each, from its own table of the dynamic Recovery Exercises
+  and the Warm-up Exercises (`data/warm-up.ts`, `Exercise.warmUp`), within the Equipment and injuries. `warmUpHold`
+  times a move with `guidedStep` like the guided flow, with 5 s between. `WarmUpProvider` (`warm-up-provider.tsx`,
+  inside the LogbookProvider) runs it in memory and logs nothing; `offersWarmUp` (`@fit/engines`, `warm-up-offer.ts`) puts its card
+  first in the pager for a planned, Manual or Assessment Workout started since the app opened, until it's done,
+  skipped or ended, so a Workout reopened after a cold start opens on its first Exercise card. `WarmUpScreen` is the
+  modal. A Warm-up Exercise, like a Recovery Exercise, fails `isTrainingExercise` (`@fit/shared`), the one check
+  for it: never planned (`plan-workout.ts`), credits nothing (`creditsPerSet`, `fatigue.ts`), has no PR, and isn't in the Add exercise picker (`pickerRows`); the library lists it under "Warm-up", which needs
+  `seed:exercises` re-run for the stored collection.
 - **The rest choice is a phone-only preference** (#178): Auto or 30 s to 3 min in 15 s steps, picked in the Next Workout sheet (`rest-choice-row.tsx`: Auto and a slider, under the Workout Length; #206 moved it
   there from Today), stored in device storage (`stored-rest-choice.ts`) and held as `restChoice` on the LogbookProvider. Never on the server, in the
   Logbook or on the Planned Workout (ADR 0003), which is still built at Long on Auto. `restAfterSet`, `pairRestPlan`

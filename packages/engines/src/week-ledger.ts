@@ -1,4 +1,4 @@
-import type { Exercise, Muscle, Workout } from "@fit/shared";
+import { isTrainingExercise, type Exercise, type Muscle, type Workout } from "@fit/shared";
 import { exerciseBySlug } from "./data/exercises";
 import { isJump } from "./jumps";
 import type { LoggedWorkoutExercise } from "./recovery-workout";
@@ -14,15 +14,15 @@ export type LedgerWorkout = Pick<Workout, "id" | "startedAt"> & { workoutExercis
 
 const SECONDARY_CREDIT = 0.5;
 
-// What one Set of an Exercise credits. A one-sided Exercise is no different: a Set is a Set, per side. A Recovery
-// Exercise credits nothing, and a jump only 0.5 to its primary Muscles, so jumps add to strength work and never
+// What one Set of an Exercise credits. A one-sided Exercise is no different: a Set is a Set, per side. A Recovery or
+// Warm-up Exercise credits nothing, and a jump only 0.5 to its primary Muscles, so jumps add to strength work and never
 // replace it (#105)
 export function creditsPerSet(
-  exercise: Pick<Exercise, "muscles" | "recovery" | "ballistic" | "loadType">,
+  exercise: Pick<Exercise, "muscles" | "recovery" | "warmUp" | "ballistic" | "loadType">,
 ): MuscleCredits {
-  const { muscles, recovery } = exercise;
+  const { muscles } = exercise;
   const credits: MuscleCredits = {};
-  if (recovery) return credits;
+  if (!isTrainingExercise(exercise)) return credits;
   if (isJump(exercise)) {
     for (const muscle of muscles.primary) credits[muscle] = SECONDARY_CREDIT;
     return credits;

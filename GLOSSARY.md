@@ -18,6 +18,10 @@ _Avoid_: Movement, lift
 A walk or a mobility hold, made for the Recovery Workout. Each hold has an area (hips and legs, back and spine, or chest and shoulders) and a hold time, per side; the walk has neither. It has no Pattern, credits no Muscle, and the Coach never plans one into a training Workout.
 _Avoid_: Stretch, mobility exercise, cooldown
 
+**Warm-up Exercise**:
+A moving warm-up move, such as leg swings or arm circles, made for the warm-up at the start of a Workout. Like a Recovery Exercise it has no Pattern, credits no Muscle and the Coach never plans one; nor is it ever logged. The warm-up is about 5 minutes of them and of the dynamic Recovery Exercises, matched to the Workout's Patterns, done hands-free with 5 seconds between moves, and optional. The library labels them "Warm-up".
+_Avoid_: Mobility drill, activation exercise
+
 **Pattern**:
 The kind of movement an Exercise trains: squat, hinge, push, pull, carry or core.
 _Avoid_: Movement pattern, category
@@ -113,7 +117,7 @@ How long the user wants the rests between Sets, chosen in the Next Workout sheet
 _Avoid_: Rest setting, rest preference, rest timer (for the choice)
 
 **Hold timer**:
-The full-screen clock that times a Set of a timed Exercise. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
+The full-screen clock that times a Set of a timed Exercise. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. A one-sided Exercise is timed on each side, outside an Assessment: Next side, 5 seconds to switch, then side 2 counts down from side 1's seconds and on until Stop, and the lower side is filled in, as the Set's value is per side. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
 _Avoid_: Stopwatch, plank timer, rest timer (for this)
 
 **Guided flow**:

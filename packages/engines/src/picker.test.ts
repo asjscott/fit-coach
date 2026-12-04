@@ -16,6 +16,11 @@ const slugs = (exercises: Exercise[], options: Parameters<typeof pickerRows>[1])
 const library = [exercise("back-squat"), exercise("push-up"), exercise("pull-up")];
 
 describe("pickerRows", () => {
+  it("never offers a Warm-up Exercise, as the warm-up logs nothing (#240)", () => {
+    const rows = pickerRows(EXERCISES, { equipmentProfile: NO_EQUIPMENT, injuries: [], search: "swings" });
+    expect(rows.map(({ exercise }) => exercise.slug)).not.toContain("leg-swings");
+  });
+
   it("lists Exercises the equipment supports before those it doesn't", () => {
     // No equipment: only the push-up is available
     expect(slugs(library, { equipmentProfile: NO_EQUIPMENT, injuries: [] })).toEqual([

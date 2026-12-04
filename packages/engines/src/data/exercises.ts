@@ -6,6 +6,7 @@ import { BATCH_4 } from "./batch_4";
 import { JUMPS } from "./jumps";
 import { LIBRARY_GAPS } from "./library-gaps";
 import { RECOVERY } from "./recovery";
+import { WARM_UP } from "./warm-up";
 
 // The first 20 exercises. Every movement pattern (except carry) has at least
 // one option for every equipment preset, including "Bodyweight only".
@@ -428,6 +429,7 @@ export const EXERCISES: Exercise[] = [
   ...JUMPS,
   ...LIBRARY_GAPS,
   ...RECOVERY,
+  ...WARM_UP,
 ];
 
 const bySlug = new Map(EXERCISES.map((exercise) => [exercise.slug, exercise]));

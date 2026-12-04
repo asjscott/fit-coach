@@ -11,6 +11,7 @@ export const patternLabels: Record<Pattern, string> = {
 
 // What a Recovery Exercise is listed under, in place of a Pattern
 export const RECOVERY_LABEL = "Recovery";
+export const WARM_UP_LABEL = "Warm-up";
 
 // "front_delts" -> "Front delts"
 export const muscleLabel = (muscle: Muscle) => {

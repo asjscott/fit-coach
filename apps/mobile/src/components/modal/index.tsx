@@ -12,6 +12,7 @@ import {
 import { spacing, useThemedStyles } from "@/theme";
 import { Icon } from "../icons";
 import { createModalStyles, modalWidths, type ModalSize } from "./styles";
+import { useKeyboardFrame } from "./use-keyboard-frame";
 
 type ModalContextValue = { onClose: () => void; size: ModalSize };
 
@@ -32,10 +33,11 @@ export type ModalProps = {
 
 export function Modal({ isOpen, onClose, size = "md", children }: ModalProps) {
   const styles = useThemedStyles(createModalStyles);
+  const keyboardFrame = useKeyboardFrame(isOpen);
   return (
     <RNModal visible={isOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <ModalContext value={{ onClose, size }}>
-        <View style={styles.root}>{children}</View>
+        <View style={[styles.root, keyboardFrame]}>{children}</View>
       </ModalContext>
     </RNModal>
   );

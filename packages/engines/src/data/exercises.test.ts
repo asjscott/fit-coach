@@ -1,6 +1,7 @@
-import { Exercise, InjuryTag, Pattern, PRESETS, RecoveryArea, type Muscle } from "@fit/shared";
+import { Exercise, InjuryTag, isTrainingExercise, Pattern, PRESETS, RecoveryArea, type Muscle } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import { builtInEquipment, isAvailable, type ProfileWithLoads } from "../equipment";
+import { creditsPerSet } from "../week-ledger";
 import { EXERCISES } from "./exercises";
 
 // The jump ladder, easiest first
@@ -152,6 +153,45 @@ describe("exercise library", () => {
       delete before.area;
       delete before.holdSeconds;
       expect(Exercise.parse(before)).toEqual(before);
+    });
+  });
+
+  // #240: a new kind, like Recovery: never planned, credit nothing, labelled "Warm-up" in the library
+  describe("Warm-up Exercises", () => {
+    const warmUps = EXERCISES.filter((e) => e.warmUp);
+
+    it("are the five new moving moves", () => {
+      expect(warmUps.map((e) => e.slug)).toEqual([
+        "leg-swings",
+        "arm-circles",
+        "warm-up-squats",
+        "hip-hinges",
+        "warm-up-band-pull-aparts",
+      ]);
+    });
+
+    it("are timed, with no Pattern, area or hold, and aren't Recovery Exercises", () => {
+      for (const e of warmUps) {
+        expect(e, e.slug).toMatchObject({ loadType: "timed", patterns: [], recovery: false, oneSet: false });
+        expect(e.area, e.slug).toBeUndefined();
+        expect(e.holdSeconds, e.slug).toBeUndefined();
+        expect(e.cues.length, e.slug).toBeGreaterThan(0);
+      }
+    });
+
+    it("credit no Muscle", () => {
+      for (const e of warmUps) expect(creditsPerSet(e), e.slug).toEqual({});
+    });
+
+    it("need no equipment, but for band pull-aparts", () => {
+      expect(
+        warmUps.filter((e) => !isAvailable(e, builtInEquipment("bodyweight_only", "kg"))).map((e) => e.slug),
+      ).toEqual(["warm-up-band-pull-aparts"]);
+    });
+
+    it("are the only Exercises other than Recovery ones with no Pattern", () => {
+      expect(EXERCISES.filter((e) => isTrainingExercise(e) && e.patterns.length === 0)).toEqual([]);
+      expect(EXERCISES.filter((e) => e.warmUp && e.recovery)).toEqual([]);
     });
   });
 

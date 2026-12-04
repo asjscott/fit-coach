@@ -47,6 +47,9 @@ export const Exercise = z
     ballistic: z.boolean().default(false), // the default covers an exercises collection seeded before this field
     // For a Recovery Workout only: credits nothing and the planner never picks it. Defaults like ballistic
     recovery: z.boolean().default(false),
+    // A Warm-up Exercise (#240): a moving warm-up move, for the warm-up at the start of a Workout only. Like a Recovery
+    // Exercise it trains no Pattern, credits nothing and is never planned; nor is it logged. Absent means not one
+    warmUp: z.boolean().optional(),
     // A hold's area and how long it's held, per side (#197). Every Recovery Exercise but the walk has both and no other
     // Exercise has either; absent from a collection seeded before them
     area: RecoveryArea.optional(),
@@ -60,8 +63,13 @@ export const Exercise = z
     cues: z.array(z.string()).max(3),
     videoUrl: z.url().nullable(),
   })
-  .refine((exercise) => exercise.recovery || exercise.patterns.length > 0, {
-    error: "Only a Recovery Exercise trains no Pattern",
+  .refine((exercise) => !isTrainingExercise(exercise) || exercise.patterns.length > 0, {
+    error: "Only a Recovery or Warm-up Exercise trains no Pattern",
     path: ["patterns"],
   });
 export type Exercise = z.infer<typeof Exercise>;
+
+// Trains a Pattern and counts: not a Recovery or Warm-up Exercise, which credit nothing, set no PRs and are never planned
+export function isTrainingExercise(exercise: { recovery?: boolean; warmUp?: boolean }) {
+  return !exercise.recovery && !exercise.warmUp;
+}
