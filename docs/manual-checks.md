@@ -22,6 +22,27 @@ On the installed web app and both phones' Release builds, rebuilt from `spec/246
 - **Training Load (#252):** TL1–TL5. TL4 and TL5 need 4 weeks of History.
 - **The jump line (#253):** TJ1, TJ2. They need 5 weeks of History and a Sunday 6 pm.
 
+The iOS simulator run on 7 Dec covered most of these: results are on each check. Nothing it found blocks the merge. Still for the phones: everything offline (AC5, AC6, RA2, and the offline parts of CM2 and TL5), sound and the silent switch (TP5, TP7), TA1–TA6 (with a Gemini key), AK5 (with a Measured TDEE), C5 and PG4, and the parts each partial result names.
+
+#### To fix: found on the iOS simulator, 7 Dec
+
+For another session to pick up. Each says what was seen and where to start; check it's still so before fixing.
+
+1. **AC2: Save looks dead with a future end time.** In `activities/components/activity-modal.tsx`, the end-time error only shows once every other field is valid, and it's below the fold: the sheet doesn't scroll to it. Expected: tapping Save with a future end time shows the error in view (scroll to it, or show it by Save).
+2. **AC1: the end time is hard to find.** The "Ended at" row is below the fold on the sheet with nothing to say it's there, and its label is set larger than the other labels (same file). Expected: the same label style as Minutes and Effort, and a hint that there's more below, or a layout that fits.
+3. **FA1: the recovering reason's wording.** `today/plan-reasons.ts` `dayOf` gives "today" or a weekday, never "yesterday", so the day after a run reads "recovering from Sunday". And `groupsAre` names the whole group: a run that holds back only quads reads "Legs are recovering" while RDLs, glute bridges and calf raises stay in. Expected: "yesterday", and the held-back Muscles named, not their whole group. The same code words Workout fatigue, so check the Workout case too.
+4. **FA3: the holds lapse mid-afternoon while Today still says Rest Day.** An Activity's holds run out hours after it ended, so by mid-afternoon the plan has its Exercises back, while the Rest Day card still says to rest all day. Expected: the two agree for the whole day; decide which one moves.
+5. **RA4: the foot and the receipt pick a day's Activities differently.** `today/day-summary.ts` `hardActivityRestReason` picks Activities by the local date of `endedAt`; the receipt picks by `date`. They disagree when the time zone changes (travel), or when an Activity dated yesterday ended after midnight: the foot named "Today's ride" for a ride the receipt left out. Expected: both use `date`. Low severity.
+6. **TL4: Form is negative for a steady user.** With 6 weeks of steady History, Form sat below zero the whole time (Fitness 114, Recent Load 212, Form −97), which reads as overreaching. Probably Fitness starting from zero with too little History to catch up. Expected: a steady user sits near zero. Look at how Fitness starts before there's enough History, or say on the chart why Form is low while it builds up.
+7. **RA1: Today doesn't pick up edits made elsewhere** until the app comes back to the front or is relaunched (an Activity changed from another device or the API). Check whether Today's Activities should reload on a visit, as Progress does.
+8. **TJ1: no closing full stop.** `loadJumpLine` in `packages/engines/src/week-verdict.ts` has none, and the Week Summary shows it as it is. Check the other Week Summary lines for the same thing.
+9. **Nits:**
+   - History with only Activities still says "No Workouts yet. Finished Workouts show up here." (`workouts/views/history-view.tsx`).
+   - Deleting an Activity has no confirmation. Check whether that's intended, and whether deleting a Workout asks.
+   - TL5 says to pull to refresh Progress, but there's no pull-to-refresh: it reloads when you revisit the tab. Fix the check, or add one.
+   - A Mobility Workout's Finish says "Left out, with no Sets:" for holds.
+10. **Possibly older than this branch** (not compared with `dev`): Goal Check names the wrong week ("none in the week of 12 Oct" for an account with Workouts every week; "23 Nov" for a new account); History's "Last week" ring is the accent colour for 4 of 3 Workouts while Today's card ring is green.
+
 ### Earlier, still to run on the phones
 
 - **Run on the phone now:** RS7, which no run has covered yet.
@@ -226,7 +247,7 @@ A Workout pairs Exercises only when it wouldn't otherwise fit its Length. Pairs 
 ## Daily check-in (#92)
 
 - [ ] **C5** 🕒 The next day the check-in is gone: the card is back (if there's a plan) and the Workout is full. Both after a force-quit and with the app left open overnight and brought back to the front (#243).
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Notes: Needs the next day.
 
 ## Jumps (#105)
 
@@ -333,23 +354,23 @@ Needs a week with Workouts, food, a Weigh-in and Check-ins. Light and dark for e
 On both phones' Release builds, built since #242 (the phone apps now have a sound module), with the volume up.
 
 - [ ] **TP5** Log a Set and let the rest run out, with Sound on (the switch now shows on the phones, #242) and the silent switch off: it beeps and vibrates at 3, 2, 1 and 0, higher and longer at 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash. With music playing in another app, the music carries on under the beeps.
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Notes: Needs sound, which the simulator run didn't check.
 - [ ] **TP7** (#242) On the iPhone with the silent switch on, rest to the end: it vibrates but doesn't beep. With Sound off, it doesn't beep either way. A hold reaching its target and the guided flow's cues beep the same way.
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Notes: Needs the silent switch.
 
 ## Progress tab and weight trend (#216)
 
 Needs an account with several weekly Weigh-ins over a few months (the dev account's History seeded through the API, or yours), and one new account with only its onboarding Weigh-in. Light and dark for each, in lb and in kg.
 
 - [ ] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"), fitting those two lines with no empty space under them (#244), and the page doesn't move. The Waist and Body fat charts' panels fit theirs the same way. Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Notes: Not run: needs Weigh-ins.
 
 ## Strength graph (#219)
 
 Needs an account with Workouts over a few months: weighted, bodyweight and timed Exercises, a weighted Ballistic one (kettlebell swings), a carry, a ladder's easier then harder variant (push-ups, then decline push-ups), and a Workout older than 8 weeks (the dev account's History seeded through the API, or yours). Some Working Level moves since M12 shipped, ideally a deload week. Light and dark for each, in lb and in kg.
 
 - [ ] **SG1** Under the weight trend, "Strength" opens on the Exercise you did most recently. The picker lists every Exercise you've logged Sets on, most recent first, with no carry. Pick another, scrolled down to the graph: its graph shows where the last one was, with no jump in the page. Scrolled to the bottom, switch between an Exercise with Assessment dots and one without (a longer and a shorter hint under the chart): the page doesn't move. Leave the tab, force-quit and reopen: it opens on the one you picked. A reps or seconds graph's axis is in whole numbers, even with best Sets of 5 and 6 (#245).
-  - iOS: Result: · Android: Result: · Notes:
+  - iOS: Result: ⚠️ partial (simulator, 7 Dec) · Android: Result: · Notes: Picker lists the logged Exercises, switching to push-up doesn't move the page, reps axis in whole numbers (11/12/13). Not checked: the choice surviving a force-quit.
 - [ ] **SG5** The harder ladder variant has its own graph, reading "Moved up from Push-up on 3 Dec" with the date of its first Workout; the easier one's graph has only its own points. An Exercise with one Workout shows its single point.
   - iOS: Result: · Android: Result: · Notes:
 
@@ -487,110 +508,110 @@ With a carry in the Planned Workout (a farmer's carry, or a suitcase carry from 
 On the installed web app and both phones' Release builds. These check the logging; what an Activity changes is in the sections after.
 
 - [ ] **AC1** Today's "Log activity" opens the sheet: Run picked, today picked, the end time now, Minutes blank, no Effort. Easy, Moderate and Hard each say their talk test ("You could chat", "Short sentences", "A few words at a time"). Save with nothing filled says "Give the minutes" and "Pick how hard it was".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Works, but the end time is below the fold with nothing to say it's there, and the "Ended at" label is larger than the other labels. Fix 2 in What's left.
 - [ ] **AC2** Sport and Other ask for a Name, and Save without one says "Name it"; Run, Ride, Hike and Swim don't ask. Pick Yesterday: the end time turns 6:00 PM; Today again: now. Set the end time to 7:15 AM, then pick another day: it stays 7:15 AM. A time later than now today says "The end can't be in the future".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: The future end time is refused, but the error only shows once every other field is valid, and it's off-screen: the sheet doesn't scroll to it, so Save looks dead. Fix 1 in What's left.
 - [ ] **AC3** Log a 45-minute Hard run for yesterday: the sheet closes at once. History (Progress → History) shows "Yesterday, 6:00 PM · Run · 45 min · Hard" among the Workouts by date, with no "Waiting to sync", and the week's Workout count and Volume don't change.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **AC4** Tap the run in History: the sheet opens filled in. Change it to a 60-minute Moderate ride and Save: History shows the change. Open it again and Delete: it's gone, and stays gone after pulling History again.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Delete has no confirmation, and History with only Activities still says "No Workouts yet" (fix 9).
 - [ ] **AC5** In airplane mode, log a football match (Sport, "Football", 90 min, Hard). History says it's showing only what's on this phone and lists it with "Waiting to sync"; tap it, change the minutes and Save, or Delete it, both offline. Log another, force-quit, reopen: it's still there. Turn airplane mode off: it uploads, "Waiting to sync" goes, and it shows once, not twice.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Offline: the simulator has no airplane mode.
 - [ ] **AC6** Offline, open an uploaded Activity and Save or Delete: a toast says it couldn't, and the Activity stays as it was. With a Pending Activity on the phone, Sign out warns "1 Workout or Activity hasn't uploaded and will be lost."
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Offline: the simulator has no airplane mode.
 
 ## An Activity's Fatigue and the plan (#248)
 
 On the installed web app and both phones' Release builds, with leg Exercises (squats, lunges, hinges) due in the next Workout and no Workout yesterday or today. Log each Activity for yesterday, ending at 6:00 PM, and read the plan the morning after: edit yesterday's Activity in History to try the next case, and Today's plan follows straight away. Where Today says "Rest today." (#249), read the plan from Train anyway.
 
 - [ ] **FA1** After a 45-minute Hard run yesterday, this morning's Workout holds back the leg Exercises, and the plan's "recovering" line names the legs as recovering from yesterday. The same after a 90-minute Moderate run and a 75-minute Hard ride.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Holds back the right Exercises, but the sheet says "recovering from Sunday" the day after, not "yesterday", and "Legs are recovering" when only quads are held back (RDL, glute bridge and calf raise stay in). Fix 3.
 - [ ] **FA2** After a 45-minute Moderate run, or a 60-minute Easy ride, the legs aren't held back and no "recovering" line names them. Delete the run: the plan is as it was before it was logged.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **FA3** A 60-minute Hard swim holds back pulling (lats and upper back) the next morning, not the legs. An Other Activity ("Yoga", 90 minutes, Hard) holds nothing back.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: The holds lapse by mid-afternoon while the Rest Day card still says rest all day. Fix 4.
 - [ ] **FA4** Two mornings after a 45-minute Hard run, the legs are back in the plan. The morning after one, Mobility starts with holds for the legs. However many Activities the week has, This week's Sets and Volume and the Week Summary's Weekly Budget count only Workouts.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ partial (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Legs back two mornings later. Not checked: the Mobility holds.
 
 ## Rest Day and the Day Summary after an Activity (#249)
 
 On the installed web app and both phones' Release builds, with a Planned Workout and no Workout yesterday or today, early enough in the week that this week's Workouts fit around a rest day (Monday to Wednesday at 3 days a week).
 
 - [ ] **RA1** Log a 45-minute Hard run for yesterday: Today's card turns to "Rest today." with "Yesterday's run was hard (45 min), and this week's Workouts still fit. You can still train if you want to.", and Train anyway, Mobility and Walk and mobility under it. Change the run to 25 minutes, or to an 80-minute Moderate run: the card goes back to "Time to train.". A 95-minute Easy ride reads "Yesterday's ride was long (95 min), …".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Edits made from elsewhere (another device, the API) don't show on Today until the app comes back to the front or is relaunched.
 - [ ] **RA2** In airplane mode, log a Hard 45-minute run for yesterday: "Rest today." shows at once, naming the run, before it uploads. Late in the week, when the Workouts left need every remaining day, a hard run yesterday brings no Rest Day.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Offline: the simulator has no airplane mode.
 - [ ] **RA3** Log a run for today: Today doesn't say "Done for today.", This week's days and Workout count, and the 🔥 Weekly Streak, are unchanged. Logged for yesterday, Last workout is unchanged too.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **RA4** From 6 to 10 pm (as for #208), with a 45-minute Moderate run and a football match logged for today, the "TODAY" receipt has "✅ Run · 45 min · Moderate" and "✅ Football · 90 min · Hard" under the Workout row, in the order they ended; "○ No Workout yet" stays, and the day doesn't finish on them alone. Yesterday's Activities aren't listed. With a Hard 45-minute run today and the week still fitting, the foot reads "Tomorrow: Rest. Today's run was hard (45 min), and this week's Workouts still fit. …".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Run with the phone's time zone set to UTC to reach the evening. Receipt rows "✅ Run · 45 min · Moderate", "✅ Football · 90 min · Hard" in the order they ended; "✅ Rest Day" as the first row; the foot read "Tomorrow: Rest. Today's Football was hard (90 min), and this week's Workouts still fit." A ride dated yesterday that ended after midnight UTC was named "Today's ride" in the foot while the receipt left it out. Fix 5.
 
 ## Conditioning Minutes (#99)
 
 On the installed web app and both phones' Release builds, in a week with no Activities yet. A Hard minute counts 2 and an Easy one ½.
 
 - [ ] **CM1** Today's This week has no Conditioning Minutes row. Log a 30-minute Hard run for today: a "Conditioning Minutes · 60 of 150" bar shows under the tiles at once, before it uploads. Add a 45-minute Moderate ride and a 90-minute Easy hike: "150 of 150", the bar full and green. The Workout count, Sets, Volume and day circles don't change. Any change to the Planned Workout is Fatigue's (#248), with its "recovering" reason: none says conditioning.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **CM2** Edit the hike to 45 minutes Easy: "128 of 150" (22.5 rounds up). Delete it, then log an Activity for last Sunday: neither counts in this week's bar. In airplane mode the bar goes, as the Sets tile says the rest needs a connection.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Offline part not run.
 - [ ] **CM3** Once that week's Week Summary is due (6 pm Sunday), its card has a "Conditioning Minutes" bar after the Weekly Budget, with the week's total "of 150", and the screen a "Conditioning Minutes" tile after the Weekly Streak with the same number. A week with no Activities has neither.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Run with a moved API clock rather than a real Sunday.
 
 ## Tell the coach about Activities (#251)
 
 On the installed web app and both phones' Release builds, against an API with `GEMINI_API_KEY` set, in the evening (after 6 pm), with no Activity logged yet today or yesterday.
 
 - [ ] **TA1** Tell the coach "eggs and toast, ran 10k yesterday after work": one sheet, "Is this right?", with a Food section (the eggs and toast at today's breakfast, sliders as before) and an Activities section with a Run, "Yesterday · ended 6:00 PM", Minutes about 55 and Moderate picked, both marked "Guessed". The button says "Log 2 foods and 1 activity" (or however many foods it found). Nothing is in History or the day yet.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 - [ ] **TA2** In that sheet, change the minutes to 50 and pick Hard: each "Guessed" goes as it's changed, and Hard says "A few words at a time". Set the end time to 7:00 PM: the line reads "ended 7:00 PM". Log: one toast "Logged 2 foods and 1 Activity"; the foods are on today's breakfast, and History shows "Yesterday, 7:00 PM · Run · 50 min · Hard".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 - [ ] **TA3** Activity only: "football this morning for 90 minutes, hard". The sheet has no section labels, just the football: named "Football", "Today · ended 8:00 AM", 90 minutes and Hard with nothing marked "Guessed". The button says "Log 1 activity". Leave it out with ✕: the sheet says "Nothing found".
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 - [ ] **TA4** "two eggs, a yoga class and a 45-minute easy ride": the eggs, an Other named "Yoga" with its minutes guessed, and an Easy 45-minute Ride. Leave out the eggs and log the two Activities: both show in History; the eggs aren't logged. Clear the yoga's name before Log: it says "Name it" and nothing is logged until it's named.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 - [ ] **TA5** Before 8 am (or with the end time set later than now on a today Activity), Log says "The end can't be in the future" under that Activity and logs nothing, foods included, until it's fixed.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 - [ ] **TA6** Tell it "ran 5k", then in airplane mode tap Log: the Activity logs as Pending ("Waiting to sync" in History) and uploads once back online. Tell it "toast and a 5k run", then go offline and Log: the food fails with the usual toast, nothing is logged, and both stay to try again. With the API's Gemini key removed, the box is gone and Today's "Log activity" still logs a run.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: No Gemini key locally.
 
 ## Activity kcal and a running day's target (#250)
 
 On the installed web app and both phones' Release builds, with Daily Targets that start from the Activity Level (Profile shows the estimate in use, no Measured TDEE). A Moderate run's kcal are 8.3 × your weight in kg × hours: 498 kcal for 45 minutes at 80 kg, of which 250 (half, to 10 kcal) go on the day's target.
 
 - [ ] **AK1** Note today's kcal target on Today's rings. Open "Log activity", pick Run and Moderate and type 45 minutes: the sheet says "About 498 kcal" (at 80 kg; your weight's figure otherwise), changing as the minutes or Effort change, and nothing until both are given. Save: History's row reads "Run · 45 min · Moderate · 498 kcal", and its sheet says the same.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **AK2** Back on Today, once the run has uploaded: the kcal target is up by half the run's kcal (250 at 80 kg), and the Coach's Nudge counts what's left from the raised target. Food's day shows the same target. Yesterday's and tomorrow's targets don't change.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Fibre rises with the kcal too (119 → 129 g), as "Follows calories" says. The ring shows kcal left to the bottom of the range, so it moves by about 5% less than half the Activity's kcal: checked against the API's targets, which were exact.
 - [ ] **AK3** Edit the run in History to Hard for 60 minutes: today's target is up by half its new kcal (400 at 80 kg). Move it to Yesterday: today's target is back, and yesterday's in Nutrition History is up. Delete it: yesterday's is back too.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ partial (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Moving the run to Yesterday and deleting it moved the targets. Not run: the Hard 60-minute edit.
 - [ ] **AK4** Between 6 and 10 pm with the run logged today, the Day Summary's Calories row reads against the raised target, and the Tomorrow line's kcal is the target without the run.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **AK5** As a user whose targets start from Measured TDEE, log a run: History and its sheet still show its kcal, but today's target doesn't move.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⏭ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Needs a user with a Measured TDEE.
 
 ## Training Load: the Finish question and the chart (#252)
 
 On the installed web app and both phones' Release builds. Advice only: nothing here changes the plan.
 
 - [ ] **TL1** Finish a Workout with Sets: above Save workout, "How hard was that?" with "Optional" beside it, a row of 0 to 10 and under it "3 Easy · 5 Moderate · 7 Hard · 10 Max". Tap 7: it's highlighted and "Optional" reads "7 · Hard"; tap 7 again: back to "Optional". The row fits the screen on the smaller phone, each number easy to hit.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Only on the iPhone 17 Pro, not a smaller phone.
 - [ ] **TL2** A Mobility or Walk and mobility Workout's Finish doesn't ask. Save one Workout with 8 and another without answering: both save as before, with no extra step. With VoiceOver / TalkBack, each number is read with its label ("7, Hard") and whether it's selected.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Saved with 8, stored as howHard 8. The Mobility Finish doesn't ask. Not checked: VoiceOver.
 - [ ] **TL3** Progress, at the bottom: "Training Load". With under 4 weeks since the first Workout or Activity it says "Shows from <date>, 4 weeks after your first Workout or Activity." (a brand-new account: "Shows 4 weeks after your first Workout or Activity.").
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **TL4** With 4 weeks or more: today's Fitness, Recent Load and Form as big numbers (Form signed, "−14"), each with its line's colour as a key; three lines (Fitness solid in the accent, Recent Load solid in yellow, Form dashed grey) over the months, the axis going below zero for Form; the 3 months / 6 months / All switcher; and the sentence on what Form means, "Advice only: it never changes your plan."
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Everything shows as described, but Form sits below zero all along for a steady user with 6 weeks of History (114 / 212 / −97), which reads as overreaching. Fix 6.
 - [ ] **TL5** Log a 60-minute Hard run for today, then pull Progress again: Recent Load goes up more than Fitness, and Form goes down. Delete the run: they go back. Offline, Progress still shows the chart as it last loaded, under the banner.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: 124 / 272 / −147 with the run, back to 114 / 212 / −97 without. There's no pull-to-refresh on Progress; it reloads when you revisit the tab. Offline part not run.
 
 ## The Week Summary's Training Load jump line (#253)
 
 On the installed web app and both phones' Release builds, with an account that has trained for at least 5 weeks. Advice only: nothing here changes the plan.
 
 - [ ] **TJ1** After a big week (well over your usual: say an extra Workout and a 90-minute Moderate run on top of a usual week), open that week's Week Summary on Sunday evening: a "Training Load" section, above any off-track advice, reads "This week's Training Load was <N>% of your average over the 4 weeks before. A jump that big is worth easing into: see how you recover before adding more", N over 130. The next morning's Planned Workout is the same as it would have been without the line.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ partial (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: The line has no closing full stop (fix 8). Not checked: the next morning's plan.
 - [ ] **TJ2** A usual week's Week Summary has no "Training Load" section, and neither does any week of an account under 4 weeks past its first Workout or Activity, however big the week.
-  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+  - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 
 ## Write-up
 
