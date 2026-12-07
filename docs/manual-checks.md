@@ -749,6 +749,19 @@ On the installed web app and both phones' Release builds. Nothing in the plan re
 - [ ] **AC6** Offline, open an uploaded Activity and Save or Delete: a toast says it couldn't, and the Activity stays as it was. With a Pending Activity on the phone, Sign out warns "1 Workout or Activity hasn't uploaded and will be lost."
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
+## Rest Day and the Day Summary after an Activity (#249)
+
+On the installed web app and both phones' Release builds, with a Planned Workout and no Workout yesterday or today, early enough in the week that this week's Workouts fit around a rest day (Monday to Wednesday at 3 days a week).
+
+- [ ] **AR1** Log a 45-minute Hard run for yesterday: Today's card turns to "Rest today." with "Yesterday's run was hard (45 min), and this week's Workouts still fit. You can still train if you want to.", and Train anyway, Mobility and Walk and mobility under it. Change the run to 25 minutes, or to an 80-minute Moderate run: the card goes back to "Time to train.". A 95-minute Easy ride reads "Yesterday's ride was long (95 min), …".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AR2** In airplane mode, log a Hard 45-minute run for yesterday: "Rest today." shows at once, naming the run, before it uploads. Late in the week, when the Workouts left need every remaining day, a hard run yesterday brings no Rest Day.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AR3** Log a run for today: Today doesn't say "Done for today.", This week's days and Workout count, and the 🔥 Weekly Streak, are unchanged. Logged for yesterday, Last workout is unchanged too.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AR4** From 6 to 10 pm (as for #208), with a 45-minute Moderate run and a football match logged for today, the "TODAY" receipt has "✅ Run · 45 min · Moderate" and "✅ Football · 90 min · Hard" under the Workout row, in the order they ended; "○ No Workout yet" stays, and the day doesn't finish on them alone. Yesterday's Activities aren't listed. With a Hard 45-minute run today and the week still fitting, the foot reads "Tomorrow: Rest. Today's run was hard (45 min), and this week's Workouts still fit. …".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
 ## Activity kcal and a running day's target (#250)
 
 On the installed web app and both phones' Release builds, with Daily Targets that start from the Activity Level (Profile shows the estimate in use, no Measured TDEE). A Moderate run's kcal are 8.3 × your weight in kg × hours: 498 kcal for 45 minutes at 80 kg, of which 250 (half, to 10 kcal) go on the day's target.

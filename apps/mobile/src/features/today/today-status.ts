@@ -6,9 +6,10 @@ import {
   type FinishedWorkoutSets,
   type MobilityFocus,
   type RecoveryExercise,
+  type RestDayActivity,
   type RestDayReason,
 } from "@fit/engines";
-import type { ActivityLevel, WeightUnit } from "@fit/shared";
+import type { Activity, ActivityLevel, WeightUnit } from "@fit/shared";
 import {
   estimatedTimeLabel,
   lengthLabel,
@@ -17,7 +18,7 @@ import {
   setsLabel,
   volumeLabel,
 } from "../workouts/format";
-import { workoutName } from "./day-summary";
+import { hardActivityRestReason, workoutName } from "./day-summary";
 
 // Whether Today asks for the Activity Level (spec #158 story 4): only a user onboarded before it was asked has none,
 // and they're asked once. Skipped is undefined until the phone has read it
@@ -73,13 +74,35 @@ export function todayPlan({
 }
 
 // Finishing a Workout offline makes the plan stale, which is just when a Rest Day is likely, so a stale plan counts too.
-// Pass the Workouts with the Pending ones
+// Pass the Workouts and Activities with the Pending ones, so a hard Activity logged offline counts too
 export const todayRestDay = (
   plan: TodayPlan,
   workouts: readonly FinishedWorkoutSets[],
   now: Date,
   daysPerWeek: number | undefined,
-) => (plan === "none" ? null : restDay(workouts, now, daysPerWeek));
+  activities: readonly RestDayActivity[] = [],
+) => (plan === "none" ? null : restDay(workouts, now, daysPerWeek, activities));
+
+const WHY_REST: Record<Exclude<RestDayReason, "hard-activity-yesterday">, string> = {
+  "days-per-week-reached": "You've reached your days per week.",
+  "trained-today": "You've trained today.",
+  "trained-yesterday": "You trained yesterday, and this week's Workouts still fit.",
+};
+
+// The Rest Day card's line: why, naming yesterday's Activity when it was that, and that training is still allowed.
+// Pass the Activities todayRestDay was given
+export function restDayLine(
+  reason: RestDayReason,
+  activities: readonly (RestDayActivity & Pick<Activity, "type" | "name">)[],
+  now: Date,
+) {
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+  const why =
+    reason === "hard-activity-yesterday"
+      ? hardActivityRestReason(activities, yesterday, "Yesterday")
+      : WHY_REST[reason];
+  return `${why} You can still train if you want to.`;
+}
 
 // The one card at the top of Today. On a finished day it's "day-summary": the Day Summary's Tomorrow card and receipt
 // stand in for it, higher up, and for the recovery links under it

@@ -3,6 +3,7 @@ import {
   creditsPerSet,
   EVENING_HOUR,
   exerciseBySlug,
+  hardActivityOn,
   isRecoveryWorkout,
   localDateOf,
   localHourOf,
@@ -16,10 +17,12 @@ import {
   type MuscleCredits,
   type NutritionRange,
   type RangeState,
+  type RestDayActivity,
   type RestDayReason,
 } from "@fit/engines";
-import { Muscle, type DailyTargets, type Day, type PlannedExercise, type PlanReason } from "@fit/shared";
+import { Muscle, type Activity, type DailyTargets, type Day, type PlannedExercise, type PlanReason } from "@fit/shared";
 import { inWords } from "../../utils/in-words";
+import { ACTIVITY_TYPE_LABELS, EFFORT_LABELS } from "../activities/activity-form";
 import { muscleLabel } from "../exercises/labels";
 import { wholeNumber } from "../nutrition/format";
 import { lengthLabel, MOBILITY, setsLabel, twoDigits, WALK_AND_MOBILITY, weekdayLabel } from "../workouts/format";
@@ -31,6 +34,8 @@ export type DaySummaryInput = {
   timeZone: string;
   // History with the Pending Workouts, as todayRestDay takes them
   workouts: readonly FinishedWorkoutSets[];
+  // History's Activities with the Pending ones, as todayRestDay takes them
+  activities: readonly DaySummaryActivity[];
   // False when History failed to load (offline), so only the Pending Workouts are known
   historyLoaded: boolean;
   // The day as Today last loaded it, or undefined while it loads or when it never has
@@ -44,6 +49,9 @@ export type DaySummaryInput = {
     reasons?: readonly PlanReason[];
   } | null;
 };
+
+// What the Day Summary reads of an Activity
+export type DaySummaryActivity = Pick<Activity, "type" | "name" | "minutes" | "effort" | "date" | "endedAt">;
 
 export type DaySummaryWorkout =
   | { kind: "trained"; muscles: Muscle[]; sets: number; durationMs: number }
@@ -76,6 +84,8 @@ export type DaySummary = {
   // decides it, so one short protein target doesn't keep the Coach's Nudge up all evening
   finished: boolean;
   workout: DaySummaryWorkout;
+  // The day's Activities, in the order they ended. Never a Workout, so they don't finish the day
+  activities: DaySummaryActivity[];
   food: DaySummaryFood;
   tomorrow: DaySummaryTomorrow;
 };
@@ -135,26 +145,43 @@ function foodOf({ targets, totals, meals }: NonNullable<DaySummaryInput["day"]>)
   };
 }
 
-const WHY_REST_TOMORROW: Record<Exclude<RestDayReason, "days-per-week-reached">, string> = {
+const WHY_REST_TOMORROW: Record<"trained-today" | "trained-yesterday", string> = {
   "trained-today": "You've trained today.",
   "trained-yesterday": "You've trained today, and this week's Workouts still fit.",
 };
+
+// The Rest Day reason after a hard Activity on the given day, naming it: "Yesterday's run was hard (45 min), and this
+// week's Workouts still fit." Hard at Hard Effort, long at another (spec #246 story 27); a sport or other by its name
+export function hardActivityRestReason(
+  activities: readonly (RestDayActivity & Pick<Activity, "type" | "name">)[],
+  on: Date,
+  day: "Yesterday" | "Today",
+) {
+  const activity = hardActivityOn(activities, on);
+  if (!activity) return "";
+  const what = activity.name ?? ACTIVITY_TYPE_LABELS[activity.type].toLowerCase();
+  const how = activity.effort === "hard" ? "hard" : "long";
+  return `${day}'s ${what} was ${how} (${activity.minutes} min), and this week's Workouts still fit.`;
+}
 
 // The Rest Day rule run for tomorrow, on the phone's local days as Today runs it (rest-day.ts), so today's Workouts
 // are its yesterday; the Tomorrow card's weekday is that same day. Like Today, there's no Rest Day without a plan, so
 // with none tomorrow isn't guessed. The Daily Targets are today's without its Activities' kcal, Rest Day or not
 function tomorrowOf(
-  { now, workouts, daysPerWeek, plannedWorkout }: DaySummaryInput,
+  { now, workouts, activities, daysPerWeek, plannedWorkout }: DaySummaryInput,
   { kcal, proteinG }: TomorrowTargets,
 ): DaySummaryTomorrow {
   if (!plannedWorkout) return null;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
   const date = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()].map((n) => twoDigits(n)).join("-");
   const day = { targets: { kcal, proteinG }, date };
-  const rest = restDay(workouts, tomorrow, daysPerWeek);
+  const rest = restDay(workouts, tomorrow, daysPerWeek, activities);
   if (rest === "days-per-week-reached") {
     const { workoutCount } = thisWeek(workouts, tomorrow);
     return { rest: true, reason: `You've had ${workoutCount} Workouts this week.`, ...day };
+  }
+  if (rest === "hard-activity-yesterday") {
+    return { rest: true, reason: hardActivityRestReason(activities, now, "Today"), ...day };
   }
   if (rest) return { rest: true, reason: WHY_REST_TOMORROW[rest], ...day };
   const muscles = mostCredited(plannedWorkout.plannedExercises);
@@ -166,7 +193,7 @@ function tomorrowOf(
 // made from the Pending Workouts only when one is today's: with none, a Workout uploaded earlier is unknown, so "No
 // Workout yet" or a kept Rest Day could be wrong. Today's Workouts are those finished today, as finishedToday has them
 export function daySummary(input: DaySummaryInput): DaySummary | null {
-  const { now, timeZone, workouts, historyLoaded, day, restDayToday } = input;
+  const { now, timeZone, workouts, activities, historyLoaded, day, restDayToday } = input;
   const hour = localHourOf(now, timeZone);
   if (hour < EVENING_HOUR || hour >= UNTIL_HOUR || !day) return null;
   const date = localDateOf(now, timeZone);
@@ -177,6 +204,9 @@ export function daySummary(input: DaySummaryInput): DaySummary | null {
   return {
     finished: workout.kind !== "none" && !!food && food.kcal.state !== "below",
     workout,
+    activities: activities
+      .filter((activity) => activity.date === date)
+      .sort((a, b) => Date.parse(a.endedAt) - Date.parse(b.endedAt)),
     food,
     tomorrow: tomorrowOf(input, {
       kcal: day.targets.kcal - day.kcalForActivities,
@@ -220,6 +250,13 @@ export function workoutRow(workout: DaySummaryWorkout): ReceiptRow {
       return { label: `${NOT_YET} No Workout yet`, detail: "" };
   }
 }
+
+// The receipt's Activity rows: "✅ Run" and "45 min · Moderate", a sport or other by its name (spec #246 story 41)
+export const activityRows = (activities: readonly DaySummaryActivity[]): ReceiptRow[] =>
+  activities.map(({ type, name, minutes, effort }) => ({
+    label: `${DONE} ${name ?? ACTIVITY_TYPE_LABELS[type]}`,
+    detail: `${minutes} min · ${EFFORT_LABELS[effort].label}`,
+  }));
 
 function rangeRowLabel(name: string, { amount, target, state }: RangeRow, unit: string, range: number): ReceiptRow {
   const over = state === "over" ? ` · ${wholeNumber(amount - range)} over` : "";

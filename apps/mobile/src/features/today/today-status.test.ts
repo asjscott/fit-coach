@@ -4,6 +4,7 @@ import {
   mobilityTotalLine,
   asksActivityLevel,
   lastWorkoutHeadline,
+  restDayLine,
   streakBadge,
   checkInLighterRow,
   showsCheckIn,
@@ -86,6 +87,42 @@ describe("todayRestDay", () => {
 
   it("stays quiet with nothing on offer to sit above", () => {
     expect(todayRestDay("none", finishedOffline, now, 4)).toBeNull();
+  });
+
+  it("recommends a Rest Day after a hard Activity yesterday, logged offline", () => {
+    const run = { minutes: 45, effort: "hard" as const, endedAt: new Date(2026, 10, 3, 18).toISOString() };
+    expect(todayRestDay("connect", [], now, 3, [run])).toBe("hard-activity-yesterday");
+  });
+});
+
+describe("restDayLine", () => {
+  // Wednesday 4 November 2026; yesterday's Activities end on Tuesday
+  const now = new Date(2026, 10, 4, 18);
+  const yesterday = (fields: object) => ({
+    type: "run" as const,
+    minutes: 45,
+    effort: "hard" as const,
+    endedAt: new Date(2026, 10, 3, 18).toISOString(),
+    ...fields,
+  });
+
+  it("names yesterday's hard Activity", () => {
+    expect(restDayLine("hard-activity-yesterday", [yesterday({})], now)).toBe(
+      "Yesterday's run was hard (45 min), and this week's Workouts still fit. You can still train if you want to.",
+    );
+  });
+
+  it("calls a long Activity at an easier Effort long, and a sport by its name", () => {
+    const football = yesterday({ type: "sport", name: "football", minutes: 95, effort: "moderate" });
+    expect(restDayLine("hard-activity-yesterday", [football], now)).toBe(
+      "Yesterday's football was long (95 min), and this week's Workouts still fit. You can still train if you want to.",
+    );
+  });
+
+  it("says why for the Workouts' reasons as before", () => {
+    expect(restDayLine("trained-yesterday", [], now)).toBe(
+      "You trained yesterday, and this week's Workouts still fit. You can still train if you want to.",
+    );
   });
 });
 

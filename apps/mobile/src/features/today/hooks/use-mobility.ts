@@ -19,14 +19,15 @@ import { createStoredMobility, type StoredMobility } from "@/features/workouts/s
 const storedMobility = createStoredMobility(deviceStorage);
 
 // The Mobility Workout the app would pick, for the length and focus kept on the phone. `now` is when it's shown, so the
-// list stays put while it's read. Offline it knows only the Workouts on the phone (ADR 0001), so it leans on those
+// list stays put while it's read. Offline it knows only the Workouts and Activities on the phone (ADR 0001), so it leans
+// on those
 export function useMobility(now: Date) {
   // null until it's been read from the phone
   const [stored, setStored] = useState<StoredMobility | null>(null);
   // The list once the user has changed it, for this showing, length and focus only
   const [changed, setChanged] = useState<{ now: Date; holds: RecoveryExercise[] } | null>(null);
-  const { workouts } = useHistory();
-  const { pending } = useLogbook();
+  const { workouts, activities } = useHistory();
+  const { pending, pendingActivities } = useLogbook();
   const equipmentProfile = usePrimaryEquipmentProfile() ?? NO_EQUIPMENT;
   const profileInjuries = useCurrentUser().user?.profile.injuries;
   const injuries = useMemo(() => profileInjuries ?? [], [profileInjuries]);
@@ -45,9 +46,16 @@ export function useMobility(now: Date) {
   const picked = useMemo(
     () =>
       stored
-        ? mobilityWorkout({ ...stored, workouts: withPending(pending, workouts), injuries, equipmentProfile, now })
+        ? mobilityWorkout({
+            ...stored,
+            workouts: withPending(pending, workouts),
+            activities: withPending(pendingActivities, activities),
+            injuries,
+            equipmentProfile,
+            now,
+          })
         : [],
-    [stored, pending, workouts, injuries, equipmentProfile, now],
+    [stored, pending, workouts, pendingActivities, activities, injuries, equipmentProfile, now],
   );
   const holds = changed?.now === now ? changed.holds : picked;
 
