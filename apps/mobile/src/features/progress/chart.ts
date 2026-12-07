@@ -49,8 +49,9 @@ function monthsBefore(date: string, months: number) {
 // Ticks are sums of steps, so 0.1 steps would add up to 78.30000000000001
 const tidy = (value: number) => Math.round(value * 1e6) / 1e6;
 
-// The value axis: the smallest round step that covers the values in at most MAX_STEPS, from a multiple of it
-function valueAxis(values: number[]) {
+// The value axis: the smallest round step that covers the values in at most MAX_STEPS, from a multiple of it. Whole
+// values, such as reps, never step by less than 1 (#245)
+function valueAxis(values: number[], whole: boolean) {
   const [min, max] = [Math.min(...values), Math.max(...values)];
   // A lone value, or all the same, sits in the middle of a few percent of itself
   const spread = max - min || Math.max(Math.abs(max) * 0.04, 1);
@@ -58,6 +59,7 @@ function valueAxis(values: number[]) {
   const power = 10 ** Math.floor(Math.log10(spread / MAX_STEPS));
   for (const multiple of [...AXIS_STEPS, ...AXIS_STEPS.map((step) => step * 10)]) {
     const step = multiple * power;
+    if (whole && step < 1) continue;
     const [bottom, top] = [Math.floor(low / step), Math.ceil(high / step)];
     if (top - bottom <= MAX_STEPS) {
       const steps = Math.max(top - bottom, 1);
@@ -95,6 +97,7 @@ export function lineChart({
   trend,
   series = [],
   slopedBand,
+  wholeValues = false,
   range,
   today,
 }: {
@@ -106,6 +109,7 @@ export function lineChart({
   trend?: ChartTrendPoint[];
   series?: ChartSeries[];
   slopedBand?: ChartSlopedBand;
+  wholeValues?: boolean;
   range: ChartRange;
   today: string;
 }) {
@@ -147,7 +151,7 @@ export function lineChart({
     ...seriesShown.flatMap((line) => line.points.map((point) => point.value)),
     ...bandCorners.map((corner) => corner.value),
   ];
-  const axis = values.length ? valueAxis(values) : null;
+  const axis = values.length ? valueAxis(values, wholeValues) : null;
   const yOf = (value: number) => (axis ? (value - axis.bottom) / (axis.top - axis.bottom) : 0.5);
   const xs = shown.map((point) => xOf(point.date));
   // Each point's tap target runs halfway to its neighbours, the first's from the left edge, the last's to the right
