@@ -99,6 +99,9 @@ export async function findActivitiesSince(clerkUserId: string, since: Date): Pro
   return docs.map(toActivity);
 }
 
+// Every one of the user's Activities, oldest first: for the Training Load and the Week Summary's Conditioning Minutes
+export const findAllActivities = (clerkUserId: string) => findActivitiesSince(clerkUserId, new Date(0));
+
 // The user's Activities on these local dates, whenever they ended: for the days' calorie targets (#250)
 export async function findActivitiesOn(clerkUserId: string, dates: readonly string[]): Promise<Activity[]> {
   const docs = await activities.find({ clerkUserId, date: { $in: [...dates] } }).toArray();

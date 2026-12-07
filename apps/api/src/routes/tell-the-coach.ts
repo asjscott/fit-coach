@@ -17,7 +17,8 @@ export const tellTheCoachRoutes: FastifyPluginAsyncZod<{ foodSources: FoodSource
     available: !!foodSources.parse,
   }));
 
-  // 200 with the foods and Activities the words describe, maybe none. 503 without a parser, 502 when it can't be reached
+  // 200 with the foods and Activities the words describe, maybe none.
+  // 503 without a parser, 502 when it can't be reached
   app.post(
     "/tell-the-coach",
     { schema: { body: TellTheCoach, response: { 200: CoachProposals, 502: ErrorResponse, 503: ErrorResponse } } },

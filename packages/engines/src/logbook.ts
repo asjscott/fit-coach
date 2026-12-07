@@ -763,10 +763,10 @@ export function createLogbook({
         ),
       ),
 
-    // Uploads each Pending Workout, then each Pending Activity, then each queued Check-in, removing it from the phone only once the server has it.
-    // A failed upload leaves it pending and moves on to the next; once all have
-    // been tried, rejects with the first failure if there was one.
-    // Uploads run outside the queue, so logging a Set never waits on the network
+    // Uploads each Pending Workout, then each Pending Activity, then each queued Check-in, removing it from the phone
+    // only once the server has it. A failed upload leaves it pending and moves on to the next; once all have been
+    // tried, rejects with the first failure if there was one. Uploads run outside the queue, so logging a Set never
+    // waits on the network
     sync: () =>
       (syncing ??= (async () => {
         const failures: unknown[] = [];

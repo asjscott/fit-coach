@@ -53,7 +53,7 @@ type ConfirmProposalsSheetProps = {
   isOpen: boolean;
   // The Coach's latest answer, kept while the sheet closes. A new answer has a new `answer` number, which starts over
   // with its own portions and Activities
-  proposals: FoodProposal[];
+  foods: FoodProposal[];
   activities: ActivityProposal[];
   answer: number;
   today: string;
@@ -66,7 +66,7 @@ type ConfirmProposalsSheetProps = {
 
 // A proposed Activity as the user edits it: its id, made once so a retried log is the same Activity; its answers as the
 // Log activity sheet holds them; what the Coach guessed that the user hasn't changed; and what's wrong
-type ActivityRow = { id: string; draft: ActivityDraft; guessed: GuessedActivityField[]; errors: ActivityErrors };
+type ProposedActivity = { id: string; draft: ActivityDraft; guessed: GuessedActivityField[]; errors: ActivityErrors };
 
 type ActivityChange = (
   changed: Partial<ActivityDraft>,
@@ -81,7 +81,7 @@ type ActivityChange = (
 // leave the list and the rest stay to try again
 export function ConfirmProposalsSheet({
   isOpen,
-  proposals,
+  foods,
   activities,
   answer,
   today,
@@ -98,7 +98,7 @@ export function ConfirmProposalsSheet({
         </ActionsheetDragIndicatorWrapper>
         <ProposalList
           key={answer}
-          proposals={proposals}
+          foods={foods}
           activities={activities}
           today={today}
           onClose={onClose}
@@ -111,15 +111,15 @@ export function ConfirmProposalsSheet({
 }
 
 function ProposalList({
-  proposals: proposedFoods,
+  foods: proposedFoods,
   activities: proposedActivities,
   today,
   onClose,
   onLog,
   onLogActivity,
 }: Omit<ConfirmProposalsSheetProps, "isOpen" | "answer">) {
-  const [proposals, setProposals] = useState(proposedFoods);
-  const [activities, setActivities] = useState<ActivityRow[]>(() =>
+  const [foods, setFoods] = useState(proposedFoods);
+  const [activities, setActivities] = useState<ProposedActivity[]>(() =>
     proposedActivities.map((proposal) => ({
       id: Crypto.randomUUID(),
       draft: proposedActivityDraft(proposal, new Date()),
@@ -130,8 +130,8 @@ function ProposalList({
   const [logging, setLogging] = useState(false);
 
   const setPortion = (index: number, portion: PortionChoice) =>
-    setProposals((list) => list.map((p, i) => (i === index ? { ...p, portion } : p)));
-  const leaveOut = (index: number) => setProposals((list) => list.filter((_, i) => i !== index));
+    setFoods((list) => list.map((p, i) => (i === index ? { ...p, portion } : p)));
+  const leaveOut = (index: number) => setFoods((list) => list.filter((_, i) => i !== index));
 
   // A change clears its fields' errors, and a guess the user answered is no longer a guess
   const changeActivity =
@@ -165,14 +165,14 @@ function ProposalList({
       return;
     }
     setLogging(true);
-    for (const [i, { date, meal, food, portion }] of proposals.entries()) {
+    for (const [i, { date, meal, food, portion }] of foods.entries()) {
       if (!(await onLog(date, { meal, food, portion }))) {
-        setProposals(proposals.slice(i));
+        setFoods(foods.slice(i));
         setLogging(false);
         return;
       }
     }
-    setProposals([]);
+    setFoods([]);
     for (const [i, answer] of answers.entries()) {
       if (!("activity" in answer) || !(await onLogActivity(answer.activity))) {
         setActivities(activities.slice(i));
@@ -183,7 +183,7 @@ function ProposalList({
     onClose();
   };
 
-  if (!proposals.length && !activities.length) {
+  if (!foods.length && !activities.length) {
     return (
       <View style={styles.body}>
         <Heading size="lg">Nothing found</Heading>
@@ -196,14 +196,14 @@ function ProposalList({
   }
 
   // The sections are headed only when there are both
-  const both = proposals.length > 0 && activities.length > 0;
+  const both = foods.length > 0 && activities.length > 0;
 
   return (
     <View style={styles.body}>
       <Heading size="lg">Is this right?</Heading>
       <ActionsheetScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         {both ? <SectionLabel>Food</SectionLabel> : null}
-        {proposals.map((proposal, index) => (
+        {foods.map((proposal, index) => (
           <ProposalRow
             key={`${proposal.food.id}-${index}`}
             proposal={proposal}
@@ -228,7 +228,7 @@ function ProposalList({
       <View style={styles.buttons}>
         <LoadingButton label="Cancel" size="lg" variant="outline" disabled={logging} onPress={onClose} />
         <LoadingButton
-          label={`Log ${proposalsCount(proposals.length, activities.length)}`}
+          label={`Log ${proposalsCount(foods.length, activities.length)}`}
           size="lg"
           loading={logging}
           onPress={confirm}
@@ -302,7 +302,7 @@ function ActivityProposalRow({
   onChange,
   onLeaveOut,
 }: {
-  row: ActivityRow;
+  row: ProposedActivity;
   today: string;
   disabled: boolean;
   onChange: ActivityChange;

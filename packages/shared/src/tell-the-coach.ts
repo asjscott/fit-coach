@@ -41,10 +41,10 @@ export const ActivityProposal = z.object({
 });
 export type ActivityProposal = z.infer<typeof ActivityProposal>;
 
-// What the Coach understood, each list in the order it was said: the foods as `proposals`, and the Activities. Either
+// What the Coach understood, each list in the order it was said: the foods and the Activities. Either
 // is empty when the words held none
 export const CoachProposals = z.object({
-  proposals: z.array(FoodProposal),
+  foods: z.array(FoodProposal),
   activities: z.array(ActivityProposal),
 });
 export type CoachProposals = z.infer<typeof CoachProposals>;

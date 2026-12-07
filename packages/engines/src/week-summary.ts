@@ -1,5 +1,4 @@
 import type {
-  Activity,
   CheckIn,
   Goal,
   LatestAssessment,
@@ -27,10 +26,10 @@ import { daysFrom, startOfLocalDate, weekDates } from "./local-dates";
 import { nutrientRange, nutritionRanges, rangeState } from "./nutrition-ranges";
 import { offTrackAdvice } from "./off-track-advice";
 import { localDateOf, localHourOf, mondayBefore, mondayOf, weekLedger, workoutsInWeek } from "./week-ledger";
-import { dailyLoads, loadJump } from "./training-load";
+import { dailyLoads, loadJump, type LoadActivity } from "./training-load";
 import { loadJumpLine, targetsChangeLine, weekVerdict } from "./week-verdict";
 import { weeklyAverages } from "./weekly-averages";
-import { CONDITIONING_BUDGET, conditioningMinutes, weeklyBudget } from "./weekly-budget";
+import { weekConditioning, weeklyBudget } from "./weekly-budget";
 import { partFirstWeek, weeklyStreak } from "./weekly-streak";
 
 // The evening starts at 6 pm in the user's timezone: the Day Summary shows from then, and on Sunday the Week Summary of
@@ -76,7 +75,7 @@ export type WeekSummaryInput = {
   workouts: readonly Workout[];
   // Every one, by its local date: the week's Conditioning Minutes, beside the Week Ledger,
   // and with the Workouts the Training Load of the week and the 4 before it (ADR 0012)
-  activities: readonly Pick<Activity, "date" | "minutes" | "effort">[];
+  activities: readonly LoadActivity[];
   food: NutritionWeek;
   // For the Block's deload week and the Working Levels; null before the first
   latestAssessment: LatestAssessment;
@@ -171,14 +170,6 @@ function budgetOf({ goal, daysPerWeek, workouts, monday, timeZone }: WeekSummary
     .filter(([muscle, sets]) => credited(muscle) < sets)
     .map(([muscle, sets]) => ({ muscle, sets: credited(muscle), budget: sets }));
   return { met: muscles.length - short.length, muscles: muscles.length, short };
-}
-
-// The week's Conditioning Minutes against their budget, from the Activities on its dates; absent with none
-function conditioningOf({ activities, monday }: WeekSummaryInput) {
-  const dates = weekDates(monday);
-  const week = activities.filter(({ date }) => dates.includes(date));
-  if (!week.length) return undefined;
-  return { minutes: conditioningMinutes(week), budget: CONDITIONING_BUDGET };
 }
 
 // The Coach's line when the week's Training Load jumped past the 4 weeks before's (spec #246 story 49)
@@ -326,7 +317,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const kcal = weekKcal(food);
   const protein = averageOf(food, "proteinG");
   const budget = budgetOf(input, done);
-  const conditioning = conditioningOf(input);
+  const conditioning = weekConditioning(input.activities, weekDates(input.monday));
   const deload =
     weekOfBlock(latestAssessment?.assessment ?? null, momentOn(monday, timeZone), timeZone)?.deload ?? false;
   const prs = prsOf(weekWorkouts);

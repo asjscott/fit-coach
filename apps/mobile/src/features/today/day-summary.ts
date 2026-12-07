@@ -22,7 +22,7 @@ import {
 } from "@fit/engines";
 import { Muscle, type Activity, type DailyTargets, type Day, type PlannedExercise, type PlanReason } from "@fit/shared";
 import { inWords } from "../../utils/in-words";
-import { ACTIVITY_TYPE_LABELS, EFFORT_LABELS } from "../activities/activity-form";
+import { activityAmount, activityName } from "../activities/activity-form";
 import { muscleLabel } from "../exercises/labels";
 import { wholeNumber } from "../nutrition/format";
 import { lengthLabel, MOBILITY, setsLabel, twoDigits, WALK_AND_MOBILITY, weekdayLabel } from "../workouts/format";
@@ -159,7 +159,7 @@ export function hardActivityRestReason(
 ) {
   const activity = hardActivityOn(activities, on);
   if (!activity) return "";
-  const what = activity.name ?? ACTIVITY_TYPE_LABELS[activity.type].toLowerCase();
+  const what = activityName(activity, true);
   const how = activity.effort === "hard" ? "hard" : "long";
   return `${day}'s ${what} was ${how} (${activity.minutes} min), and this week's Workouts still fit.`;
 }
@@ -253,10 +253,7 @@ export function workoutRow(workout: DaySummaryWorkout): ReceiptRow {
 
 // The receipt's Activity rows: "✅ Run" and "45 min · Moderate", a sport or other by its name (spec #246 story 41)
 export const activityRows = (activities: readonly DaySummaryActivity[]): ReceiptRow[] =>
-  activities.map(({ type, name, minutes, effort }) => ({
-    label: `${DONE} ${name ?? ACTIVITY_TYPE_LABELS[type]}`,
-    detail: `${minutes} min · ${EFFORT_LABELS[effort].label}`,
-  }));
+  activities.map((activity) => ({ label: `${DONE} ${activityName(activity)}`, detail: activityAmount(activity) }));
 
 function rangeRowLabel(name: string, { amount, target, state }: RangeRow, unit: string, range: number): ReceiptRow {
   const over = state === "over" ? ` · ${wholeNumber(amount - range)} over` : "";

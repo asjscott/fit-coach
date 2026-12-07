@@ -50,7 +50,8 @@ async function firstDayLoad(user: TestUser) {
   return load.days[0]!.load;
 }
 
-// Spec #246 stories 42 to 48, #252: Training Load, Fitness, Recent Load and Form on Progress, worked out live (ADR 0012)
+// Spec #246 stories 42 to 48, #252: Training Load, Fitness, Recent Load and Form on Progress,
+// worked out live (ADR 0012)
 describe("GET /progress/training-load", () => {
   it("charts each day from the first Workout: Fitness, Recent Load and Form, weighted over 42 and 7 days", async () => {
     const user = await api.signIn();

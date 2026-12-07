@@ -14,11 +14,11 @@ describe("the Training Load chart", () => {
   it("says it waits for a first Workout or Activity, then when it will show", () => {
     expect(trainingLoadView({ state: "waiting", from: null }, "all", "2026-11-02")).toEqual({
       kind: "waiting",
-      message: "Shows 4 weeks after your first workout or activity.",
+      message: "Shows 4 weeks after your first Workout or Activity.",
     });
     expect(trainingLoadView({ state: "waiting", from: "2026-11-30" }, "all", "2026-11-02")).toEqual({
       kind: "waiting",
-      message: expect.stringMatching(/^Shows from .*30.*, 4 weeks after your first workout or activity\.$/),
+      message: expect.stringMatching(/^Shows from .*30.*, 4 weeks after your first Workout or Activity\.$/),
     });
   });
 

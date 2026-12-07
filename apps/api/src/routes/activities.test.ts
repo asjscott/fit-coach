@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Activity, type ActivityChange, MUSCLE_GROUPS, type PlannedWorkout, type WeekSummary } from "@fit/shared";
+import { daysFrom, localDateOf } from "@fit/engines";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localDate } from "../test/dates";
 import { type TestUser, useRouteTestApi } from "../test/route-test-api";
@@ -81,6 +82,22 @@ describe("POST /activities", () => {
     future.date = localDate("UTC");
 
     expect((await user.post("/activities", future)).statusCode).toBe(400);
+  });
+
+  // The Rest Day and Fatigue read an Activity's end, its kcal and Conditioning Minutes its date, so they must agree
+  it("refuses an end that isn't on its day in the user's timezone (400)", async () => {
+    const user = await api.signIn();
+    const timeZone = "Pacific/Kiritimati";
+    await user.patch("/user", { timeZone });
+    // Ended 2 hours ago: on its date in Kiritimati (UTC+14), and not on the day before there
+    const right = activity(2);
+    right.date = localDateOf(new Date(right.endedAt), timeZone);
+    const dayBefore = { ...activity(2), date: daysFrom(right.date, -1) };
+
+    expect((await user.post("/activities", dayBefore)).statusCode).toBe(400);
+    expect((await user.post("/activities", right)).statusCode).toBe(201);
+    expect((await user.put(`/activities/${right.id}`, changeOf(right, { date: dayBefore.date }))).statusCode).toBe(400);
+    expect((await user.get("/activities")).body).toEqual([right]);
   });
 
   it("is refused before onboarding (403)", async () => {
@@ -190,9 +207,9 @@ describe("GET /activities", () => {
   });
 });
 
-// Spec #246 stories 19 to 26, #248, ADR 0012: an Activity adds Fatigue to the Muscles its type works, fading over 48 hours
-// from its end, so it holds back the next morning's Exercises. Each Activity ends at 6 pm on a Wednesday in UTC, the test
-// users' timezone, is logged at 7 pm, and the plan is read at 8 am on Thursday, when the new day rebuilds it
+// Spec #246 stories 19 to 26, #248, ADR 0012: an Activity adds Fatigue to the Muscles its type works, fading over 48
+// hours from its end, so it holds back the next morning's Exercises. Each Activity ends at 6 pm on a Wednesday in UTC,
+// the test users' timezone, is logged at 7 pm, and the plan is read at 8 am on Thursday, when the new day rebuilds it
 describe("an Activity in the plan", () => {
   const LOGGED = "2026-11-04T19:00:00Z";
   const NEXT_MORNING = "2026-11-05T08:00:00Z";

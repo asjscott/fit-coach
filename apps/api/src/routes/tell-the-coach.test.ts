@@ -32,11 +32,11 @@ const dayBefore = (date: string) => {
 // for lunch" is one at today's lunch, "eggs and toast, ran 10k yesterday after work" is a breakfast and a run with its
 // minutes and Effort guessed, "football this morning, 90 minutes, hard" is an Activity alone, and "outage" fails as
 // Gemini being down would. Its parse can be taken away, as it is without a Gemini key
-const parses = new Map<string, (today: string) => { proposals: FoodProposal[]; activities: ActivityProposal[] }>([
+const parses = new Map<string, (today: string) => { foods: FoodProposal[]; activities: ActivityProposal[] }>([
   [
     "yesterday I had two eggs and toast",
     (today) => ({
-      proposals: [
+      foods: [
         { date: dayBefore(today), meal: "breakfast", food: egg, portion: { serving: "1 large egg", count: 2 } },
         { date: dayBefore(today), meal: "breakfast", food: toast, portion: { grams: 60 } },
       ],
@@ -45,12 +45,12 @@ const parses = new Map<string, (today: string) => { proposals: FoodProposal[]; a
   ],
   [
     "a slice of toast for lunch",
-    (today) => ({ proposals: [{ date: today, meal: "lunch", food: toast, portion: { grams: 30 } }], activities: [] }),
+    (today) => ({ foods: [{ date: today, meal: "lunch", food: toast, portion: { grams: 30 } }], activities: [] }),
   ],
   [
     "eggs and toast, ran 10k yesterday after work",
     (today) => ({
-      proposals: [{ date: today, meal: "breakfast", food: toast, portion: { grams: 60 } }],
+      foods: [{ date: today, meal: "breakfast", food: toast, portion: { grams: 60 } }],
       activities: [
         {
           type: "run",
@@ -66,7 +66,7 @@ const parses = new Map<string, (today: string) => { proposals: FoodProposal[]; a
   [
     "football this morning, 90 minutes, hard",
     (today) => ({
-      proposals: [],
+      foods: [],
       activities: [
         { type: "sport", name: "Football", minutes: 90, effort: "hard", date: today, endTime: "08:00", guessed: [] },
       ],
@@ -78,7 +78,7 @@ const foodSources: FoodSources = {
   byBarcode: async () => null,
   async parse(text, today) {
     if (text === "outage") throw new Error("Gemini answered 503");
-    return parses.get(text)?.(today) ?? { proposals: [], activities: [] };
+    return parses.get(text)?.(today) ?? { foods: [], activities: [] };
   },
 };
 const parse = foodSources.parse;
@@ -104,7 +104,7 @@ describe("Tell the coach", () => {
 
     expect(statusCode).toBe(200);
     expect(body).toEqual({
-      proposals: [
+      foods: [
         { date: dayBefore(today), meal: "breakfast", food: egg, portion: { serving: "1 large egg", count: 2 } },
         { date: dayBefore(today), meal: "breakfast", food: toast, portion: { grams: 60 } },
       ],
@@ -120,14 +120,14 @@ describe("Tell the coach", () => {
     const today = todayUtc();
     const yesterday = (
       (await user.post("/tell-the-coach", { text: "yesterday I had two eggs and toast", today })).body as {
-        proposals: FoodProposal[];
+        foods: FoodProposal[];
       }
-    ).proposals;
+    ).foods;
     const lunch = (
       (await user.post("/tell-the-coach", { text: "a slice of toast for lunch", today })).body as {
-        proposals: FoodProposal[];
+        foods: FoodProposal[];
       }
-    ).proposals;
+    ).foods;
 
     for (const { date, meal, food, portion } of [...yesterday, ...lunch]) {
       expect((await user.post(`/days/${date}/food-entries`, { meal, food, portion })).statusCode).toBe(201);
@@ -158,7 +158,7 @@ describe("Tell the coach", () => {
 
     expect(statusCode).toBe(200);
     expect(body).toEqual({
-      proposals: [{ date: today, meal: "breakfast", food: toast, portion: { grams: 60 } }],
+      foods: [{ date: today, meal: "breakfast", food: toast, portion: { grams: 60 } }],
       activities: [
         {
           type: "run",
@@ -182,8 +182,8 @@ describe("Tell the coach", () => {
       const user = await api.signIn();
       const today = todayUtc();
       const { body } = await user.post("/tell-the-coach", { text: "football this morning, 90 minutes, hard", today });
-      const { proposals, activities } = body as { proposals: FoodProposal[]; activities: ActivityProposal[] };
-      expect(proposals).toEqual([]);
+      const { foods, activities } = body as { foods: FoodProposal[]; activities: ActivityProposal[] };
+      expect(foods).toEqual([]);
       expect(activities).toEqual([
         { type: "sport", name: "Football", minutes: 90, effort: "hard", date: today, endTime: "08:00", guessed: [] },
       ]);
@@ -213,7 +213,7 @@ describe("Tell the coach", () => {
     const user = await api.signIn();
     const { statusCode, body } = await user.post("/tell-the-coach", { text: "hello there", today: todayUtc() });
     expect(statusCode).toBe(200);
-    expect(body).toEqual({ proposals: [], activities: [] });
+    expect(body).toEqual({ foods: [], activities: [] });
   });
 
   it("refuses a today that isn't one the user can log for, and empty words", async () => {

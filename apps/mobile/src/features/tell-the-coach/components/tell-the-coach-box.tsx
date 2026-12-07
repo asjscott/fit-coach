@@ -27,11 +27,11 @@ export function TellTheCoachBox({ onLogged, style }: { onLogged: () => void; sty
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState<{
     isOpen: boolean;
-    proposals: FoodProposal[];
+    foods: FoodProposal[];
     activities: ActivityProposal[];
     answer: number;
     today: string;
-  }>({ isOpen: false, proposals: [], activities: [], answer: 0, today: "" });
+  }>({ isOpen: false, foods: [], activities: [], answer: 0, today: "" });
   // How many foods and Activities this answer has logged so far: a ref, as the sheet closes straight after the last
   // one logs
   const logged = useRef({ foods: 0, activities: 0 });
@@ -57,7 +57,7 @@ export function TellTheCoachBox({ onLogged, style }: { onLogged: () => void; sty
     if (foods || activities) {
       // The words are done with once something from them is logged
       setText("");
-      showToast(`Logged ${proposalsCount(foods, activities)}`, { type: "success" });
+      showToast(`Logged ${proposalsCount(foods, activities, "sentence")}`, { type: "success" });
       logged.current = { foods: 0, activities: 0 };
     }
   };
@@ -84,7 +84,7 @@ export function TellTheCoachBox({ onLogged, style }: { onLogged: () => void; sty
       </View>
       <ConfirmProposalsSheet
         isOpen={sheet.isOpen}
-        proposals={sheet.proposals}
+        foods={sheet.foods}
         activities={sheet.activities}
         answer={sheet.answer}
         today={sheet.today}

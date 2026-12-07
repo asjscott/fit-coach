@@ -67,8 +67,8 @@ const weekLoad = (loads: ReadonlyMap<string, number>, monday: string) =>
   weekDates(monday).reduce((sum, date) => sum + (loads.get(date) ?? 0), 0);
 
 // Whether the week starting on `monday` asked much more than usual: its Training Load over 130% of the average of the 4
-// weeks before it. Null with no jump, and until those 4 weeks are all history, so a cold start never reads as one. Advice
-// only (ADR 0012)
+// weeks before it. Null with no jump, and until those 4 weeks are all history, so a cold start never reads as one.
+// Advice only (ADR 0012)
 export function loadJump(loads: ReadonlyMap<string, number>, monday: string): LoadJump | null {
   const from = trainingLoadShowsFrom(loads);
   if (!from || from > monday) return null;
@@ -103,8 +103,8 @@ export function trainingLoadDays(loads: ReadonlyMap<string, number>, today: stri
   return days;
 }
 
-// What Progress charts (GET /progress/training-load): every day's Fitness, Recent Load and Form once 4 weeks have passed
-// since the first Workout or Activity, else when they will
+// What Progress charts (GET /progress/training-load): every day's Fitness, Recent Load and Form once 4 weeks have
+// passed since the first Workout or Activity, else when they will
 export function trainingLoad(history: LoadHistory, now: Date): TrainingLoad {
   const loads = dailyLoads(history);
   const today = localDateOf(now, history.timeZone);

@@ -50,18 +50,20 @@ API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (
   GET /workouts/previous-sets (newest Workout with the Exercise, then the shared selection; null when none)
 Schemas shared by app and API: packages/shared/src/workouts.ts
 Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, ActivitiesQuery in packages/shared/src/activities.ts;
-  API apps/api/src/activities.ts (findActivitiesSince for a window) and routes/activities.ts: idempotent POST (loggable
-  days counted from loggedAt, so a Pending one uploads late), PUT, DELETE, paged GET by endedAt; each rebuilds the
+  API apps/api/src/activities.ts (findActivitiesSince for a window, findAllActivities) and routes/activities.ts:
+  idempotent POST (loggable days counted from loggedAt, so a Pending one uploads late), PUT, DELETE, paged GET by
+  endedAt; POST and PUT refuse an endedAt that isn't on the Activity's date in the user's timezone; each rebuilds the
   Planned Workout (rebuildAfterUpload / rebuildAfterChange). Phone: the Logbook's Pending Activities (logActivity,
   pendingActivities, deletePendingActivity; key logbook:pending-activities) upload in sync() after Pending Workouts and
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
-Conditioning Minutes (#99): conditioningMinutes and CONDITIONING_BUDGET (150) in packages/engines/src/weekly-budget.ts,
-  by each Activity's local date; the Week Summary's optional conditioning part (weekSummary, loaded in
-  apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for Today's week, which passes
-  withPending(pendingActivities, activities); shown with conditioningBar (features/today/week-summary-card.ts)
-Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { proposals (foods), activities
+Conditioning Minutes (#99): conditioningMinutes, weekConditioning and CONDITIONING_BUDGET (150) in
+  packages/engines/src/weekly-budget.ts, by each Activity's local date; the Week Summary's optional conditioning part
+  (weekSummary, loaded in apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for
+  Today's week, which passes withPending(pendingActivities, activities); shown with conditioningBar
+  (features/today/week-summary-card.ts) and the Week Summary's tile, both toned by conditioningTone
+Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { foods, activities
   (ActivityProposal: minutes and Effort with `guessed`, an optional local endTime) } from one Gemini call
   (apps/api/src/food-sources/gemini.ts). The confirm sheet turns each into an ActivityDraft
   (tell-the-coach/activity-proposal.ts), checks it with activityAnswers and logs it with the Logbook's logActivity

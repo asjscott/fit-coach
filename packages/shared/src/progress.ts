@@ -129,8 +129,9 @@ export const GoalCheck = z.discriminatedUnion("state", [
 ]);
 export type GoalCheck = z.infer<typeof GoalCheck>;
 
-// One day of Training Load (spec #246 stories 42 to 48, ADR 0012): the day's load, its minutes × how hard summed over its
-// Workouts and Activities, and Fitness (42 days), Recent Load (7 days) and Form (Fitness − Recent Load), each to a tenth
+// One day of Training Load (spec #246 stories 42 to 48, ADR 0012): the day's load, its minutes × how hard summed over
+// its Workouts and Activities, and Fitness (42 days), Recent Load (7 days) and Form (Fitness − Recent Load),
+// each to a tenth
 export const TrainingLoadDay = z.object({
   date: LocalDate,
   load: z.number(),

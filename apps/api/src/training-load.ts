@@ -1,6 +1,6 @@
 import { trainingLoad } from "@fit/engines";
 import type { TrainingLoad } from "@fit/shared";
-import { findActivitiesSince } from "./activities";
+import { findAllActivities } from "./activities";
 import { findUser } from "./users";
 import { findWorkoutLoads } from "./workouts";
 
@@ -10,7 +10,7 @@ export async function findTrainingLoad(clerkUserId: string): Promise<TrainingLoa
   const [user, workouts, activities] = await Promise.all([
     findUser(clerkUserId),
     findWorkoutLoads(clerkUserId),
-    findActivitiesSince(clerkUserId, new Date(0)),
+    findAllActivities(clerkUserId),
   ]);
   return trainingLoad({ workouts, activities, timeZone: user?.timeZone ?? "UTC" }, new Date());
 }

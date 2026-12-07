@@ -29,8 +29,8 @@ import { useLogbook } from "../logbook-provider";
 import { WeeklyVolumeBars } from "../components/weekly-volume-bars";
 
 type Row = Workout & { isPending: boolean };
-type ActivityRow = Activity & { isPending: boolean };
-type Entry = HistoryEntry<Row, ActivityRow>;
+type ListedActivity = Activity & { isPending: boolean };
+type Entry = HistoryEntry<Row, ListedActivity>;
 
 const entryKey = (entry: Entry) => (entry.kind === "workout" ? entry.workout.id : `activity-${entry.activity.id}`);
 
@@ -50,8 +50,8 @@ export default function HistoryView() {
   const rows: Row[] = withPending(pending, workouts);
   const now = new Date();
   // Spec #246 story 39 (#247): Activities among the Workouts by date, Pending ones too
-  const activityRows: ActivityRow[] = withPending(pendingActivities, workouts ? activities : null);
-  const weeks = historyByWeek(rows, activityRows).map((week) => ({ ...week, data: week.entries }));
+  const listedActivities: ListedActivity[] = withPending(pendingActivities, workouts ? activities : null);
+  const weeks = historyByWeek(rows, listedActivities).map((week) => ({ ...week, data: week.entries }));
 
   return (
     <Screen padded={false} scroll="content" edges={["bottom"]}>
@@ -109,7 +109,7 @@ function WeekHeader({
   daysPerWeek,
   now,
 }: {
-  week: HistoryWeek<Row, ActivityRow>;
+  week: HistoryWeek<Row, ListedActivity>;
   daysPerWeek?: number;
   now: Date;
 }) {
@@ -180,7 +180,7 @@ function WorkoutRow({ workout, now }: { workout: Row; now: Date }) {
 }
 
 // When, and "Run · 45 min · Moderate"; it opens the sheet to edit or delete it. A Pending one says it's waiting to sync
-function ActivityHistoryRow({ activity, now, onPress }: { activity: ActivityRow; now: Date; onPress: () => void }) {
+function ActivityHistoryRow({ activity, now, onPress }: { activity: ListedActivity; now: Date; onPress: () => void }) {
   const { colors } = useTheme();
   // Its estimated kcal, from the latest Weigh-in (#250)
   const kcal = activityKcalLine(activity, useCurrentUser().user?.profile.weightKg);

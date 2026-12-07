@@ -55,7 +55,8 @@ describe("The day's calorie target with Activities", () => {
 
     const { targets, kcalForActivities } = await dayOf(user);
     expect(kcalForActivities).toBe(250);
-    // The carbs fill the raised kcal, and the default fibre follows it: (2,900 − 640 − 576) ÷ 4 = 421; 2,900 × 40 ÷ 1,000
+    // The carbs fill the raised kcal, and the default fibre follows it:
+    // (2,900 − 640 − 576) ÷ 4 = 421; 2,900 × 40 ÷ 1,000
     expect(targets).toMatchObject({ kcal: 2900, proteinG: 160, fatG: 64, carbsG: 421, fibreG: 116 });
   });
 
@@ -88,7 +89,7 @@ describe("The day's calorie target with Activities", () => {
     expect((await dayOf(user)).targets.kcal).toBe(3050);
 
     // Moved to yesterday
-    const moved = changeOf(run, { ...hard, date: dayBefore(TODAY) });
+    const moved = changeOf(run, { ...hard, date: dayBefore(TODAY), endedAt: `${dayBefore(TODAY)}T10:00:00.000Z` });
     expect((await user.put(`/activities/${run.id}`, moved)).statusCode).toBe(200);
     expect((await dayOf(user)).targets.kcal).toBe(ON_ESTIMATE);
     expect((await dayOf(user, dayBefore(TODAY))).targets.kcal).toBe(3050);

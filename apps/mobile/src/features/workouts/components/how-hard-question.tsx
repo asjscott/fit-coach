@@ -1,14 +1,19 @@
-import { HOW_HARD_MAX } from "@fit/shared";
+import { EFFORT_HOW_HARD } from "@fit/engines";
+import { EFFORTS, HOW_HARD_MAX } from "@fit/shared";
 import { StyleSheet, View } from "react-native";
 import { Pressable } from "@/components/pressable";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { radii, spacing, useTheme } from "@/theme";
+import { EFFORT_LABELS } from "../../activities/activity-form";
 
 const CHOICES = Array.from({ length: HOW_HARD_MAX + 1 }, (_, i) => i);
 
-// CR-10's anchors, as the question labels them (spec #246 story 42)
-const HOW_HARD_LABELS: Partial<Record<number, string>> = { 3: "Easy", 5: "Moderate", 7: "Hard", 10: "Max" };
+// CR-10's anchors, as #252 labels them: each Effort's word at the how hard it stands for (3, 5 and 7), and 10 Max
+const HOW_HARD_LABELS: Partial<Record<number, string>> = {
+  ...Object.fromEntries(EFFORTS.map((effort) => [EFFORT_HOW_HARD[effort], EFFORT_LABELS[effort].label])),
+  [HOW_HARD_MAX]: "Max",
+};
 const LEGEND = Object.entries(HOW_HARD_LABELS)
   .map(([value, label]) => `${value} ${label}`)
   .join(" · ");

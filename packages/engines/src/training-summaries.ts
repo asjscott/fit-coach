@@ -1,7 +1,9 @@
-import type { Activity, Set as LoggedSet, PreviousSets } from "@fit/shared";
+import type { Set as LoggedSet, PreviousSets } from "@fit/shared";
 import { EXERCISES } from "./data/exercises";
 import { isRecoveryWorkout, trainingWorkouts } from "./recovery-workout";
-import { CONDITIONING_BUDGET, conditioningMinutes } from "./weekly-budget";
+import { localDateText } from "./local-dates";
+import type { LoadActivity } from "./training-load";
+import { weekConditioning } from "./weekly-budget";
 
 // Training summaries: pure functions that sum up Workouts for Today, History, the In-progress Workout and Finish.
 // - One Workout: workoutVolume, setCount, summarizeWorkout
@@ -164,16 +166,12 @@ export type ThisWeek = {
   conditioning?: { minutes: number; budget: number };
 };
 
-// A Date's calendar date in the phone's local time, as an Activity's date is written
-const localDateString = (date: Date) =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-
 export function thisWeek(
   workouts: readonly FinishedWorkoutSets[],
   now: Date,
   daysPerWeek?: number,
   // Pending and uploaded, as withPending merges them; counted by their local date
-  activities: readonly Pick<Activity, "date" | "minutes" | "effort">[] = [],
+  activities: readonly LoadActivity[] = [],
 ): ThisWeek {
   const start = weekStart(now);
   // By the calendar, so a daylight-saving change inside the week doesn't shift a day
@@ -192,12 +190,11 @@ export function thisWeek(
     week.sets += summary.sets;
     week.durationMs += summary.durationMs;
   }
-  const dates = new Set(days.map((day) => localDateString(day.date)));
-  const weekActivities = activities.filter((activity) => dates.has(activity.date));
-  if (weekActivities.length) {
-    week.conditioning = { minutes: conditioningMinutes(weekActivities), budget: CONDITIONING_BUDGET };
-  }
-  return week;
+  const conditioning = weekConditioning(
+    activities,
+    days.map((day) => localDateText(day.date)),
+  );
+  return conditioning ? { ...week, conditioning } : week;
 }
 
 // The Pending Workouts, marked, then the History loaded from the server (null while it isn't, such as offline).

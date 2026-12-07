@@ -754,13 +754,13 @@ On the installed web app and both phones' Release builds. Nothing in the plan re
 
 On the installed web app and both phones' Release builds, with a Planned Workout and no Workout yesterday or today, early enough in the week that this week's Workouts fit around a rest day (Monday to Wednesday at 3 days a week).
 
-- [ ] **AR1** Log a 45-minute Hard run for yesterday: Today's card turns to "Rest today." with "Yesterday's run was hard (45 min), and this week's Workouts still fit. You can still train if you want to.", and Train anyway, Mobility and Walk and mobility under it. Change the run to 25 minutes, or to an 80-minute Moderate run: the card goes back to "Time to train.". A 95-minute Easy ride reads "Yesterday's ride was long (95 min), …".
+- [ ] **RA1** Log a 45-minute Hard run for yesterday: Today's card turns to "Rest today." with "Yesterday's run was hard (45 min), and this week's Workouts still fit. You can still train if you want to.", and Train anyway, Mobility and Walk and mobility under it. Change the run to 25 minutes, or to an 80-minute Moderate run: the card goes back to "Time to train.". A 95-minute Easy ride reads "Yesterday's ride was long (95 min), …".
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
-- [ ] **AR2** In airplane mode, log a Hard 45-minute run for yesterday: "Rest today." shows at once, naming the run, before it uploads. Late in the week, when the Workouts left need every remaining day, a hard run yesterday brings no Rest Day.
+- [ ] **RA2** In airplane mode, log a Hard 45-minute run for yesterday: "Rest today." shows at once, naming the run, before it uploads. Late in the week, when the Workouts left need every remaining day, a hard run yesterday brings no Rest Day.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
-- [ ] **AR3** Log a run for today: Today doesn't say "Done for today.", This week's days and Workout count, and the 🔥 Weekly Streak, are unchanged. Logged for yesterday, Last workout is unchanged too.
+- [ ] **RA3** Log a run for today: Today doesn't say "Done for today.", This week's days and Workout count, and the 🔥 Weekly Streak, are unchanged. Logged for yesterday, Last workout is unchanged too.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
-- [ ] **AR4** From 6 to 10 pm (as for #208), with a 45-minute Moderate run and a football match logged for today, the "TODAY" receipt has "✅ Run · 45 min · Moderate" and "✅ Football · 90 min · Hard" under the Workout row, in the order they ended; "○ No Workout yet" stays, and the day doesn't finish on them alone. Yesterday's Activities aren't listed. With a Hard 45-minute run today and the week still fitting, the foot reads "Tomorrow: Rest. Today's run was hard (45 min), and this week's Workouts still fit. …".
+- [ ] **RA4** From 6 to 10 pm (as for #208), with a 45-minute Moderate run and a football match logged for today, the "TODAY" receipt has "✅ Run · 45 min · Moderate" and "✅ Football · 90 min · Hard" under the Workout row, in the order they ended; "○ No Workout yet" stays, and the day doesn't finish on them alone. Yesterday's Activities aren't listed. With a Hard 45-minute run today and the week still fitting, the foot reads "Tomorrow: Rest. Today's run was hard (45 min), and this week's Workouts still fit. …".
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
 ## Conditioning Minutes (#99)
@@ -780,7 +780,7 @@ On the installed web app and both phones' Release builds, against an API with `G
 
 - [ ] **TA1** Tell the coach "eggs and toast, ran 10k yesterday after work": one sheet, "Is this right?", with a Food section (the eggs and toast at today's breakfast, sliders as before) and an Activities section with a Run, "Yesterday · ended 6:00 PM", Minutes about 55 and Moderate picked, both marked "Guessed". The button says "Log 2 foods and 1 activity" (or however many foods it found). Nothing is in History or the day yet.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
-- [ ] **TA2** In that sheet, change the minutes to 50 and pick Hard: each "Guessed" goes as it's changed, and Hard says "A few words at a time". Set the end time to 7:00 PM: the line reads "ended 7:00 PM". Log: one toast "Logged 2 foods and 1 activity"; the foods are on today's breakfast, and History shows "Yesterday, 7:00 PM · Run · 50 min · Hard".
+- [ ] **TA2** In that sheet, change the minutes to 50 and pick Hard: each "Guessed" goes as it's changed, and Hard says "A few words at a time". Set the end time to 7:00 PM: the line reads "ended 7:00 PM". Log: one toast "Logged 2 foods and 1 Activity"; the foods are on today's breakfast, and History shows "Yesterday, 7:00 PM · Run · 50 min · Hard".
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 - [ ] **TA3** Activity only: "football this morning for 90 minutes, hard". The sheet has no section labels, just the football: named "Football", "Today · ended 8:00 AM", 90 minutes and Hard with nothing marked "Guessed". The button says "Log 1 activity". Leave it out with ✕: the sheet says "Nothing found".
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
@@ -814,7 +814,7 @@ On the installed web app and both phones' Release builds. Advice only: nothing h
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 - [ ] **TL2** A Mobility or Walk and mobility Workout's Finish doesn't ask. Save one Workout with 8 and another without answering: both save as before, with no extra step. With VoiceOver / TalkBack, each number is read with its label ("7, Hard") and whether it's selected.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
-- [ ] **TL3** Progress, at the bottom: "Training load". With under 4 weeks since the first Workout or Activity it says "Shows from <date>, 4 weeks after your first workout or activity." (a brand-new account: "Shows 4 weeks after your first workout or activity.").
+- [ ] **TL3** Progress, at the bottom: "Training Load". With under 4 weeks since the first Workout or Activity it says "Shows from <date>, 4 weeks after your first Workout or Activity." (a brand-new account: "Shows 4 weeks after your first Workout or Activity.").
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 - [ ] **TL4** With 4 weeks or more: today's Fitness, Recent Load and Form as big numbers (Form signed, "−14"), each with its line's colour as a key; three lines (Fitness solid in the accent, Recent Load solid in yellow, Form dashed grey) over the months, the axis going below zero for Form; the 3 months / 6 months / All switcher; and the sentence on what Form means, "Advice only: it never changes your plan."
   - iOS: Result: · Android: Result: · Web: Result: · Notes:

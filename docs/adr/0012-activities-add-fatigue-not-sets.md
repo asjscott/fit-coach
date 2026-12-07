@@ -4,6 +4,8 @@ status: accepted
 
 # Activities add Fatigue and Conditioning Minutes, not Sets, and calories only until Measured TDEE
 
+> **Amended by #248 (Activities add Fatigue):** the Fatigue table below is where tuning started. It was tuned against the behaviour targets listed with it, which stay fixed, and two numbers moved: run quads 2 → 3 and swim lats 1.5 → 2. The table in `@fit/engines` (`PER_HALF_HOUR` in `fatigue.ts`) is current, not this record.
+
 M10 lets training done outside the app count. A run isn't leg volume in the Weekly Budget's sense, and Measured TDEE ([ADR 0010](0010-daily-targets-start-from-measured-tdee.md)) already includes the user's usual Activities, because it's worked out from intake and weight change.
 
 - **No Ledger Sets.** An Activity credits nothing to the Week Ledger. It adds Fatigue to the Muscles its type works, in Set-equivalents by type × Effort per 30 minutes, capped per Activity and fading over the same 48 hours as Sets from when it ended, so a long hard run holds back the next day's leg Exercises. It also adds Conditioning Minutes, counted beside the Ledger, which answers #99's question of where conditioning lives.

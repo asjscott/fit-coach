@@ -1,7 +1,7 @@
 import {
   ACTIVITY_NAME_MAX,
   ActivityType,
-  type ActivityProposal,
+  ActivityProposal,
   type CoachProposals,
   Effort,
   type FoodProposal,
@@ -180,8 +180,6 @@ function toProposal(food: ParsedFood, today: string): FoodProposal {
   };
 }
 
-const END_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 // An Activity as the phone confirms it: a name only for a sport or other (the confirm screen asks when there's none),
 // whole minutes up to 10 hours, and an end time only as HH:MM, otherwise left for the phone's default
 function toActivityProposal(activity: ParsedActivity, today: string): ActivityProposal {
@@ -197,7 +195,7 @@ function toActivityProposal(activity: ParsedActivity, today: string): ActivityPr
     minutes: Math.min(MAX_ACTIVITY_MINUTES, Math.max(1, Math.round(activity.minutes))),
     effort: activity.effort,
     date: activity.day === "yesterday" ? dayBefore(today) : today,
-    ...(endTime && END_TIME.test(endTime) ? { endTime } : {}),
+    ...(endTime && ActivityProposal.shape.endTime.safeParse(endTime).success ? { endTime } : {}),
     guessed,
   };
 }
@@ -226,7 +224,7 @@ export function geminiProposals(response: unknown, today: string): CoachProposal
     answer = null;
   }
   return {
-    proposals: readable(answer?.foods, ParsedFood, (food) => toProposal(food, today)),
+    foods: readable(answer?.foods, ParsedFood, (food) => toProposal(food, today)),
     activities: readable(answer?.activities, ParsedActivity, (activity) => toActivityProposal(activity, today)),
   };
 }

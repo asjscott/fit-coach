@@ -21,7 +21,7 @@ type ReasonsInput = {
 // The day, in the user's timezone, of the last Set or Activity that tired the Muscles. A Set counts when it worked
 // any of them as primary; Muscles only secondary credit tired, which no Set worked as primary, take the last Set that
 // credited them at all. An Activity counts when it ended, if it adds Fatigue to any of them
-function lastSetOn(
+function lastTiredOn(
   muscles: readonly Muscle[],
   { workouts, activities, timeZone }: Pick<ReasonsInput, "workouts" | "activities" | "timeZone">,
 ) {
@@ -63,7 +63,7 @@ export function planReasons(input: ReasonsInput): PlanReason[] {
 
   const recovering = Muscle.options.filter((muscle) => heldBack.includes(muscle) && muscleGroupsOf([muscle]).length);
   if (recovering.length) {
-    reasons.push({ code: "recovering", muscles: recovering, lastSetOn: lastSetOn(recovering, input) });
+    reasons.push({ code: "recovering", muscles: recovering, lastSetOn: lastTiredOn(recovering, input) });
   }
 
   // The week's work is done once This Week reaches the days per week, whatever is left of the budget (#114). The code

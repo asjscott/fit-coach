@@ -26,9 +26,17 @@ export const EFFORT_LABELS: Record<Effort, { label: string; talkTest: string }> 
   hard: { label: "Hard", talkTest: "A few words at a time" },
 };
 
+// What an Activity was: "Run", or "run" inside a sentence; a sport or other by its name
+export const activityName = ({ type, name }: Pick<Activity, "type" | "name">, inSentence = false) =>
+  name ?? (inSentence ? ACTIVITY_TYPE_LABELS[type].toLowerCase() : ACTIVITY_TYPE_LABELS[type]);
+
+// How long and hard an Activity was: "45 min · Moderate"
+export const activityAmount = ({ minutes, effort }: Pick<Activity, "minutes" | "effort">) =>
+  `${minutes} min · ${EFFORT_LABELS[effort].label}`;
+
 // History's line for an Activity: "Run · 45 min · Moderate", a sport or other by its name
-export const activityLine = ({ type, name, minutes, effort }: Pick<Activity, "type" | "name" | "minutes" | "effort">) =>
-  `${name ?? ACTIVITY_TYPE_LABELS[type]} · ${minutes} min · ${EFFORT_LABELS[effort].label}`;
+export const activityLine = (activity: Pick<Activity, "type" | "name" | "minutes" | "effort">) =>
+  `${activityName(activity)} · ${activityAmount(activity)}`;
 
 // An Activity's estimated kcal, net of resting, from the latest Weigh-in (ADR 0012): "498 kcal", whether or not they
 // add to the day's target. Null in the sheet until the minutes and Effort are given, and without a weight

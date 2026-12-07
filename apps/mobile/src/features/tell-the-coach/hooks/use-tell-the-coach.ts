@@ -7,8 +7,8 @@ import { useToast } from "@/contexts/toast-context";
 const PARSE_TIMEOUT_MS = 40_000;
 
 // Tell the coach on Today (#168). `available` is false until the API says it has a parser, so without a Gemini key, or
-// offline, the box never shows and nothing else on Today waits on it. `parse` answers the proposed foods and Activities,
-// or null when it failed, after a toast saying why
+// offline, the box never shows and nothing else on Today waits on it. `parse` answers the proposed foods and
+// Activities, or null when it failed, after a toast saying why
 export function useTellTheCoach() {
   const api = useApi();
   const { showToast } = useToast();

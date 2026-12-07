@@ -28,6 +28,10 @@ export const GOAL_VERDICT_TONES = {
   wrong_way: "danger",
 } as const satisfies Record<GoalVerdict, Tone>;
 
+// A week's Conditioning Minutes are a success once they reach their budget, on its tile and its bar
+export const conditioningTone = ({ minutes, budget }: NonNullable<WeekSummary["conditioning"]>) =>
+  minutes >= budget ? ("success" as const) : ("accent" as const);
+
 function readinessLabel({ average, previous }: NonNullable<WeekSummary["readiness"]>) {
   if (previous === undefined) return "Readiness";
   const change = Math.round((average - previous) * 10) / 10;
@@ -48,11 +52,10 @@ export function weekSummaryTiles(summary: WeekSummary, unit: WeightUnit): WeekSu
   ];
   if (streak) tiles.push({ big: `🔥 ${streak}`, label: "Weekly Streak", tone: "text" });
   if (conditioning) {
-    const { minutes, budget } = conditioning;
     tiles.push({
-      big: `${wholeNumber(minutes)}/${budget}`,
+      big: `${wholeNumber(conditioning.minutes)}/${conditioning.budget}`,
       label: "Conditioning Minutes",
-      tone: minutes >= budget ? "success" : "accent",
+      tone: conditioningTone(conditioning),
     });
   }
   if (kcal) {

@@ -10,7 +10,7 @@ const answer = (text: string) => ({ candidates: [{ content: { parts: [{ text }],
 describe("geminiProposals", () => {
   // "yesterday I had two eggs and toast", saved in Gemini's generateContent shape (spec #158, "Mapping tests")
   it("maps a parse into dated proposals in the one food shape", () => {
-    expect(geminiProposals(eggsAndToast, "2026-11-18").proposals).toEqual([
+    expect(geminiProposals(eggsAndToast, "2026-11-18").foods).toEqual([
       {
         date: "2026-11-17",
         meal: "breakfast",
@@ -42,9 +42,9 @@ describe("geminiProposals", () => {
   // "eggs and toast, ran 10k yesterday after work" (spec #246): the breakfast, and the run with its minutes and Effort
   // guessed, ending at 6 pm the day before
   it("maps food and Activities from one parse, marking what was guessed", () => {
-    const { proposals, activities } = geminiProposals(eggsToastAndRun, "2026-11-18");
+    const { foods, activities } = geminiProposals(eggsToastAndRun, "2026-11-18");
 
-    expect(proposals.map(({ date, meal, food, portion }) => [date, meal, food.name, portion])).toEqual([
+    expect(foods.map(({ date, meal, food, portion }) => [date, meal, food.name, portion])).toEqual([
       ["2026-11-18", "breakfast", "Egg, scrambled", { serving: "1 large egg", count: 2 }],
       ["2026-11-18", "breakfast", "Toast, white bread", { serving: "1 slice", count: 1 }],
     ]);
@@ -109,11 +109,11 @@ describe("geminiProposals", () => {
       grams: 180,
       per100g: { kcal: 52, proteinG: 0.3, carbsG: 14, fatG: 0.2, fibreG: 2.4 },
     });
-    const proposals = geminiProposals(
+    const foods = geminiProposals(
       answer(JSON.stringify({ foods: [food("today"), food("yesterday")] })),
       "2026-12-01",
-    ).proposals;
-    expect(proposals.map((p) => p.date)).toEqual(["2026-12-01", "2026-11-30"]);
+    ).foods;
+    expect(foods.map((p) => p.date)).toEqual(["2026-12-01", "2026-11-30"]);
   });
 
   it("leaves out a food it can't log, and finds none in an empty or blocked answer", () => {
@@ -121,11 +121,11 @@ describe("geminiProposals", () => {
     const noGrams = { ...apple, name: "Mystery", grams: 0 };
     const noKcal = { ...apple, name: "Water", per100g: {} };
     expect(
-      geminiProposals(answer(JSON.stringify({ foods: [noGrams, apple, noKcal] })), "2026-11-18").proposals.map(
+      geminiProposals(answer(JSON.stringify({ foods: [noGrams, apple, noKcal] })), "2026-11-18").foods.map(
         (p) => p.food.name,
       ),
     ).toEqual(["Apple"]);
-    const none = { proposals: [], activities: [] };
+    const none = { foods: [], activities: [] };
     expect(geminiProposals(answer('{"foods": []}'), "2026-11-18")).toEqual(none);
     expect(geminiProposals({ promptFeedback: { blockReason: "SAFETY" } }, "2026-11-18")).toEqual(none);
     expect(geminiProposals(answer("not json"), "2026-11-18")).toEqual(none);
@@ -151,7 +151,7 @@ describe("geminiParse", () => {
   // Flash-Lite, with thinking kept low (its lowest level)
   it("asks the latest Flash-Lite model, thinking low, for the JSON food list", async () => {
     const fetchStub = stubFetch(eggsAndToast);
-    expect((await geminiParse("key", "two eggs", "2026-11-18")).proposals).toHaveLength(2);
+    expect((await geminiParse("key", "two eggs", "2026-11-18")).foods).toHaveLength(2);
     const { url, body } = requestOf(fetchStub);
     expect(url).toBe(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
@@ -193,7 +193,7 @@ describe("geminiParse", () => {
       .mockResolvedValueOnce(busy)
       .mockResolvedValueOnce(new Response(JSON.stringify(eggsAndToast)));
     vi.stubGlobal("fetch", fetchStub);
-    expect((await geminiParse("key", "two eggs", "2026-11-18")).proposals).toHaveLength(2);
+    expect((await geminiParse("key", "two eggs", "2026-11-18")).foods).toHaveLength(2);
     expect(fetchStub).toHaveBeenCalledTimes(2);
   });
 

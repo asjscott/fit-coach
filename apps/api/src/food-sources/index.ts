@@ -14,8 +14,8 @@ export type FoodSources = {
   // has it; throws when none has it and one of them couldn't be asked
   byBarcode(code: string): Promise<Food | null>;
   // Tell the coach: the foods in the words, each dated `today` or the day before, with a meal and a portion, and the
-  // Activities, each with its minutes and Effort (guessed when not said) and the time it ended when the words say. Saves
-  // nothing. Absent when there's no parser (no Gemini key), which hides the box. Throws when it can't be reached
+  // Activities, each with its minutes and Effort (guessed when not said) and the time it ended when the words say.
+  // Saves nothing. Absent when there's no parser (no Gemini key), which hides the box. Throws when it can't be reached
   parse?(text: string, today: string): Promise<CoachProposals>;
 };
 

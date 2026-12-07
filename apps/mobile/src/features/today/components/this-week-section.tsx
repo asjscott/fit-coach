@@ -14,7 +14,8 @@ import { useWeightUnit } from "@/features/user/current-user-provider";
 const workoutsLabel = (n: number) => `${n} ${n === 1 ? "Workout" : "Workouts"}`;
 
 // This week so far: Workouts done against days per week, the week's Sets, Volume and Time, its Conditioning Minutes
-// with any Activities, the days trained, and a link to last week's Week Summary. Offline only the Pending Workouts are known, so the stats would be wrong and give way to a note
+// with any Activities, the days trained, and a link to last week's Week Summary. Offline only the Pending Workouts are
+// known, so the stats would be wrong and give way to a note
 export function ThisWeekSection({
   week,
   state,

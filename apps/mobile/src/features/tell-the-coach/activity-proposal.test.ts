@@ -63,4 +63,10 @@ describe("proposalsCount", () => {
     expect(proposalsCount(0, 2)).toBe("2 activities");
     expect(proposalsCount(2, 1)).toBe("2 foods and 1 activity");
   });
+
+  // The toast is a sentence, so it capitalises Activity (CODING_STANDARDS.md); the Log button stays in sentence case
+  it("capitalises Activities in a sentence", () => {
+    expect(proposalsCount(0, 1, "sentence")).toBe("1 Activity");
+    expect(proposalsCount(2, 3, "sentence")).toBe("2 foods and 3 Activities");
+  });
 });

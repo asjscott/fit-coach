@@ -11,7 +11,7 @@ export const TRAINING_LOAD_LINES = [
 ] as const satisfies readonly { id: keyof TrainingLoadDay; label: string }[];
 export type TrainingLoadLine = (typeof TRAINING_LOAD_LINES)[number]["id"];
 
-const WAIT = "4 weeks after your first workout or activity";
+const WAIT = "4 weeks after your first Workout or Activity";
 
 // Training Load on Progress (spec #246 stories 47 and 48, ADR 0012): Fitness, Recent Load and Form as lines over the
 // range, today's as its headline, Form signed as below zero means doing more than usual. Until 4 weeks of history, when

@@ -19,8 +19,8 @@ import { createStoredMobility, type StoredMobility } from "@/features/workouts/s
 const storedMobility = createStoredMobility(deviceStorage);
 
 // The Mobility Workout the app would pick, for the length and focus kept on the phone. `now` is when it's shown, so the
-// list stays put while it's read. Offline it knows only the Workouts and Activities on the phone (ADR 0001), so it leans
-// on those
+// list stays put while it's read. Offline it knows only the Workouts and Activities on the phone (ADR 0001), so it
+// leans on those
 export function useMobility(now: Date) {
   // null until it's been read from the phone
   const [stored, setStored] = useState<StoredMobility | null>(null);

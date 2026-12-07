@@ -647,8 +647,8 @@ describe("Logbook: queued Check-ins", () => {
   });
 });
 
-// Spec #246 story 9 (#247): an Activity logged offline is Pending, like a Pending Workout, and uploads later. It changes
-// the plan (ADR 0012), so the phone's copy is stale until the plan that counts it arrives
+// Spec #246 story 9 (#247): an Activity logged offline is Pending, like a Pending Workout, and uploads later. It
+// changes the plan (ADR 0012), so the phone's copy is stale until the plan that counts it arrives
 describe("Logbook: Pending Activities", () => {
   const run = (endedAt: string, more: Partial<Activity> = {}): Activity => ({
     id: crypto.randomUUID(),

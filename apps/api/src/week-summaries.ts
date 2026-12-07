@@ -11,7 +11,7 @@ import {
   weekSummary,
 } from "@fit/engines";
 import { type OfferAnswer, UserProfile, type WeekSummary } from "@fit/shared";
-import { findActivitiesSince } from "./activities";
+import { findAllActivities } from "./activities";
 import { keepTodaysTargets } from "./daily-targets";
 import { findLatestAssessment } from "./assessments";
 import { findCheckInsBetween } from "./check-ins";
@@ -79,7 +79,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     findWorkoutsSince(clerkUserId, since),
     // Every Activity, as GET /progress/training-load reads them, so the Training Load waits the same 4 weeks from the
     // first; weekSummary keeps the week's for its Conditioning Minutes
-    findActivitiesSince(clerkUserId, new Date(0)),
+    findAllActivities(clerkUserId),
     findNutritionWeek(clerkUserId, monday),
     seenWeeks.findOne({ clerkUserId, monday }),
     findLatestAssessment(clerkUserId),

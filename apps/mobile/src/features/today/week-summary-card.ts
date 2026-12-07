@@ -2,7 +2,7 @@ import { GOAL_VERDICT_WORDS, latestWeekSummaryMonday, mondayOf, RANGE_STATE_WORD
 import type { WeekAverage, WeekSummary } from "@fit/shared";
 import { wholeNumber } from "../nutrition/format";
 import { percent } from "../progress/goal-check";
-import { GOAL_VERDICT_TONES, RANGE_STATE_TONES } from "./week-summary-screen";
+import { conditioningTone, GOAL_VERDICT_TONES, RANGE_STATE_TONES } from "./week-summary-screen";
 
 // The Monday of the week whose Week Summary Today should ask for, or null. It's the week just ended (from 6 pm on its
 // Sunday, in the user's timezone) until the phone knows it's been seen, here or on the other phone. A week before the
@@ -54,12 +54,13 @@ function averageBar(label: string, average: WeekAverage, unit: string): WeekSumm
 }
 
 // A week's Conditioning Minutes against their budget (spec #246 story 36), on the Week Summary card and Today's week
-export function conditioningBar({ minutes, budget }: NonNullable<WeekSummary["conditioning"]>): WeekSummaryBar {
+export function conditioningBar(conditioning: NonNullable<WeekSummary["conditioning"]>): WeekSummaryBar {
+  const { minutes, budget } = conditioning;
   return {
     label: "Conditioning Minutes",
     value: `${wholeNumber(minutes)} of ${budget}`,
     fill: share(minutes, budget),
-    tone: minutes >= budget ? "success" : "accent",
+    tone: conditioningTone(conditioning),
   };
 }
 

@@ -16,8 +16,8 @@ import { useProgressData } from "../hooks/use-progress-data";
 import { useStrengthGraph } from "../hooks/use-strength-graph";
 
 // Progress (spec #214 story 7): the Goal Check (spec #226 story 37), the weight trend, the waist and body-fat charts,
-// then the TDEE card, then the strength graph, then Training Load (spec #246 story 47). Each chart loads on its own through useProgressData and shows its
-// phone's copy offline, under one banner for the screen
+// then the TDEE card, then the strength graph, then Training Load (spec #246 story 47). Each chart loads on its own
+// through useProgressData and shows its phone's copy offline, under one banner for the screen
 export function ProgressView() {
   const goalCheck = useProgressData("goal-check", "/progress/goal-check", GoalCheck);
   const weight = useProgressData("weight", "/progress/weight", WeightTrend);

@@ -27,10 +27,10 @@ export function TrainingLoadCard({ load, needsConnection }: { load?: TrainingLoa
   return (
     <View style={styles.card}>
       <Text size="lg" weight="bold" accessibilityRole="header">
-        Training load
+        Training Load
       </Text>
       {!view ? (
-        <NotLoaded needsConnection={needsConnection} message="Training load needs a connection." />
+        <NotLoaded needsConnection={needsConnection} message="Training Load needs a connection." />
       ) : view.kind === "waiting" ? (
         <Text color="muted">{view.message}</Text>
       ) : (

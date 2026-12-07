@@ -83,10 +83,10 @@ export const kcalAtPercent = (startingKcal: number, percent: number) => toNeares
 // The kcal target from a starting kcal a day: the Goal's adjustment on it, to 10 kcal
 export const goalKcal = (startingKcal: number, goal: Goal) => kcalAtPercent(startingKcal, GOAL_PERCENT[goal]);
 
-// The user's Daily Targets, the same every day (spec #158) but for kcal a day's Activities add (withKcalForActivities). Mifflin-St Jeor × the Activity Level, set by the Goal;
-// the macros from the body weight, with carbs filling the rest of the calories. A starting kcal, from Measured TDEE,
-// takes the place of Mifflin-St Jeor × the Activity Level (ADR 0010), and an accepted calorie step the Goal's
-// percentage (ADR 0011). Only the server calls this
+// The user's Daily Targets, the same every day (spec #158) but for kcal a day's Activities add (withKcalForActivities).
+// Mifflin-St Jeor × the Activity Level, set by the Goal; the macros from the body weight, with carbs filling the rest
+// of the calories. A starting kcal, from Measured TDEE, takes the place of Mifflin-St Jeor × the Activity Level
+// (ADR 0010), and an accepted calorie step the Goal's percentage (ADR 0011). Only the server calls this
 export function dailyTargets(
   profile: TargetsProfile,
   weightKg: number,

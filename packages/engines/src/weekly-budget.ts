@@ -1,4 +1,5 @@
 import type { Activity, Effort, Goal, Muscle } from "@fit/shared";
+import type { LoadActivity } from "./training-load";
 
 // Credited Sets per week for each budgeted Muscle; other Muscles are in the Week Ledger but don't drive the plan
 export type WeeklyBudget = Partial<Record<Muscle, number>>;
@@ -47,6 +48,17 @@ const CONDITIONING_WEIGHTS: Record<Effort, number> = { easy: 0.5, moderate: 1, h
 export function conditioningMinutes(activities: readonly Pick<Activity, "minutes" | "effort">[]): number {
   const total = activities.reduce((sum, { minutes, effort }) => sum + minutes * CONDITIONING_WEIGHTS[effort], 0);
   return Math.round(total);
+}
+
+// A week's Conditioning Minutes against their budget, from the Activities on its local dates; undefined with none, so
+// a week without Activities shows no conditioning (Today's week and the Week Summary)
+export function weekConditioning(
+  activities: readonly LoadActivity[],
+  weekDates: readonly string[],
+): { minutes: number; budget: number } | undefined {
+  const week = activities.filter(({ date }) => weekDates.includes(date));
+  if (!week.length) return undefined;
+  return { minutes: conditioningMinutes(week), budget: CONDITIONING_BUDGET };
 }
 
 const eachMuscle = (muscles: readonly Muscle[], value: number): WeeklyBudget =>

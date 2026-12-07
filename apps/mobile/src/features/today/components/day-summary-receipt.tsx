@@ -28,8 +28,8 @@ function Row({ row, detailColor }: { row: ReceiptRow; detailColor: ColorToken })
   );
 }
 
-// The Day Summary as a ticked receipt of the day (prototype variant C): the Workout and the day's Activities, then kcal and protein against
-// their ranges, with tomorrow in one line at its foot until the day is finished
+// The Day Summary as a ticked receipt of the day (prototype variant C): the Workout and the day's Activities, then kcal
+// and protein against their ranges, with tomorrow in one line at its foot until the day is finished
 export function DaySummaryReceipt({ summary }: { summary: DaySummary }) {
   const { colors } = useTheme();
   const { food } = summary;

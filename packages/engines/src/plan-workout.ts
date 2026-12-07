@@ -62,7 +62,8 @@ const ATHLETIC_CUE = "Lift as fast as you can on the way up";
 export type PlanWorkoutInput = {
   // Finished Workouts, at least all of this week's and last week's; each week keeps its own and counts each once
   workouts: readonly (LedgerWorkout & FatigueWorkout)[];
-  // Activities that ended in the last FATIGUE_HOURS at least: they add Fatigue, never Sets to the Week Ledger (ADR 0012)
+  // Activities that ended in the last FATIGUE_HOURS at least: they add Fatigue, never Sets to the Week Ledger
+  // (ADR 0012)
   activities?: readonly FatigueActivity[];
   now: Date;
   timeZone: string;
