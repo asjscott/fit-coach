@@ -57,6 +57,10 @@ Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, Activitie
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { proposals (foods), activities
+  (ActivityProposal: minutes and Effort with `guessed`, an optional local endTime) } from one Gemini call
+  (apps/api/src/food-sources/gemini.ts). The confirm sheet turns each into an ActivityDraft
+  (tell-the-coach/activity-proposal.ts), checks it with activityAnswers and logs it with the Logbook's logActivity
 ```
 
 ## Gotchas

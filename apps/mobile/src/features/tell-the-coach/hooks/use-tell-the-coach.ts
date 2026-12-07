@@ -1,4 +1,4 @@
-import { FoodProposals, TellTheCoachStatus, type FoodProposal } from "@fit/shared";
+import { CoachProposals, TellTheCoachStatus } from "@fit/shared";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, noAnswerMessage, useApi } from "@/api";
 import { useToast } from "@/contexts/toast-context";
@@ -7,8 +7,8 @@ import { useToast } from "@/contexts/toast-context";
 const PARSE_TIMEOUT_MS = 40_000;
 
 // Tell the coach on Today (#168). `available` is false until the API says it has a parser, so without a Gemini key, or
-// offline, the box never shows and nothing else on Today waits on it. `parse` answers the proposals, or null when it
-// failed, after a toast saying why
+// offline, the box never shows and nothing else on Today waits on it. `parse` answers the proposed foods and Activities,
+// or null when it failed, after a toast saying why
 export function useTellTheCoach() {
   const api = useApi();
   const { showToast } = useToast();
@@ -26,14 +26,14 @@ export function useTellTheCoach() {
   }, [api]);
 
   const parse = useCallback(
-    async (text: string, today: string): Promise<FoodProposal[] | null> => {
+    async (text: string, today: string): Promise<CoachProposals | null> => {
       try {
         const answer = await api("/tell-the-coach", {
           method: "POST",
           body: JSON.stringify({ text, today }),
           timeoutMs: PARSE_TIMEOUT_MS,
         });
-        return FoodProposals.parse(answer).proposals;
+        return CoachProposals.parse(answer);
       } catch (err) {
         if (err instanceof ApiError) showToast("The Coach couldn't read that just now", { error: err });
         else showToast(noAnswerMessage(err, "Telling the Coach needs a connection. Try again when you have one."));
