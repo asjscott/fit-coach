@@ -128,3 +128,22 @@ export const GoalCheck = z.discriminatedUnion("state", [
   z.object({ state: z.literal("missing_week"), week: LocalDate, wording: z.string(), targetRate: TargetRate }),
 ]);
 export type GoalCheck = z.infer<typeof GoalCheck>;
+
+// One day of Training Load (spec #246 stories 42 to 48, ADR 0012): the day's load, its minutes × how hard summed over its
+// Workouts and Activities, and Fitness (42 days), Recent Load (7 days) and Form (Fitness − Recent Load), each to a tenth
+export const TrainingLoadDay = z.object({
+  date: LocalDate,
+  load: z.number(),
+  fitness: z.number(),
+  recentLoad: z.number(),
+  form: z.number(),
+});
+export type TrainingLoadDay = z.infer<typeof TrainingLoadDay>;
+
+// GET /progress/training-load, worked out live and advice only: every day from the first Workout or Activity to today,
+// oldest first, once 4 weeks have passed since it; until then the date it shows from, null with no Workout or Activity
+export const TrainingLoad = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("ready"), days: z.array(TrainingLoadDay) }),
+  z.object({ state: z.literal("waiting"), from: LocalDate.nullable() }),
+]);
+export type TrainingLoad = z.infer<typeof TrainingLoad>;

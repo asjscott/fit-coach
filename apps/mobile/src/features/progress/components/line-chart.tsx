@@ -37,7 +37,8 @@ const decorative = {
 // Progress's shared chart (spec #214): dated points joined by a line, or with a trend line of their own through them
 // (the weekly averages, spec #226), over a time axis, with solid vertical lines (Block
 // starts), dashed vertical markers (Assessments), shaded bands (deload weeks), a shaded sloped band (the Target Rate,
-// spec #226) and a dashed step line (the Working Level) behind them. lineChart in ../chart places everything; this only draws it. Each point's slot, the part of the plot
+// spec #226) and a dashed step line (the Working Level) behind them, and series, lines with no points (Training Load,
+// spec #246). lineChart in ../chart places everything; this only draws it. Each point's slot, the part of the plot
 // nearer it than its neighbours, is its button. Markers and bands can be tapped too when given a handler, from a strip
 // above the plot, as points take the plot's whole height
 export function LineChart({
@@ -50,6 +51,7 @@ export function LineChart({
   bandLabel,
   onSelectMarker,
   onSelectBand,
+  seriesStyle,
 }: {
   chart: LineChartModel;
   // The id of the point, marker or band chosen
@@ -63,6 +65,8 @@ export function LineChart({
   bandLabel?: (bandId: string) => string;
   onSelectMarker?: (markerId: string) => void;
   onSelectBand?: (bandId: string) => void;
+  // How each series' line is drawn, by its id; the accent when not given
+  seriesStyle?: (seriesId: string) => { color: string; dashed?: boolean };
 }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
@@ -189,6 +193,20 @@ export function LineChart({
                     strokeLinejoin="round"
                   />
                 ) : null}
+                {chart.series.map(({ id, line }) => {
+                  const style = seriesStyle?.(id) ?? { color: colors.accent };
+                  return line.length > 1 ? (
+                    <Polyline
+                      key={id}
+                      points={line.map((corner) => `${xOf(corner.x)},${yOf(corner.y)}`).join(" ")}
+                      fill="none"
+                      stroke={style.color}
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                      strokeDasharray={style.dashed ? "6 4" : undefined}
+                    />
+                  ) : null;
+                })}
                 {chart.joinsPoints && chart.points.length > 1 ? (
                   <Polyline
                     points={chart.points.map((point) => `${xOf(point.x)},${yOf(point.y)}`).join(" ")}

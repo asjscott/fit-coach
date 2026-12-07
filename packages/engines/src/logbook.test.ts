@@ -94,6 +94,25 @@ async function finishPlank(logbook: ReturnType<typeof setup>["logbook"], started
 }
 
 describe("Logbook", () => {
+  // Spec #246 story 42, #252: Finish's optional "How hard was that?" goes up with the Workout
+  it("uploads how hard the Workout was when answered at Finish, and nothing when skipped", async () => {
+    const { logbook, uploader } = setup();
+    for (const [startedAt, howHard] of [
+      ["09:00", 7],
+      ["11:00", undefined],
+    ] as const) {
+      await logbook.start(at(startedAt));
+      const plank = await logbook.addWorkoutExercise(exercise("plank"));
+      await logbook.logSet(plank.id, { kind: "timed", seconds: 60 }, at(startedAt));
+      const endedAt = new Date(at(startedAt).getTime() + 600_000);
+      await logbook.finish({ startedAt: at(startedAt), endedAt, now: endedAt, howHard });
+    }
+
+    await logbook.sync();
+
+    expect(uploader.uploaded.map((workout) => workout.howHard)).toEqual([7, undefined]);
+  });
+
   it("uploads a finished Workout once, with its Workout Exercises and Sets in order", async () => {
     const { logbook, uploader } = setup();
     await logbook.start(at("09:00"));

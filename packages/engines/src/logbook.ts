@@ -87,6 +87,9 @@ export type PlannedWorkoutCopy = { plannedWorkout: PlannedWorkout | null; stale:
 // When a Workout started and ended, as the user confirms them on finishing
 export type WorkoutTimes = { startedAt: Date; endedAt: Date };
 
+// What Finish confirms: the times, and how hard it was, 0 to 10, when the user answered (spec #246 story 42)
+export type WorkoutFinish = WorkoutTimes & { howHard?: number };
+
 export type FinishResult = { status: "pending"; workout: Workout } | { status: "nothing-to-save" };
 
 // A change the Logbook refused; the message is fit to show the user. field names the value at fault, when it's one of
@@ -380,7 +383,7 @@ export function createLogbook({
 
   async function finishAs(
     { id, assessment, plannedWorkoutId, workoutExercises }: InProgressWorkout,
-    { startedAt, endedAt, now }: WorkoutTimes & { now: Date },
+    { startedAt, endedAt, howHard, now }: WorkoutFinish & { now: Date },
   ): Promise<FinishResult> {
     const withSets = workoutExercises.filter(({ sets }) => sets.length > 0);
     if (withSets.length === 0) return { status: "nothing-to-save" };
@@ -393,6 +396,7 @@ export function createLogbook({
       ...(assessment && { assessment }),
       ...(plannedWorkoutId && { plannedWorkoutId }),
       workoutExercises: withSets.map(({ slug, loadType, sets }) => ({ slug, loadType, sets })),
+      ...(howHard !== undefined && { howHard }),
     });
     await writePending([...(await readPending()), workout]);
     await storage.removeItem(IN_PROGRESS_KEY);
@@ -662,8 +666,8 @@ export function createLogbook({
     // Turns the in-progress Workout into a Pending Workout; sync() uploads it. Workout
     // Exercises with no Sets are dropped; with no Sets at all there is nothing to save,
     // and the Workout stays in progress for the user to confirm a discard
-    finish: ({ startedAt, endedAt, now }: WorkoutTimes & { now: Date }) =>
-      serially(async () => finishAs(await readOrThrow(), { startedAt, endedAt, now })),
+    finish: (finishing: WorkoutFinish & { now: Date }) =>
+      serially(async () => finishAs(await readOrThrow(), finishing)),
 
     // For a forgotten Workout: finishes with the last Set's time as the end, or on its own day if logged afterwards
     finishAtLastSet: () =>

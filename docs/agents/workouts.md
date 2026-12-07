@@ -57,6 +57,12 @@ Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, Activitie
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Training Load (#252, ADR 0012, advice only): Workout.howHard (0–10, optional) from Finish's HowHardQuestion through
+  the Logbook's finish({ …, howHard }); the rules in packages/engines/src/training-load.ts (workoutLoad: minutes start
+  to end × howHard, 5 when absent, 2 for a Recovery Workout; activityLoad by Effort 3/5/7; dailyLoads by local date;
+  trainingLoadDays, Fitness 42 and Recent Load 7 days, each day moving 1/N of the way; trainingLoad, waiting until 28
+  days after the first load). GET /progress/training-load (apps/api/src/training-load.ts) works it out live from
+  findWorkoutLoads and every Activity; Progress's TrainingLoadCard draws it as lineChart series
 ```
 
 ## Gotchas

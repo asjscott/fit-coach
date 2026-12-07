@@ -34,7 +34,7 @@ import {
   type Rest,
   type RestChoice,
   type UnseenPrs,
-  type WorkoutTimes,
+  type WorkoutFinish,
 } from "@fit/engines";
 import {
   PlannedWorkout,
@@ -152,8 +152,9 @@ type LogbookContextValue = {
   nextSetDraft: Logbook["nextSetDraft"];
   // Ends the Workout with these times, resolving as soon as it is a Pending Workout, then
   // tries to upload it (see FinishOutcome). Resolves to "nothing-to-save" with no Sets,
-  // leaving the Workout in progress to be discarded. Rejects with a LogbookError for invalid times
-  finish: (times: WorkoutTimes) => Promise<FinishOutcome>;
+  // leaving the Workout in progress to be discarded. Rejects with a LogbookError for invalid times. howHard is Finish's
+  // optional answer, 0 to 10
+  finish: (finishing: WorkoutFinish) => Promise<FinishOutcome>;
   // For a forgotten Workout: finishes with the last Set's time as the end
   finishAtLastSet: () => Promise<FinishOutcome>;
   discard: () => Promise<void>;
@@ -692,8 +693,7 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
   );
 
   const finish = useCallback(
-    ({ startedAt, endedAt }: WorkoutTimes) =>
-      uploadFinished(() => logbook.finish({ startedAt, endedAt, now: new Date() })),
+    (finishing: WorkoutFinish) => uploadFinished(() => logbook.finish({ ...finishing, now: new Date() })),
     [logbook, uploadFinished],
   );
 

@@ -749,6 +749,21 @@ On the installed web app and both phones' Release builds. Nothing in the plan re
 - [ ] **AC6** Offline, open an uploaded Activity and Save or Delete: a toast says it couldn't, and the Activity stays as it was. With a Pending Activity on the phone, Sign out warns "1 Workout or Activity hasn't uploaded and will be lost."
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
+## Training Load: the Finish question and the chart (#252)
+
+On the installed web app and both phones' Release builds. Advice only: nothing here changes the plan.
+
+- [ ] **TL1** Finish a Workout with Sets: above Save workout, "How hard was that?" with "Optional" beside it, a row of 0 to 10 and under it "3 Easy · 5 Moderate · 7 Hard · 10 Max". Tap 7: it's highlighted and "Optional" reads "7 · Hard"; tap 7 again: back to "Optional". The row fits the screen on the smaller phone, each number easy to hit.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TL2** A Mobility or Walk and mobility Workout's Finish doesn't ask. Save one Workout with 8 and another without answering: both save as before, with no extra step. With VoiceOver / TalkBack, each number is read with its label ("7, Hard") and whether it's selected.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TL3** Progress, at the bottom: "Training load". With under 4 weeks since the first Workout or Activity it says "Shows from <date>, 4 weeks after your first workout or activity." (a brand-new account: "Shows 4 weeks after your first workout or activity.").
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TL4** With 4 weeks or more: today's Fitness, Recent Load and Form as big numbers (Form signed, "−14"), each with its line's colour as a key; three lines (Fitness solid in the accent, Recent Load solid in yellow, Form dashed grey) over the months, the axis going below zero for Form; the 3 months / 6 months / All switcher; and the sentence on what Form means, "Advice only: it never changes your plan."
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TL5** Log a 60-minute Hard run for today, then pull Progress again: Recent Load goes up more than Fitness, and Form goes down. Delete the run: they go back. Offline, Progress still shows the chart as it last loaded, under the banner.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.
