@@ -57,6 +57,11 @@ Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, Activitie
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Activity kcal (#250, ADR 0012): activityKcal and its Compendium MET table in packages/engines/src/activity-kcal.ts;
+  activityKcalLine (activity-form.ts) shows it in History and the sheet from the profile's weight. The day's target adds
+  kcalForActivities (half, to 10 kcal) at read time in apps/api/src/daily-targets.ts (dayTargetsOn, over
+  findActivitiesOn) while the kept day says onActivityLevel; Day.kcalForActivities lets the Day Summary give tomorrow's
+  target without today's Activities
 ```
 
 ## Gotchas

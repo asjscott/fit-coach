@@ -7,6 +7,7 @@ const totals = { kcal: 2900, proteinG: 170, fatG: 80, carbsG: 300, fibreG: 25 };
 const entry = { id: "e1" } as never;
 const loggedDay = {
   targets,
+  kcalForActivities: 0,
   totals,
   meals: [
     { meal: "breakfast" as const, entries: [entry] },
@@ -184,7 +185,9 @@ describe("daySummary: food", () => {
   });
 
   it("says no food was logged rather than showing zeros", () => {
-    const summary = evenings({ day: { targets, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } });
+    const summary = evenings({
+      day: { targets, kcalForActivities: 0, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] },
+    });
     expect(summary?.food).toBeNull();
     expect(foodRows(null)).toEqual([{ label: "○ No food logged", detail: "" }]);
   });
@@ -200,6 +203,14 @@ describe("daySummary: tomorrow", () => {
     reasons: [{ code: "behind" as const, muscles: ["chest" as const] }],
   };
   const tomorrowTargets = { kcal: 2980, proteinG: 160 };
+
+  // #250: today's target holds kcal for today's Activities (ADR 0012), which tomorrow's doesn't
+  it("reads today's raised kcal target, and leaves today's Activities out of tomorrow's", () => {
+    const runningDay = { ...loggedDay, targets: { ...targets, kcal: 3230 }, kcalForActivities: 250 };
+    const summary = evenings({ workouts: [fullBody], plannedWorkout, day: runningDay });
+    expect(summary?.food?.kcal).toEqual({ amount: 2900, target: 3230, state: "below" });
+    expect(summary?.tomorrow?.targets).toEqual(tomorrowTargets);
+  });
 
   it("is a Rest Day after training today, when this week's Workouts still fit", () => {
     const summary = evenings({ workouts: [fullBody], plannedWorkout });
@@ -301,7 +312,7 @@ describe("daySummary: finished", () => {
   });
 
   it("isn't finished with no food logged", () => {
-    const noFood = { day: { targets, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } };
+    const noFood = { day: { targets, kcalForActivities: 0, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } };
     expect(evenings({ workouts: [fullBody], ...noFood })?.finished).toBe(false);
   });
 });

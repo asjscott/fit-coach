@@ -749,6 +749,21 @@ On the installed web app and both phones' Release builds. Nothing in the plan re
 - [ ] **AC6** Offline, open an uploaded Activity and Save or Delete: a toast says it couldn't, and the Activity stays as it was. With a Pending Activity on the phone, Sign out warns "1 Workout or Activity hasn't uploaded and will be lost."
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
+## Activity kcal and a running day's target (#250)
+
+On the installed web app and both phones' Release builds, with Daily Targets that start from the Activity Level (Profile shows the estimate in use, no Measured TDEE). A Moderate run's kcal are 8.3 × your weight in kg × hours: 498 kcal for 45 minutes at 80 kg, of which 250 (half, to 10 kcal) go on the day's target.
+
+- [ ] **AK1** Note today's kcal target on Today's rings. Open "Log activity", pick Run and Moderate and type 45 minutes: the sheet says "About 498 kcal" (at 80 kg; your weight's figure otherwise), changing as the minutes or Effort change, and nothing until both are given. Save: History's row reads "Run · 45 min · Moderate · 498 kcal", and its sheet says the same.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AK2** Back on Today, once the run has uploaded: the kcal target is up by half the run's kcal (250 at 80 kg), and the Coach's Nudge counts what's left from the raised target. Food's day shows the same target. Yesterday's and tomorrow's targets don't change.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AK3** Edit the run in History to Hard for 60 minutes: today's target is up by half its new kcal (400 at 80 kg). Move it to Yesterday: today's target is back, and yesterday's in Nutrition History is up. Delete it: yesterday's is back too.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AK4** Between 6 and 10 pm with the run logged today, the Day Summary's Calories row reads against the raised target, and the Tomorrow line's kcal is the target without the run.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AK5** As a user whose targets start from Measured TDEE, log a run: History and its sheet still show its kcal, but today's target doesn't move.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.

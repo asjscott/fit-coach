@@ -19,13 +19,14 @@ import { Pressable } from "@/components/pressable";
 import { HStack, Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { useToast } from "@/contexts/toast-context";
-import { useTimeZone } from "@/features/user/current-user-provider";
+import { useCurrentUser, useTimeZone } from "@/features/user/current-user-provider";
 import { DateTimeField } from "@/features/workouts/components/date-time-field";
 import { useHistory } from "@/features/workouts/history-provider";
 import { useLogbook } from "@/features/workouts/logbook-provider";
 import {
   ACTIVITY_TYPE_LABELS,
   activityAnswers,
+  activityKcalLine,
   activityDays,
   draftOf,
   EFFORT_LABELS,
@@ -48,6 +49,7 @@ export function ActivityModal({ editing, onClose }: { editing?: EditedActivity; 
   const { changeActivity, deleteActivity } = useHistory();
   const { showToast } = useToast();
   const timeZone = useTimeZone();
+  const weightKg = useCurrentUser().user?.profile.weightKg;
   const [days] = useState(() => {
     const loggable = activityDays(new Date(), timeZone);
     // An Activity being edited keeps its day on offer, even once it's no longer loggable, so the sheet shows it
@@ -195,6 +197,7 @@ export function ActivityModal({ editing, onClose }: { editing?: EditedActivity; 
               </Stack>
               {error("effort")}
             </FormControl>
+            <EstimatedKcal line={activityKcalLine(draft, weightKg)} />
             <Stack spacing={2}>
               <Text size="sm" color="muted">
                 Day
@@ -242,5 +245,15 @@ export function ActivityModal({ editing, onClose }: { editing?: EditedActivity; 
         </ModalFooter>
       </ModalContent>
     </Modal>
+  );
+}
+
+// Spec #246 story 33: what the Activity burned, net of resting, once its minutes and Effort are given
+function EstimatedKcal({ line }: { line: string | null }) {
+  if (!line) return null;
+  return (
+    <Text size="sm" color="muted" accessibilityLiveRegion="polite">
+      About {line}
+    </Text>
   );
 }

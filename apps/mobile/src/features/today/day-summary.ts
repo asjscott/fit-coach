@@ -34,7 +34,7 @@ export type DaySummaryInput = {
   // False when History failed to load (offline), so only the Pending Workouts are known
   historyLoaded: boolean;
   // The day as Today last loaded it, or undefined while it loads or when it never has
-  day: Pick<Day, "targets" | "totals" | "meals"> | undefined;
+  day: Pick<Day, "targets" | "kcalForActivities" | "totals" | "meals"> | undefined;
   // Today's Rest Day rule result
   restDayToday: RestDayReason | null;
   daysPerWeek: number | undefined;
@@ -57,7 +57,8 @@ export type RangeRow = { amount: number; target: number; state: RangeState["stat
 // Null when no food is logged, so zeros don't look like a real day
 export type DaySummaryFood = { kcal: RangeRow; protein: RangeRow } | null;
 
-// The Daily Targets are the same every day, so tomorrow's are today's
+// The Daily Targets are the same every day but for the kcal a day's Activities add (ADR 0012), so tomorrow's are
+// today's without today's Activities
 export type TomorrowTargets = Pick<DailyTargets, "kcal" | "proteinG">;
 
 // Tomorrow as the Rest Day rule and the current Planned Workout have it, on its date; null when it can't be worked out
@@ -141,7 +142,7 @@ const WHY_REST_TOMORROW: Record<Exclude<RestDayReason, "days-per-week-reached">,
 
 // The Rest Day rule run for tomorrow, on the phone's local days as Today runs it (rest-day.ts), so today's Workouts
 // are its yesterday; the Tomorrow card's weekday is that same day. Like Today, there's no Rest Day without a plan, so
-// with none tomorrow isn't guessed. The Daily Targets are the same every day, Rest Day or not
+// with none tomorrow isn't guessed. The Daily Targets are today's without its Activities' kcal, Rest Day or not
 function tomorrowOf(
   { now, workouts, daysPerWeek, plannedWorkout }: DaySummaryInput,
   { kcal, proteinG }: TomorrowTargets,
@@ -177,7 +178,10 @@ export function daySummary(input: DaySummaryInput): DaySummary | null {
     finished: workout.kind !== "none" && !!food && food.kcal.state !== "below",
     workout,
     food,
-    tomorrow: tomorrowOf(input, day.targets),
+    tomorrow: tomorrowOf(input, {
+      kcal: day.targets.kcal - day.kcalForActivities,
+      proteinG: day.targets.proteinG,
+    }),
   };
 }
 

@@ -19,6 +19,7 @@ const tofu = idea("Tofu", 26);
 const day = (eaten: Partial<Day["totals"]>, ideas: FoodIdea[] = [], ideaMeal: Meal = "dinner", waterMl = 0): Day => ({
   date: "2026-11-18",
   targets: { kcal: 2650, proteinG: 160, fatG: 64, carbsG: 359, fibreG: 106, waterMl: 2750 },
+  kcalForActivities: 0,
   totals: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fibreG: 0, ...eaten },
   meals: [],
   waterMl,
@@ -40,6 +41,14 @@ describe("ideaLine", () => {
 });
 
 describe("coachSummary", () => {
+  // #250: a running day's target holds half the run's kcal (ADR 0012), here 250 kcal, so 2,760 to 3,050
+  it("counts what's left from the day's target raised for its Activities", () => {
+    const ate = { kcal: 2650, proteinG: 160 };
+    expect(coachSummary(day(ate)).headline).toBe("Calories and protein in range.");
+    const runningDay = { ...day(ate), targets: { ...day(ate).targets, kcal: 2900 }, kcalForActivities: 250 };
+    expect(coachSummary(runningDay).headline).toBe("Protein in range, with 110–400 kcal left to be in range.");
+  });
+
   // Spec #158 story 33 and 34, with the spec's own example
   it("says what's left, and which Food Ideas at which meal would cover the protein", () => {
     expect(coachSummary(day({ kcal: 1614, proteinG: 106 }, [cottageCheese, tofu]))).toEqual({
