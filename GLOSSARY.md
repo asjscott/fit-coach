@@ -223,7 +223,7 @@ _Avoid_: Streak (alone), consistency score
 ### The day and the week
 
 **Day Summary**:
-What the Coach says about the day in the evening, from 6 to 10 pm on Today: the Workout done, or a Rest Day kept, or none; the calories and protein logged against their ranges; and tomorrow, a training day with its Planned Workout or a Rest Day, with tomorrow's calories and protein. It's never sent, only shown when the app is open. Until the day is finished it's a receipt under the Coach's Nudge, with tomorrow in one line; once the user has trained or kept a Rest Day and their calories are in range or over, tomorrow leads, and it takes the place of the Coach's Nudge and the day's Workout card.
+What the Coach says about the day in the evening, from 6 to 10 pm on Today: the Workout done, or a Rest Day kept, or none; a line for each of the day's Activities; the calories and protein logged against their ranges; and tomorrow, a training day with its Planned Workout or a Rest Day, with tomorrow's calories and protein. It's never sent, only shown when the app is open. Until the day is finished it's a receipt under the Coach's Nudge, with tomorrow in one line; once the user has trained or kept a Rest Day and their calories are in range or over, tomorrow leads, and it takes the place of the Coach's Nudge and the day's Workout card.
 _Avoid_: Evening summary, daily summary, daily report
 
 **Week Summary**:
