@@ -1,5 +1,5 @@
 import { Muscle, MUSCLE_GROUPS, MuscleGroup, muscleGroupsOf, type Exercise, type PlanReason } from "@fit/shared";
-import { creditingSets, type FatigueWorkout } from "./fatigue";
+import { activityCredits, creditingSets, type FatigueActivity, type FatigueWorkout } from "./fatigue";
 import { localDateOf, type MuscleCredits } from "./week-ledger";
 import type { WeeklyBudget } from "./weekly-budget";
 
@@ -8,6 +8,7 @@ type ReasonsInput = {
   heldBack: readonly Muscle[];
   // Training Workouts only, as the planner counts them
   workouts: readonly FatigueWorkout[];
+  activities: readonly FatigueActivity[];
   // This week's credited Sets before this Workout
   ledger: MuscleCredits;
   budget: WeeklyBudget;
@@ -17,21 +18,34 @@ type ReasonsInput = {
   timeZone: string;
 };
 
-// The day, in the user's timezone, of the last Set that worked any of the Muscles as primary: the Sets that tired them.
-// Muscles only secondary credit tired, which no Set worked as primary, take the last Set that credited them at all
-function lastSetOn(muscles: readonly Muscle[], workouts: readonly FatigueWorkout[], timeZone: string) {
+// The day, in the user's timezone, of the last Set or Activity that tired the Muscles. A Set counts when it worked
+// any of them as primary; Muscles only secondary credit tired, which no Set worked as primary, take the last Set that
+// credited them at all. An Activity counts when it ended, if it adds Fatigue to any of them
+function lastSetOn(
+  muscles: readonly Muscle[],
+  { workouts, activities, timeZone }: Pick<ReasonsInput, "workouts" | "activities" | "timeZone">,
+) {
+  const tires = (worked: readonly Muscle[]) => worked.some((muscle) => muscles.includes(muscle));
   const lastWorking = (worked: (exercise: Exercise) => readonly Muscle[]) => {
     let last = "";
     for (const { exercise, loggedAt } of creditingSets(workouts)) {
-      if (loggedAt > last && worked(exercise).some((muscle) => muscles.includes(muscle))) last = loggedAt;
+      if (loggedAt > last && tires(worked(exercise))) last = loggedAt;
     }
     return last;
   };
-  const last =
+  const lastSet =
     lastWorking(({ muscles }) => muscles.primary) ||
     lastWorking(({ muscles }) => [...muscles.primary, ...muscles.secondary]);
+  const lastActivity = activities
+    .filter((activity) => tires(Object.keys(activityCredits(activity)) as Muscle[]))
+    .map(({ endedAt }) => endedAt)
+    .reduce(later, "");
+  const last = later(lastSet, lastActivity);
   return localDateOf(new Date(last), timeZone);
 }
+
+// The later of two moments, either of which can be missing ("")
+const later = (a: string, b: string) => (!a || (b && Date.parse(b) > Date.parse(a)) ? b : a);
 
 // How much of a group's budget is still to do this week, as a share of it
 function shareShort(group: MuscleGroup, { ledger, budget }: ReasonsInput) {
@@ -44,12 +58,12 @@ function shareShort(group: MuscleGroup, { ledger, budget }: ReasonsInput) {
 // Why the Coach planned this Workout, in the order the phone shows them: recovering, the week's work done, behind. Only Muscles
 // in a group, as reasons are worded by group. A time cut isn't one, as the Length is the user's choice
 export function planReasons(input: ReasonsInput): PlanReason[] {
-  const { heldBack, workouts, ledger, budget, workoutsThisWeek, daysPerWeek, timeZone } = input;
+  const { heldBack, ledger, budget, workoutsThisWeek, daysPerWeek } = input;
   const reasons: PlanReason[] = [];
 
   const recovering = Muscle.options.filter((muscle) => heldBack.includes(muscle) && muscleGroupsOf([muscle]).length);
   if (recovering.length) {
-    reasons.push({ code: "recovering", muscles: recovering, lastSetOn: lastSetOn(recovering, workouts, timeZone) });
+    reasons.push({ code: "recovering", muscles: recovering, lastSetOn: lastSetOn(recovering, input) });
   }
 
   // The week's work is done once This Week reaches the days per week, whatever is left of the budget (#114). The code

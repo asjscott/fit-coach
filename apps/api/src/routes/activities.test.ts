@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { Activity, ActivityChange } from "@fit/shared";
-import { describe, expect, it } from "vitest";
+import { type Activity, type ActivityChange, MUSCLE_GROUPS, type PlannedWorkout, type WeekSummary } from "@fit/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localDate } from "../test/dates";
-import { useRouteTestApi } from "../test/route-test-api";
+import { type TestUser, useRouteTestApi } from "../test/route-test-api";
+import { assessedUser, currentPlan } from "../test/uploads";
 import { hoursAgo } from "../test/workouts";
 
 const api = useRouteTestApi();
@@ -148,21 +149,6 @@ describe("PUT /activities/:id and DELETE /activities/:id", () => {
     expect((await user.get("/activities")).body).toEqual([]);
     expect((await user.delete(`/activities/${run.id}`)).statusCode).toBe(404);
   });
-
-  // Story 12: each create, edit and delete rebuilds the Planned Workout. Nothing in the plan reads Activities yet
-  // (#248 adds their Fatigue), so the rebuild gives the same plan and no route shows it happened: here the plan only
-  // keeps answering. #248's behaviour targets pin what it does
-  it("leaves the user a Planned Workout through create, edit and delete", async () => {
-    const user = await api.signIn();
-    const run = activity(2);
-    const before = (await user.post("/planned-workouts/current")).body;
-
-    await user.post("/activities", run);
-    await user.put(`/activities/${run.id}`, changeOf(run, { effort: "hard" }));
-    await user.delete(`/activities/${run.id}`);
-
-    expect((await user.post("/planned-workouts/current")).body).toEqual(before);
-  });
 });
 
 // Story 39: History merges Activities with Workouts, so they page the same way
@@ -203,3 +189,103 @@ describe("GET /activities", () => {
     expect((await other.get("/activities")).body).toEqual([]);
   });
 });
+
+// Spec #246 stories 19 to 26, #248, ADR 0012: an Activity adds Fatigue to the Muscles its type works, fading over 48 hours
+// from its end, so it holds back the next morning's Exercises. Each Activity ends at 6 pm on a Wednesday in UTC, the test
+// users' timezone, is logged at 7 pm, and the plan is read at 8 am on Thursday, when the new day rebuilds it
+describe("an Activity in the plan", () => {
+  const LOGGED = "2026-11-04T19:00:00Z";
+  const NEXT_MORNING = "2026-11-05T08:00:00Z";
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(LOGGED), shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A rested user who logs an Activity that ended an hour ago, at 6 pm
+  async function loggedActivity(fields: Partial<Activity>) {
+    const user = await assessedUser(api);
+    const logged = activity(1, fields);
+    expect((await user.post("/activities", logged)).statusCode).toBe(201);
+    return { user, logged };
+  }
+
+  async function nextMorning(user: TestUser) {
+    vi.setSystemTime(new Date(NEXT_MORNING));
+    return currentPlan(user);
+  }
+
+  const recovering = (muscle: string) =>
+    expect.objectContaining({ code: "recovering", muscles: expect.arrayContaining([muscle]) });
+
+  it.each([
+    ["a Hard 45-minute run", { type: "run", minutes: 45, effort: "hard" }],
+    ["a Moderate 90-minute run", { type: "run", minutes: 90, effort: "moderate" }],
+    ["a Hard 75-minute ride", { type: "ride", minutes: 75, effort: "hard" }],
+  ] as const)("holds back the legs the morning after %s", async (_, fields) => {
+    const { user } = await loggedActivity(fields);
+
+    expect((await nextMorning(user)).reasons).toContainEqual(recovering("quads"));
+  });
+
+  // Story 21: light Activities don't take over the plan
+  it.each([
+    ["a Moderate 45-minute run", { type: "run", minutes: 45, effort: "moderate" }],
+    ["an Easy 60-minute ride", { type: "ride", minutes: 60, effort: "easy" }],
+  ] as const)("doesn't hold back the legs the morning after %s", async (_, fields) => {
+    const { user } = await loggedActivity(fields);
+
+    expect((await nextMorning(user)).reasons).not.toContainEqual(expect.objectContaining({ code: "recovering" }));
+  });
+
+  // Story 23: "other" could be anything, so it holds nothing back by guesswork
+  it('holds nothing back after an "other" Activity, however long and hard', async () => {
+    const { user } = await loggedActivity({ type: "other", name: "Rowing", minutes: 120, effort: "hard" });
+
+    expect((await nextMorning(user)).reasons).not.toContainEqual(expect.objectContaining({ code: "recovering" }));
+  });
+
+  // Story 22
+  it("holds back pulling the morning after a Hard hour's swim", async () => {
+    const { user } = await loggedActivity({ type: "swim", minutes: 60, effort: "hard" });
+
+    expect((await nextMorning(user)).reasons).toContainEqual(recovering("lats"));
+  });
+
+  // Story 25: the recovering reason names the Muscles the Activity tired, leg Muscles for a run, from the day it ended
+  it("names the Muscles the run tired, recovering from the day it ended", async () => {
+    const { user } = await loggedActivity({ type: "run", minutes: 90, effort: "hard" });
+
+    const [reason] = (await nextMorning(user)).reasons ?? [];
+
+    expect(reason).toEqual({ code: "recovering", muscles: expect.arrayContaining(["quads"]), lastSetOn: "2026-11-04" });
+    expect(MUSCLE_GROUPS.legs).toEqual(expect.arrayContaining(reason?.code === "recovering" ? reason.muscles : []));
+  });
+
+  // Story 11: deleting the run gives the legs back, as though it was never logged
+  it("gives the legs back when the run is deleted", async () => {
+    const { user, logged } = await loggedActivity({ type: "run", minutes: 45, effort: "hard" });
+    const never = await assessedUser(api);
+
+    expect((await user.delete(`/activities/${logged.id}`)).statusCode).toBe(204);
+
+    expect(planOf(await nextMorning(user))).toEqual(planOf(await currentPlan(never)));
+  });
+
+  // Story 26: an Activity credits no Sets, so once its Fatigue has faded the plan is the one without it, and the Week
+  // Summary's Weekly Budget row is unchanged
+  it("credits no Sets to the Week Ledger or the Weekly Budget", async () => {
+    const { user } = await loggedActivity({ type: "run", minutes: 90, effort: "hard" });
+    const never = await assessedUser(api);
+    vi.setSystemTime(new Date("2026-11-07T08:00:00Z"));
+
+    expect(planOf(await currentPlan(user))).toEqual(planOf(await currentPlan(never)));
+    const weeklyBudget = async (each: TestUser) =>
+      ((await each.get("/week-summaries/2026-11-02")).body as WeekSummary).weeklyBudget;
+    expect(await weeklyBudget(user)).toEqual(await weeklyBudget(never));
+  });
+});
+
+// What a Planned Workout plans, less what differs between users: its id and when it was built
+const planOf = (plan: PlannedWorkout) => ({ ...plan, id: undefined, createdAt: undefined });
