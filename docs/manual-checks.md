@@ -766,7 +766,7 @@ On the installed web app and both phones' Release builds, with a Planned Workout
 
 On the installed web app and both phones' Release builds, in a week with no Activities yet. A Hard minute counts 2 and an Easy one ½.
 
-- [ ] **CM1** Today's This week has no Conditioning Minutes row. Log a 30-minute Hard run for today: a "Conditioning Minutes · 60 of 150" bar shows under the tiles at once, before it uploads. Add a 45-minute Moderate ride and a 90-minute Easy hike: "150 of 150", the bar full and green. The Workout count, Sets, Volume and day circles don't change, and the Planned Workout is the same as before the Activities.
+- [ ] **CM1** Today's This week has no Conditioning Minutes row. Log a 30-minute Hard run for today: a "Conditioning Minutes · 60 of 150" bar shows under the tiles at once, before it uploads. Add a 45-minute Moderate ride and a 90-minute Easy hike: "150 of 150", the bar full and green. The Workout count, Sets, Volume and day circles don't change. Any change to the Planned Workout is Fatigue's (#248), with its "recovering" reason: none says conditioning.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 - [ ] **CM2** Edit the hike to 45 minutes Easy: "128 of 150" (22.5 rounds up). Delete it, then log an Activity for last Sunday: neither counts in this week's bar. In airplane mode the bar goes, as the Sets tile says the rest needs a connection.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
