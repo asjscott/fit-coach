@@ -35,10 +35,10 @@ function readinessLabel({ average, previous }: NonNullable<WeekSummary["readines
   return `Readiness · ${change > 0 ? "↑" : "↓"} ${Math.abs(change).toLocaleString()}`;
 }
 
-// The tiles, in order: Workouts, the Weekly Streak, kcal and protein a day, the change in weekly average weight, the
-// Goal Check's rate and verdict, and Readiness
+// The tiles, in order: Workouts, the Weekly Streak, the Conditioning Minutes, kcal and protein a day, the change in
+// weekly average weight, the Goal Check's rate and verdict, and Readiness
 export function weekSummaryTiles(summary: WeekSummary, unit: WeightUnit): WeekSummaryTile[] {
-  const { workouts, streak, kcal, protein, weighIn, goalCheck, readiness } = summary;
+  const { workouts, streak, conditioning, kcal, protein, weighIn, goalCheck, readiness } = summary;
   const tiles: WeekSummaryTile[] = [
     {
       big: `${workouts.done}/${workouts.planned}`,
@@ -47,6 +47,14 @@ export function weekSummaryTiles(summary: WeekSummary, unit: WeightUnit): WeekSu
     },
   ];
   if (streak) tiles.push({ big: `🔥 ${streak}`, label: "Weekly Streak", tone: "text" });
+  if (conditioning) {
+    const { minutes, budget } = conditioning;
+    tiles.push({
+      big: `${wholeNumber(minutes)}/${budget}`,
+      label: "Conditioning Minutes",
+      tone: minutes >= budget ? "success" : "accent",
+    });
+  }
   if (kcal) {
     tiles.push({
       big: wholeNumber(kcal.average),

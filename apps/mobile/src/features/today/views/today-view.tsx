@@ -153,7 +153,10 @@ export default function TodayView() {
   // The same Workouts as History: Pending ones, then those loaded from the server (none offline, ADR 0001)
   const now = new Date();
   const all = withPending(pending, workouts);
-  const week = thisWeek(all, now, daysPerWeek);
+  // The Activities likewise, Pending ones too. They never count as trained, towards This week's Workouts or the Weekly
+  // Streak: only to its Conditioning Minutes (#99), the Rest Day and the Day Summary
+  const allActivities = withPending(pendingActivities, workouts ? activities : null);
+  const week = thisWeek(all, now, daysPerWeek, allActivities);
   const last = lastWorkout(all);
   const state = todayState({ historyLoaded: workouts !== null, failed: !!error, workoutCount: all.length });
   // Offline only the Pending Workouts are known, which would undercount it
@@ -165,9 +168,6 @@ export default function TodayView() {
   // "Last week" in This week, until the next Week Summary is due
   const lastWeek = user?.onboardedAt ? lastWeekLink({ now, timeZone, onboardedAt: user.onboardedAt }) : null;
   const openWeekSummary = (monday: string) => router.push({ pathname: "/week-summary", params: { monday } });
-  // The Activities likewise, for the Rest Day and the Day Summary only: they never count as trained, towards This week
-  // or the Weekly Streak
-  const allActivities = withPending(pendingActivities, workouts ? activities : null);
   const restDayReason = todayRestDay(plan, all, now, daysPerWeek, allActivities);
   const finished = finishedToday(all, now);
   const offer =

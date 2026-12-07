@@ -6,13 +6,15 @@ import { Text } from "@/components/text";
 import { timeStat, volumeLabel, weekDatesLabel } from "@/features/workouts/format";
 import { radii, spacing, useTheme } from "@/theme";
 import type { TodayState } from "../today-status";
+import { conditioningBar } from "../week-summary-card";
 import { DayCircles } from "./day-circles";
+import { Bar } from "./week-summary-card";
 import { useWeightUnit } from "@/features/user/current-user-provider";
 
 const workoutsLabel = (n: number) => `${n} ${n === 1 ? "Workout" : "Workouts"}`;
 
-// This week so far: Workouts done against days per week, the week's Sets, Volume and Time, the days trained, and a
-// link to last week's Week Summary. Offline only the Pending Workouts are known, so the stats would be wrong and give way to a note
+// This week so far: Workouts done against days per week, the week's Sets, Volume and Time, its Conditioning Minutes
+// with any Activities, the days trained, and a link to last week's Week Summary. Offline only the Pending Workouts are known, so the stats would be wrong and give way to a note
 export function ThisWeekSection({
   week,
   state,
@@ -66,6 +68,8 @@ export function ThisWeekSection({
           )}
         </View>
       </View>
+      {/* Offline only the Pending Activities are known, so the Conditioning Minutes would be short (#99) */}
+      {week.conditioning && state !== "offline" ? <Bar {...conditioningBar(week.conditioning)} /> : null}
       <DayCircles days={week.days} />
       {onLastWeek ? (
         // A plain link, as Today's "See workout ›", with no grey row around it now the streak has left it

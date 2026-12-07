@@ -53,11 +53,21 @@ function averageBar(label: string, average: WeekAverage, unit: string): WeekSumm
   };
 }
 
+// A week's Conditioning Minutes against their budget (spec #246 story 36), on the Week Summary card and Today's week
+export function conditioningBar({ minutes, budget }: NonNullable<WeekSummary["conditioning"]>): WeekSummaryBar {
+  return {
+    label: "Conditioning Minutes",
+    value: `${wholeNumber(minutes)} of ${budget}`,
+    fill: share(minutes, budget),
+    tone: minutes >= budget ? "success" : "accent",
+  };
+}
+
 // The Week Summary card's bars (prototype variant C), in order: Workouts done against planned, average kcal and
-// protein against their ranges, the Weekly Budget met, and the Goal Check's verdict and rate (spec #226 story 38). A
-// part the week has no data for has no bar
+// protein against their ranges, the Weekly Budget met, the Conditioning Minutes, and the Goal Check's verdict and rate
+// (spec #226 story 38). A part the week has no data for has no bar
 export function weekSummaryBars(summary: WeekSummary): WeekSummaryBar[] {
-  const { workouts, kcal, protein, weeklyBudget, deload, goalCheck } = summary;
+  const { workouts, kcal, protein, weeklyBudget, deload, conditioning, goalCheck } = summary;
   const bars: WeekSummaryBar[] = [
     {
       label: "Workouts",
@@ -80,6 +90,7 @@ export function weekSummaryBars(summary: WeekSummary): WeekSummaryBar[] {
       tone: "accent",
     });
   }
+  if (conditioning) bars.push(conditioningBar(conditioning));
   if (goalCheck) {
     const { verdict, percentPerWeek } = goalCheck;
     bars.push({
