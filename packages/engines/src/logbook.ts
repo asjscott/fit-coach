@@ -37,6 +37,7 @@ import {
 } from "./equipment";
 import { isRecoveryWorkout, recoveryWorkoutFor, trainingWorkouts, type RecoveryExercise } from "./recovery-workout";
 import { previousSets } from "./training-summaries";
+import { CARRY_SECONDS } from "./working-levels";
 
 // Strings by key: SQLite on the phone, localStorage on web, a Map in tests
 export type DeviceStorage = {
@@ -135,10 +136,16 @@ const LOAD_TYPE_OF_TARGET: Record<SetTarget["unit"], LoadType> = {
   band: "external",
   reps: "bodyweight",
   seconds: "timed",
+  carry: "carried",
 };
 
 const plannedLoadType = ({ slug, target }: PlannedExercise) =>
   exerciseBySlug(slug)?.loadType ?? LOAD_TYPE_OF_TARGET[target.unit];
+
+// A plan built before carries were timed (#236) prescribes a carry reps: the Workout takes its load for the fixed time,
+// so no rep count shows and the hold timer counts down
+const timedCarryTarget = (loadType: LoadType, target: SetTarget): SetTarget =>
+  loadType === "carried" && target.unit === "kg" ? { unit: "carry", kg: target.kg, seconds: CARRY_SECONDS } : target;
 
 // A Set's values from its target, or null when the target can't fill them, like a band level where kg is logged. The
 // kg is kept as it is: the phone shows it in the user's unit, and a load in pounds is on no kg step (#126)
@@ -146,6 +153,9 @@ function targetDraft(loadType: LoadType, target: SetTarget): SetValues | null {
   if (loadType === "external" && target.unit === "kg") return { kind: "external", kg: target.kg, reps: target.reps };
   if (loadType === "bodyweight" && "reps" in target) return { kind: "bodyweight", reps: target.reps };
   if (loadType === "timed" && target.unit === "seconds") return { kind: "timed", seconds: target.seconds };
+  if (loadType === "carried" && target.unit === "carry") {
+    return { kind: "carried", kg: target.kg, seconds: target.seconds };
+  }
   return null;
 }
 
@@ -364,7 +374,8 @@ export function createLogbook({
       const workoutExercises = plannedExercises.map((plannedExercise, i): InProgressWorkoutExercise => {
         const { slug, sets, target } = plannedExercise;
         const exercise = { slug, loadType: plannedLoadType(plannedExercise) };
-        return { ...newWorkoutExercise(exercise, fromServer[i], pending), planned: { sets, target } };
+        const planned = { sets, target: timedCarryTarget(exercise.loadType, target) };
+        return { ...newWorkoutExercise(exercise, fromServer[i], pending), planned };
       });
       // A superset names its partner by slug, unique in the day's Workout, and the Workout by Workout Exercise
       plannedExercises.forEach(({ supersetWith }, i) => {

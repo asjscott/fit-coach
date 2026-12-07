@@ -58,6 +58,8 @@ function maximumOf(slug: string, set: Set, bodyWeightKg: number) {
     }
     case "timed":
       return set.seconds;
+    case "carried":
+      throw new Error("A carry isn't tested in an Assessment");
   }
 }
 

@@ -36,9 +36,9 @@ import {
 import { setReading, targetReading, type SetReading } from "./library";
 
 // How a one-sided Exercise's Sets read, a Jump's and the walk's
-const oneSided: SetReading = { unilateral: true, jump: false, inMinutes: false };
-const jump: SetReading = { unilateral: false, jump: true, inMinutes: false };
-const walk: SetReading = { unilateral: false, jump: false, inMinutes: true };
+const oneSided: SetReading = { unilateral: true, jump: false, inMinutes: false, eachHand: false };
+const jump: SetReading = { unilateral: false, jump: true, inMinutes: false, eachHand: false };
+const walk: SetReading = { unilateral: false, jump: false, inMinutes: true, eachHand: false };
 
 const phone = vi.hoisted(() => ({ uses24hourClock: false as boolean | null }));
 vi.mock("expo-localization", () => ({ getCalendars: () => [phone] }));
@@ -198,6 +198,14 @@ describe("setsSummary", () => {
     expect(previousSetsLabel([walked(1200)], "kg", walk)).toBe("Last: 20 min");
   });
 
+  // #236
+  it("says a carry's load once, then its seconds, in each hand when it takes two", () => {
+    const carried = (kg: number, seconds: number): Set => ({ kind: "carried", kg, seconds, loggedAt });
+    expect(setsSummary([carried(20, 40), carried(20, 35)], "kg")).toBe("20 kg × 40, 35 s");
+    expect(setsSummary([carried(20, 40), carried(24, 30)], "kg")).toBe("20 kg × 40 s, 24 kg × 30 s");
+    expect(setsSummary([carried(20, 40)], "kg", setReading("farmers-carry"))).toBe("20 kg each hand × 40 s");
+  });
+
   it("is empty with no Sets", () => {
     expect(setsSummary([], "kg")).toBe("");
   });
@@ -315,7 +323,11 @@ describe("setTargetLabel with its Exercise's range", () => {
     ["a one-sided timed target", "side-plank", { unit: "seconds", seconds: 40 }, "40–60 s per side"],
     ["a Ballistic Exercise", "kettlebell-swing", { unit: "kg", kg: 16, reps: 8 }, "16 kg × 8"],
     ["a Jump", "box-jump", { unit: "reps", reps: 5 }, "5 contacts"],
-    ["a carry", "farmers-carry", { unit: "kg", kg: 20, reps: 8 }, "20 kg × 8"],
+    // #236: a carry is its load for a time, the load in each hand when it takes two
+    ["a two-handed carry", "farmers-carry", { unit: "carry", kg: 20, seconds: 40 }, "20 kg each hand × 40 s"],
+    ["a one-sided carry", "suitcase-carry", { unit: "carry", kg: 20, seconds: 40 }, "20 kg × 40 s per side"],
+    ["a one-weight carry", "overhead-carry", { unit: "carry", kg: 12, seconds: 40 }, "12 kg × 40 s"],
+    ["a carry planned before #236", "farmers-carry", { unit: "kg", kg: 20, reps: 8 }, "20 kg each hand × 8"],
     ["a Recovery Exercise", "cat-cow", { unit: "seconds", seconds: 45 }, "45 s"],
     ["an Exercise this app version doesn't know", "not-in-library", { unit: "reps", reps: 10 }, "10 reps"],
   ] as const)("reads %s", (_name, slug, target, label) => {
@@ -519,6 +531,7 @@ describe("describeSet", () => {
     expect(describeSet(lifted(16, 10), "kg")).toBe("16 kg × 10");
     expect(describeSet({ kind: "bodyweight", reps: 12, loggedAt }, "kg")).toBe("12 reps");
     expect(describeSet({ kind: "timed", seconds: 45, loggedAt }, "kg")).toBe("45 s");
+    expect(describeSet({ kind: "carried", kg: 20, seconds: 40, loggedAt }, "kg")).toBe("20 kg × 40 s");
   });
 
   it("reads a timed Set in seconds at every length, and the walk's in minutes (#177)", () => {

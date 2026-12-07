@@ -26,6 +26,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **The calorie offer after 3 weeks off track (#231), on the phones' Release builds:** CO1–CO4.
 - **Goal Weight (#232), on the phones' Release builds:** GT1–GT4.
 - **Workout screen fixes and warm-up (#237–#240), on the phones' Release builds:** HT7, DK1–DK3, WS1–WS9, WU1–WU7.
+- **Timed carries (#236), on the phones' Release builds, after `seed:exercises`:** TC1–TC4.
 - **Run when you next train:** S1, a full Workout with a superset, timed, resting as the timer says.
 - **🕒 Due later, while you use the app:** J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -235,7 +236,7 @@ On the installed web app on the iPhone, with the silent switch off and the volum
   - Result: Pass · Notes:
 - [x] **HT3** Stop fills in the seconds and logs nothing; they can be corrected before Log set, and the next Set starts from what was logged, then rests as usual. Cancel, in the 5 s or during the hold, leaves the seconds as they were. Starting during a rest ends the rest.
   - Result: PAss · Notes:
-- [x] **HT4** In an Assessment it counts up from 0 after the 5 s, with no sound, vibration or flash. The walk, mobility Exercises and carries have no Start timer.
+- [x] **HT4** In an Assessment it counts up from 0 after the 5 s, with no sound, vibration or flash. The walk and mobility Exercises have no Start timer (carries have one since #236: TC2).
   - Result: Pass · Notes:
 - [x] **HT5** Lock the phone, or switch apps, for part of a hold: on return the seconds are right, with no late beep. Left alone, the screen stays awake.
   - Result: Pass · Notes:
@@ -716,6 +717,19 @@ On the installed web app on the iPhone and the phones' Release builds, with the 
 - [ ] **WU6** Nothing is logged: Sets stays at 0, and History shows no warm-up rows after Finish. The top bar's clock includes the warm-up's minutes.
   - iOS: Result: · Android: Result: · Notes:
 - [ ] **WU7** Mid-warm-up, force-quit the app and reopen it: Resume workout opens on the first Exercise card, with no warm-up card. In the Exercise library the five new moves are under "Warm-up", and their page says "Warm-up"; Add exercise doesn't offer them. With VoiceOver, each move is announced.
+  - iOS: Result: · Android: Result: · Notes:
+
+## Timed carries (#236)
+
+With a carry in the Planned Workout (a farmer's carry, or a suitcase carry from Add exercise), in pounds.
+
+- [ ] **TC1** The farmer's carry's target reads "3 Sets · 40 lb each hand × 40 s", with no rep count anywhere in the Workout; a suitcase carry's reads "… × 40 s per side", an overhead carry's has neither. The Set entry asks for the load and seconds, filled with the target.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TC2** Start timer on a carry: 5 s to get ready, a countdown from 40 with a beep at 0, on until Stop, which fills in the seconds and keeps the load. A suitcase carry times each side, as a side plank does.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TC3** Finish with the carry at the prescribed load for fewer seconds: the next plan has the same load. Again at a heavier load: the next plan prescribes that load, still for 40 s. History and the Workout's detail read "40 lb each hand × 40, 35 s"; no PR, and no strength graph for it.
+  - iOS: Result: · Android: Result: · Notes:
+- [ ] **TC4** A Workout with a carry logged before this change still opens in History as "… × 8", and Previous Sets show it; a Pending Workout from before uploads.
   - iOS: Result: · Android: Result: · Notes:
 
 ## Write-up

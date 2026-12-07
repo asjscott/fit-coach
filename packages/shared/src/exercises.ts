@@ -25,8 +25,11 @@ export const Muscle = z.enum([
   "lower_back",
 ]);
 export type Muscle = z.infer<typeof Muscle>;
-export const LoadType = z.enum(["external", "bodyweight", "timed"]);
+// "carried" is a carry's: a load carried for a time (#236)
+export const LoadType = z.enum(["external", "bodyweight", "timed", "carried"]);
 export type LoadType = z.infer<typeof LoadType>;
+// Whether an Exercise of this Load Type, or a Set of this kind, has a load in kg: a weighted one or a carry
+export const isLoaded = (loadType: LoadType) => loadType === "external" || loadType === "carried";
 
 // What part of the body a Recovery Exercise loosens
 export const RecoveryArea = z.enum(["hips_and_legs", "back_and_spine", "chest_and_shoulders"]);

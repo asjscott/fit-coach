@@ -39,8 +39,10 @@ export const BODYWEIGHT_TOP_REPS = 15;
 export const TIMED_TOP_SECONDS = 60;
 // The most reps any target climbs to, such as a weighted one at the heaviest load the profile has
 export const MAX_REPS = 20;
-// A carry has no range, as its reps mean nothing; it's prescribed this many, as before ranges, and only a different
-// logged load moves it
+// A carry has no reps: it's prescribed as its load for this many seconds, a fixed dose (about 30–40 metres at a walk,
+// #236), and only a different logged load moves it. Its Working Level is still stored as kg with CARRY_REPS, which
+// mean nothing
+export const CARRY_SECONDS = 40;
 export const CARRY_REPS = 8;
 
 // A carry: its reps mean nothing, so it has no rep range and no PR

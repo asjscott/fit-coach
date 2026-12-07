@@ -26,6 +26,14 @@ export const Set = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("bodyweight"), reps: count("Reps"), rpe: rpe.optional(), loggedAt }),
   z.object({ kind: z.literal("timed"), seconds: count("Seconds"), rpe: rpe.optional(), loggedAt }),
+  // A carry's (#236): the load, per hand for a two-handed carry, carried for this many seconds
+  z.object({
+    kind: z.literal("carried"),
+    kg: z.number().positive("Weight must be more than 0"),
+    seconds: count("Seconds"),
+    rpe: rpe.optional(),
+    loggedAt,
+  }),
 ]);
 export type Set = z.infer<typeof Set>;
 

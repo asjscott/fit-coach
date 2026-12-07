@@ -18,6 +18,7 @@ export function targetRange(
   if (exercise.ballistic || exercise.recovery || isCarry(exercise)) return null;
   if (target.unit === "reps") return ladderRange(target.reps, BODYWEIGHT_TOP_REPS);
   if (target.unit === "seconds") return ladderRange(target.seconds, TIMED_TOP_SECONDS);
+  if (target.unit === "carry") return null;
   const range = repRange(exercise, target.unit);
   if (!range) return null;
   return { min: Math.min(range.min, target.reps), max: target.reps > range.max ? MAX_REPS : range.max };

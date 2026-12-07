@@ -12,6 +12,8 @@ export const SetTarget = z.discriminatedUnion("unit", [
   z.object({ unit: z.literal("reps"), reps }),
   z.object({ unit: z.literal("seconds"), seconds: z.number().int().positive() }),
   z.object({ unit: z.literal("band"), level: BandLevel, reps }),
+  // A carry's: its Working Level's load for a fixed time (#236)
+  z.object({ unit: z.literal("carry"), kg: z.number().positive(), seconds: z.number().int().positive() }),
 ]);
 export type SetTarget = z.infer<typeof SetTarget>;
 

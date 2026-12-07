@@ -19,6 +19,7 @@ export const SET_FIELDS: Record<LoadType, SetField[]> = {
   external: ["load", "reps"],
   bodyweight: ["reps"],
   timed: ["seconds"],
+  carried: ["load", "seconds"],
 };
 
 // What's typed in each field; a load in the user's unit, with its exact kg while it's as filled or stepped to, as its

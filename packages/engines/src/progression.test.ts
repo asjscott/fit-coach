@@ -621,6 +621,25 @@ describe("progressWorkingLevel: carries", () => {
     });
   });
 
+  // #236: a carry is logged as its load for seconds
+  const carried = (kg: number, seconds: number): Set => ({
+    kind: "carried",
+    kg,
+    seconds,
+    loggedAt: "2026-11-04T18:10:00.000Z",
+  });
+
+  it("moves to a different load carried for seconds, and only that", () => {
+    expect(progress(carry(20), [carried(24, 40), carried(24, 35)])).toMatchObject({
+      level: { kg: 24, reps: 8 },
+      change: { code: "new-base" },
+    });
+    expect(progress(carry(20), [carried(20, 10), carried(20, 90)])).toMatchObject({
+      level: { kg: 20, reps: 8, misses: 0 },
+      change: null,
+    });
+  });
+
   it("moves to a different load even when the last Set was RPE 10", () => {
     expect(progress(carry(20), [lifted(16, 8), lifted(16, 8, 10)])).toMatchObject({
       level: { kg: 16, reps: 8 },

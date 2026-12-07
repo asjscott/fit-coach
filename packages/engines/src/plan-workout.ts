@@ -50,7 +50,7 @@ import {
   type WeeklyBudget,
 } from "./weekly-budget";
 import { asDone } from "./working-level-sections";
-import { isSameTarget, levelTarget, workingLevelsOn } from "./working-levels";
+import { CARRY_SECONDS, isCarry, isSameTarget, levelTarget, workingLevelsOn } from "./working-levels";
 import { secondsForSets } from "./workout-length";
 
 // Always the Long version: the day's Workout cuts it to length (daysWorkout)
@@ -95,7 +95,9 @@ function targetFrom(
     case undefined:
       return null;
     case "kg":
-      return { unit: "kg", kg: level.kg, reps: level.reps };
+      return isCarry(exercise)
+        ? { unit: "carry", kg: level.kg, seconds: CARRY_SECONDS }
+        : { unit: "kg", kg: level.kg, reps: level.reps };
     case "reps":
       return { unit: "reps", reps: level.reps };
     case "seconds":
@@ -133,6 +135,7 @@ function deloadedKg(kg: number, exercise: Exercise, equipmentProfile: ProfileWit
 function deloaded(target: SetTarget, exercise: Exercise, equipmentProfile: ProfileWithLoads): SetTarget {
   switch (target.unit) {
     case "kg":
+    case "carry":
       return { ...target, kg: deloadedKg(target.kg, exercise, equipmentProfile) };
     case "reps":
     case "band":
@@ -141,6 +144,10 @@ function deloaded(target: SetTarget, exercise: Exercise, equipmentProfile: Profi
       return { ...target, seconds: deloadedSeconds(target.seconds) };
   }
 }
+
+// A target as the Working Level log records it: a carry's as its level is stored, kg with reps that mean nothing (#236)
+const asLevelTarget = (target: SetTarget, level: WorkingLevelTarget): WorkingLevelTarget =>
+  target.unit !== "carry" ? target : level.unit === "kg" ? { ...level, kg: target.kg } : level;
 
 // Each Working Level the deload week makes lighter on this profile, from its usual target to the deload's, as the
 // Working Level log records them (#215): every level the planner could prescribe, as possibleExercises finds them,
@@ -156,7 +163,7 @@ export function deloadTargets(
     const target = targetFrom(level, exercise, equipmentProfile);
     if (!target) return [];
     const from = levelTarget(level);
-    const to = deloaded(target, exercise, equipmentProfile);
+    const to = asLevelTarget(deloaded(target, exercise, equipmentProfile), from);
     return isSameTarget(from, to) ? [] : [{ slug: level.slug, from, to }];
   });
 }

@@ -125,7 +125,7 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
 - **The hold timer** (#196): `hold-timer.ts` (`@fit/engines`) works out a hold's phase, seconds and due cues from its
   description (`Hold`: lead-in, sides, target, and whether it ends on Stop or at the target), its `HoldRun` (start and
   pauses) and now, and counts no ticks. The guided flow (#195) builds on the same module. `strengthHold` gives a Workout
-  Exercise's hold, or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
+  Exercise's hold (a carry's too, #236), or null for one that isn't timed or is a Recovery Exercise, the walk included; an Assessment's has no
   target and is one hold per test. A one-sided Exercise's hold has 2 sides (#237, replacing spec #195 story 10's one
   hold), as its Set covers both: `stoppedHold` says what Stop does, Next side on side 1, which becomes a hold of its own
   (`firstSideSeconds`) with a new lead-in, counting down from side 1's seconds and on up until Stop, which fills in the
@@ -450,6 +450,15 @@ Schema: ProgressionChange (packages/shared/src/progression.ts), on WorkingLevel.
   absent = 0; every judged Workout adds 1, a step up or new base resets it); it handles RPE 10 itself so the Workout
   still counts. It still Misses. A carry (kg level with no `repRange`) moves only to a different logged load
   (`new-base`, reps kept), whatever the RPE, and never Misses.
+- **Carries are timed** (#236): Load Type `carried`, whose Sets are `{ kind: "carried", kg, seconds }`. The Working
+  Level stays kg with `CARRY_REPS` (stored levels keep their shape, and those reps mean nothing); the planner
+  prescribes it as `{ unit: "carry", kg, seconds: CARRY_SECONDS }` (40 s, no range), the deload week lightens only the
+  load, and the Working Level log keeps it in level terms (`asLevelTarget`). Workouts logged before keep their `external`
+  snapshot and kg × reps Sets, which still load, sync and move the level by load, and so does a Workout in progress at
+  the update (reps, no timer). A phone's plan from before starts its carry at the load for 40 s (`timedCarryTarget`).
+  An older app can't read a `carried` Set or a `carry` target, so the API and the app ship together. Progression reads a load from either kind of Set. `strengthHold` times a carry; `setReading`'s
+  `eachHand` labels the load of a carry with two weights "each hand". The library change needs `seed:exercises` re-run
+  for the stored collection.
 - **Beating the target** (#184, ADR 0007): a target inside the range is an aim, so when every judged Set reaches it the
   next is the lowest judged Set + 1 rep (+ 5 seconds), capped at the top of the range or ladder. A weighted or band
   target already at the top or past it is capped at 20 instead (`beatenTarget`).

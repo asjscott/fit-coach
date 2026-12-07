@@ -72,8 +72,9 @@ function moved({ level, workout }: Judgement, changes: Partial<WorkingLevel>, ch
 
 const repsOf = (set: Set) => ("reps" in set ? set.reps : 0);
 const fewestReps = (sets: readonly Set[]) => Math.min(...sets.map(repsOf));
-const lowestKg = (sets: readonly Set[]) =>
-  Math.min(...sets.map((set) => (set.kind === "external" ? set.kg : Infinity)));
+// A carry's Set has a load and no reps (#236)
+const kgOf = (set: Set) => ("kg" in set ? set.kg : undefined);
+const lowestKg = (sets: readonly Set[]) => Math.min(...sets.map((set) => kgOf(set) ?? Infinity));
 
 // Were the judged Sets lifted at the weighted level's load? Otherwise that load is a new base
 const atLevelLoad = ({ level, sets }: Judgement) => level.unit === "kg" && sameLoad(lowestKg(sets), level.kg);
@@ -186,7 +187,8 @@ const ballisticByLoad: ProgressionRule = (judgement) => {
   return moved(judgement, { kg, reps: range.max, workoutsSinceLoadUp: 0 }, { code: "load-up" });
 };
 
-// Story 63: a carry takes no part in double progression or Misses, as its reps mean nothing (isMiss never counts one).
+// Story 63: a carry takes no part in double progression or Misses, as it has no target reps, only a fixed time (#236),
+// and isMiss never counts one.
 // Only a different logged load moves it, keeping its reps, whatever the RPE; the same load just records the Workout
 const carriesMoveByLoad: ProgressionRule = (judgement) => {
   const { level, exercise, sets } = judgement;
@@ -317,9 +319,9 @@ const RULES: readonly ProgressionRule[] = [
 function judge(input: ProgressionInput): Judgement {
   const { level, workoutExercise, exercise, equipmentProfile } = input;
   const { sets } = workoutExercise;
-  if (level.unit !== "kg" || !sets.some((set) => set.kind === "external")) return { ...input, sets };
+  if (level.unit !== "kg" || !sets.some((set) => kgOf(set) !== undefined)) return { ...input, sets };
   const lowest = lowestKg(sets);
-  const atLowest = sets.filter((set) => set.kind === "external" && sameLoad(set.kg, lowest));
+  const atLowest = sets.filter((set) => sameLoad(kgOf(set) ?? Infinity, lowest));
   const prescribed = roundToLoadKg(level.kg, availableLoadsKg(exercise, equipmentProfile));
   const kg = sameLoad(lowest, prescribed) ? prescribed : level.kg;
   return { ...input, level: { ...level, kg }, sets: atLowest };

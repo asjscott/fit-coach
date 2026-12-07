@@ -210,9 +210,19 @@ describe("strengthHold", () => {
     expect(strengthHold(logged("side-plank", 30), { ...training, assessment: "single" })?.sides).toBe(1);
   });
 
-  it("isn't for the walk, other Recovery Exercises, loaded carries or reps", () => {
+  it("isn't for the walk, other Recovery Exercises or reps", () => {
     for (const slug of ["walk", "worlds-greatest-stretch"]) expect(strengthHold(logged(slug, 45), training)).toBeNull();
-    expect(strengthHold({ slug: "farmers-carry", loadType: "external" }, training)).toBeNull();
     expect(strengthHold({ slug: "push-up", loadType: "bodyweight" }, training)).toBeNull();
+  });
+
+  it("times a carry to its fixed seconds, a carry begun before #236 not at all", () => {
+    const carry = { sets: 3, target: { unit: "carry" as const, kg: 20, seconds: 40 } };
+    expect(strengthHold({ slug: "farmers-carry", loadType: "carried", planned: carry }, training)).toEqual({
+      leadInSeconds: HOLD_LEAD_IN_SECONDS,
+      sides: 1,
+      ends: "on-stop",
+      target: { min: 40 },
+    });
+    expect(strengthHold({ slug: "farmers-carry", loadType: "external" }, training)).toBeNull();
   });
 });

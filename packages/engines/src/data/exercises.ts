@@ -406,7 +406,7 @@ const Base: Exercise[] = [
     muscles: { primary: ["forearms", "traps"], secondary: ["abs", "obliques", "upper_back"] },
     equipmentOptions: [["dumbbells"], ["kettlebells"]],
     dumbbells: 2,
-    loadType: "external",
+    loadType: "carried",
     unilateral: false,
     ballistic: false,
     recovery: false,

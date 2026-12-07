@@ -7,7 +7,7 @@ A training app for its author and a few invited people. You tell the Coach what 
 ### Training
 
 **Load Type**:
-How an Exercise is measured: by external weight, by bodyweight, or by time held.
+How an Exercise is measured: by external weight, by bodyweight, by time held, or, for a carry, by a weight carried for a time.
 _Avoid_: Exercise type, measure
 
 **Exercise**:
@@ -47,7 +47,7 @@ One library Exercise as done within a particular Workout, holding the Sets the u
 _Avoid_: Logged exercise, exercise entry
 
 **Set**:
-One continuous effort of a Workout Exercise: kg and reps for a weighted Exercise, reps for a bodyweight one (contacts for a Jump), or seconds for a timed one, optionally with its RPE. For a one-sided Exercise the values are per side.
+One continuous effort of a Workout Exercise: kg and reps for a weighted Exercise, reps for a bodyweight one (contacts for a Jump), seconds for a timed one, or kg and seconds for a carry, optionally with its RPE. For a one-sided Exercise the values are per side, and for a carry with a weight in each hand the kg is each hand's. Carries logged before they were timed keep their kg and reps.
 _Avoid_: Round, attempt
 
 **RPE**:
@@ -55,7 +55,7 @@ How hard a Set felt, from 6 to 10, where 10 means no more reps were possible and
 _Avoid_: Effort, difficulty, intensity
 
 **Volume**:
-The total weight moved: kg × reps summed over weighted Sets, doubled for a one-sided Exercise. Bodyweight and timed Sets add nothing to it.
+The total weight moved: kg × reps summed over weighted Sets, doubled for a one-sided Exercise. Bodyweight, timed and carry Sets add nothing to it.
 _Avoid_: Tonnage, load, work
 
 **Previous Sets**:
@@ -117,7 +117,7 @@ How long the user wants the rests between Sets, chosen in the Next Workout sheet
 _Avoid_: Rest setting, rest preference, rest timer (for the choice)
 
 **Hold timer**:
-The full-screen clock that times a Set of a timed Exercise. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. A one-sided Exercise is timed on each side, outside an Assessment: Next side, 5 seconds to switch, then side 2 counts down from side 1's seconds and on until Stop, and the lower side is filled in, as the Set's value is per side. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
+The full-screen clock that times a Set of a timed Exercise or a carry. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. A one-sided Exercise is timed on each side, outside an Assessment: Next side, 5 seconds to switch, then side 2 counts down from side 1's seconds and on until Stop, and the lower side is filled in, as the Set's value is per side. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
 _Avoid_: Stopwatch, plank timer, rest timer (for this)
 
 **Guided flow**:
@@ -183,7 +183,7 @@ The results of one Assessment Workout, or of an old A and B: for each tested Pat
 _Avoid_: Baseline, test results, fitness test
 
 **Working Level**:
-What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and no range for a carry), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
+What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and for a carry just a load, prescribed for a fixed 40 seconds), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
 _Avoid_: Exercise state, starting load, current weight
 
 **Working Level log**:
@@ -201,7 +201,7 @@ The move from one load to the next an Equipment Profile has for one kind of equi
 _Avoid_: Increment, jump, plate step
 
 **Range**:
-The reps or seconds that are valid for a target, shown with it: "8–12", or "15+" with no top. It stretches to take in a target outside it. A fixed dose, such as a carry's or the deload week's, has none and reads as one number.
+The reps or seconds that are valid for a target, shown with it: "8–12", or "15+" with no top. It stretches to take in a target outside it. A fixed dose, such as a carry's 40 seconds or the deload week's, has none and reads as one number: "20 lb each hand × 40 s".
 _Avoid_: Rep window, bracket
 
 **Aim**:

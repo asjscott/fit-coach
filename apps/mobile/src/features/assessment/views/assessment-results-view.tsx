@@ -30,8 +30,8 @@ const ESTIMATED_CAPTIONS = {
   "typical-values": "Estimated from typical values",
 };
 
-// What a bodyweight or timed test's one Set measured
-const ONE_SET_CAPTIONS = { bodyweight: "Rep maximum", timed: "Held" } as const;
+// What a bodyweight or timed test's one Set measured; a carry is never a test, but is a Set too
+const ONE_SET_CAPTIONS = { bodyweight: "Rep maximum", timed: "Held", carried: "Carried" } as const;
 
 // "16.8 kg" Estimated maximum. A bodyweight or timed test shows its one Set: a bodyweight maximum's kg, of body
 // weight × a share, means little to the user. In the user's unit

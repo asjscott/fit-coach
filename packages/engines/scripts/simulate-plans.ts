@@ -1,6 +1,6 @@
 // Runs weeks of Workouts through the real planner: docs/research/planner-simulation.md records the results.
 // pnpm --filter @fit/engines simulate
-import type { Muscle, SetTarget, WorkoutLength } from "@fit/shared";
+import { isLoaded, type Muscle, type SetTarget, type WorkoutLength } from "@fit/shared";
 import {
   addCredits,
   builtInEquipment,
@@ -26,7 +26,10 @@ function summary(run: Run) {
     picks.filter(({ slug }) => test(slug)).reduce((sets, pick) => sets + pick.sets, 0);
   const firstIn = (slug: string) => workouts.filter(({ exercises }) => exercises[0]?.slug === slug).length;
   const allSets = setsOf(() => true);
-  const isExternal = (slug: string) => exerciseBySlug(slug)?.loadType === "external";
+  const isExternal = (slug: string) => {
+    const exercise = exerciseBySlug(slug);
+    return !!exercise && isLoaded(exercise.loadType);
+  };
 
   const credited = picks.reduce<MuscleCredits>(
     (credits, { slug, sets }) => addCredits(credits, creditsPerSet(exerciseBySlug(slug)!), sets),
