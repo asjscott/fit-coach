@@ -206,18 +206,22 @@ As settled for this milestone. Spec #176 later changed what a Miss is and how fa
 
 **Goal:** training outside the app counts.
 
-- **Manual Activities:** type (run, ride, hike, swim, sport, other), duration and effort, for today or an earlier day. Each type adds Fatigue to set Muscles (a run to quads, hamstrings and calves) from the day it was done and credits the Week Ledger, and #99's conditioning budget is built here. Half the estimated kcal is credited to the day's target. Logging one replans the Planned Workout, so "yesterday I ran 10k" changes today's.
-- **Rest Day after a hard Activity.** The Rest Day rule gains a hard Activity yesterday, so the Coach can recommend resting, not just a different Workout.
+Decided in [ADR 0012](adr/0012-activities-add-fatigue-not-sets.md). The first spec is Activities by hand and through Tell the coach; Strava is a second.
+
+- **Manual Activities:** type (run, ride, hike, swim, sport, other), duration, Effort (Easy, Moderate, Hard) and end time, for today or an earlier day, from Today's "Log activity". Each adds Fatigue to its type's Muscles and Conditioning Minutes, but no Sets to the Week Ledger; #99's conditioning budget (150 moderate-equivalent minutes a week) is built here. Until there's a Measured TDEE, half the estimated kcal is added to the day's target. Logging one replans the Planned Workout, so "yesterday I ran 10k" changes today's. It shows in History and the Day Summary but isn't a Workout.
+- **Training Load, advice only:** minutes × how hard (asked at Finish for a Workout), charted on Progress as Fitness, Recent Load and Form, with a Week Summary line when a week jumps over about 130% of the 4 before.
+- **Rest Day after a hard Activity** (Hard for 30 minutes, or any Effort for 90). The Rest Day rule gains a hard Activity yesterday, so the Coach can recommend resting, not just a different Workout.
 - **Tell the coach, for Activities.** M7's text box also turns "yesterday I ran 10k" into a dated Activity, behind the same confirm screen. This reverses the earlier plan to drop LLM parsing of Activities ([ADR 0008](adr/0008-a-few-invited-users-and-tomorrow.md)); the form still works without it.
 - **Strava import (second half).** Strava's API is free, and an Apple Watch can sync to Strava, which is the free way in for watch data.
 
-### Open for the spec
+### Open for the Strava spec
 
-- The table from Activity type and effort to Muscles and credited Sets.
-- What counts as a hard Activity for the Rest Day rule.
-- Strava: webhooks into a sleeping Render instance, or importing when the app is opened (M8 has no cron, [ADR 0009](adr/0009-summaries-on-opening-no-notifications.md)).
+- Webhooks into a sleeping Render instance, or importing when the app is opened (M8 has no cron, [ADR 0009](adr/0009-summaries-on-opening-no-notifications.md)).
+- Whether Strava's heart rate or pace replaces Effort for the Training Load.
 
-**Done when:** a week with runs or rides, logged and imported, changes the Planned Workouts as expected.
+**Done when (spec 1):** a week with runs or rides, logged by hand and through Tell the coach, changes the Planned Workouts as ADR 0012's behaviour targets say, a hard run brings a Rest Day the next day, the conditioning row and Training Load chart match the week, and the manual checks pass on both phones' Release builds. #99 (conditioning budget) is one of its tickets.
+
+**Done when (Strava):** a week of runs and rides imported from Strava does the same.
 
 ## M13 Release-lite
 
