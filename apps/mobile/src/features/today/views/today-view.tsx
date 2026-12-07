@@ -7,7 +7,6 @@ import {
   weeklyStreak,
   withPending,
 } from "@fit/engines";
-import type { RestDayReason } from "@fit/engines";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -74,16 +73,11 @@ import {
   todayPlanLine,
   todayRestDay,
   todayState,
+  restDayLine,
 } from "../today-status";
 
 // A Workout not logged live, so it doesn't look like a skip (#129)
 const LOG_PAST = "Log a past workout";
-
-const WHY_REST: Record<RestDayReason, string> = {
-  "days-per-week-reached": "You've reached your days per week.",
-  "trained-today": "You've trained today.",
-  "trained-yesterday": "You trained yesterday, and this week's Workouts still fit.",
-};
 
 // The training hub: one card for what the day calls for, then this week against the user's days per week, and the last
 // Workout. Everything about the next Workout itself is a tap away in its sheet
@@ -96,8 +90,8 @@ export default function TodayView() {
   const [pastSheetIsOpen, setPastSheetIsOpen] = useState(false);
   const [activityIsOpen, setActivityIsOpen] = useState(false);
   const { resumeWorkout, forgotten, setForgotten } = useResumeWorkout();
-  const { isLoaded, isStale, pending, syncing } = logbook;
-  const { workouts, error } = useHistory();
+  const { isLoaded, isStale, pending, pendingActivities, syncing } = logbook;
+  const { workouts, activities, error } = useHistory();
   const serverNotAnswering = useServerNotAnswering();
   const { user } = useCurrentUser();
   const daysPerWeek = user?.profile.daysPerWeek;
@@ -171,7 +165,10 @@ export default function TodayView() {
   // "Last week" in This week, until the next Week Summary is due
   const lastWeek = user?.onboardedAt ? lastWeekLink({ now, timeZone, onboardedAt: user.onboardedAt }) : null;
   const openWeekSummary = (monday: string) => router.push({ pathname: "/week-summary", params: { monday } });
-  const restDayReason = todayRestDay(plan, all, now, daysPerWeek);
+  // The Activities likewise, for the Rest Day and the Day Summary only: they never count as trained, towards This week
+  // or the Weekly Streak
+  const allActivities = withPending(pendingActivities, workouts ? activities : null);
+  const restDayReason = todayRestDay(plan, all, now, daysPerWeek, allActivities);
   const finished = finishedToday(all, now);
   const offer =
     dismissed === undefined
@@ -195,6 +192,7 @@ export default function TodayView() {
           now,
           timeZone,
           workouts: all,
+          activities: allActivities,
           historyLoaded: state !== "offline",
           day,
           restDayToday: restDayReason,
@@ -309,11 +307,7 @@ export default function TodayView() {
         </TodayCard>
       ) : null}
       {card === "rest" && restDayReason ? (
-        <TodayCard
-          tone="quiet"
-          headline="Rest today."
-          line={`${WHY_REST[restDayReason]} You can still train if you want to.`}
-        >
+        <TodayCard tone="quiet" headline="Rest today." line={restDayLine(restDayReason, allActivities, now)}>
           {today ? <TodayCardLink label={nextWorkout("Train anyway")} color="text" onPress={openSheet} /> : null}
           <RecoveryLinks color="text" onMobility={handleMobility} onWalkAndMobility={handleWalkAndMobility} />
           {connectNote ? <Text color="muted">{connectNote}</Text> : null}
