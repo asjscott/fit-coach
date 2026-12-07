@@ -2,7 +2,7 @@ import type { Exercise, InjuryTag, Muscle, RecoveryArea } from "@fit/shared";
 import { z } from "zod";
 import { exerciseBySlug } from "./data/exercises";
 import type { ProfileWithLoads } from "./equipment";
-import { muscleFatigue, type FatigueWorkout } from "./fatigue";
+import { muscleFatigue, type FatigueActivity, type FatigueWorkout } from "./fatigue";
 import {
   byLikeness,
   isHold,
@@ -52,6 +52,8 @@ export type MobilityOptions = {
   focus: MobilityFocus;
   // As many recent Workouts as the phone knows: none offline, for a balanced choice (ADR 0001)
   workouts: readonly FatigueWorkout[];
+  // The Activities the phone knows, Pending ones included: they tire Muscles as they do for the planner (#248)
+  activities?: readonly FatigueActivity[];
   injuries: readonly InjuryTag[];
   equipmentProfile: ProfileWithLoads;
   // The last Mobility's, to vary from
@@ -73,6 +75,7 @@ export function mobilityWorkout({
   minutes,
   focus,
   workouts,
+  activities = [],
   injuries,
   equipmentProfile,
   lastExercises,
@@ -85,7 +88,7 @@ export function mobilityWorkout({
   const setsEach = minutes === 30 ? MOST_SETS : 1;
   const most = minutes * 60 + MOST_OVER_SECONDS;
 
-  const fatigue = muscleFatigue(workouts, now);
+  const fatigue = muscleFatigue(workouts, now, activities);
   const mostTired = Math.max(0, ...Object.values(fatigue));
   const muscleHolds = new Map<Muscle, number>();
   const areaHolds = new Map<RecoveryArea, number>();
