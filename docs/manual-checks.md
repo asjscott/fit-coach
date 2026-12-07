@@ -32,7 +32,7 @@ The iOS simulator run on 7 Dec covered most of these: results are on each check.
 4. **FA3:** an Activity from an earlier day holds back what it did at 8 am, all day, so the holds last as long as the Rest Day card does.
 5. **RA4:** the Rest Day and the Day Summary's foot pick a day's Activities by their date, as the receipt does.
 6. **TL4:** Fitness and Recent Load start at the first day's load rather than from zero, so a steady user's Form sits near zero. Recheck the numbers: they've all changed.
-7. **RA1:** not changed. Today reloads on each visit and when the app comes to the front, as Progress does; an edit made elsewhere while Today is open shows on the next visit.
+7. **RA1:** Today also has pull-to-refresh, reloading everything a visit does: pull it down after editing an Activity from elsewhere.
 8. **TJ1:** the jump line and the targets-change line end with a full stop.
 9. **Nits:** History with nothing in it says "Nothing yet. Finished Workouts and logged Activities show up here."; deleting an Activity asks first, in the sheet, as deleting a Workout does; TL5 says Progress reloads when you open the tab; a Mobility Finish says "Left out, not done:".
 10. **History's and This week's rings** are green once the week's target is met, as the Week Summary card's is. **Goal Check's week:** not changed, and not new on this branch. It names the earliest of the last 3 weeks with no Weigh-in (Workouts don't count), which for a new account can be a week before it started. Decide what it should say.

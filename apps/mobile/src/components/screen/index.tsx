@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
-import { Keyboard, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { spacing, useTheme } from "@/theme";
 import { KeyboardAvoidingView } from "../keyboard-avoiding-view";
@@ -16,6 +25,8 @@ export type ScreenProps = {
   // Drop "top" on screens that show a navigation header
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
+  // Pull-to-refresh on a screen that scrolls, from usePullToRefresh
+  pullToRefresh?: { refreshing: boolean; refresh: () => void } | null;
 };
 
 // Page wrapper: theme background, safe areas, standard padding and keyboard handling
@@ -26,13 +37,28 @@ export function Screen({
   padded = true,
   edges = ["top", "bottom"],
   contentStyle,
+  pullToRefresh,
 }: ScreenProps) {
   const { colors } = useTheme();
   const content = [padded && styles.padded, contentStyle];
 
   const body =
     scroll === "screen" ? (
-      <KeyboardAwareScrollView contentContainerStyle={[styles.scrollContent, content]}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={[styles.scrollContent, content]}
+        // A pull needs the scroll view to bounce on iOS
+        bounces={!!pullToRefresh}
+        refreshControl={
+          pullToRefresh ? (
+            <RefreshControl
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={pullToRefresh.refresh}
+              tintColor={colors.muted}
+              colors={[colors.accent]}
+            />
+          ) : undefined
+        }
+      >
         {children}
       </KeyboardAwareScrollView>
     ) : scroll === "content" || Platform.OS === "web" ? (

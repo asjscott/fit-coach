@@ -14,6 +14,7 @@ import { useServerNotAnswering } from "@/api";
 import { Divider } from "@/components/divider";
 import { LoadingButton } from "@/components/loading-button";
 import { Screen } from "@/components/screen";
+import { usePullToRefresh } from "@/contexts/pull-to-refresh";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useChosenTests } from "@/features/assessment/hooks/use-chosen-tests";
@@ -110,6 +111,7 @@ export default function TodayView() {
   const weekSummary = useWeekSummaryCard();
   useRefreshHistory();
   useRenderOnForeground();
+  const pullToRefresh = usePullToRefresh();
 
   const plan = todayPlan({
     isLoaded,
@@ -216,7 +218,7 @@ export default function TodayView() {
   const reasonLines = planReasonLines(plannedWorkout?.reasons, now);
 
   return (
-    <Screen scroll="screen" edges={["top"]}>
+    <Screen scroll="screen" edges={["top"]} pullToRefresh={pullToRefresh}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: spacing[3] }}>
         <Text size="sm" weight="semiBold" color="muted">
           {now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
