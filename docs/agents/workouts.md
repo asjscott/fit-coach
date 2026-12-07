@@ -325,9 +325,11 @@ planWorkout (packages/engines/src/plan-workout.ts): pure, only the server calls 
   │  the rep cap and variety cap guards. Their order settles a tie: last week's first, then longest Sets, then slug
   ├─ Week Ledger (week-ledger.ts): weekLedger, recalculated from logged Sets; mondayOf is the server's week
   ├─ Weekly Budget (weekly-budget.ts): DOSES, DAYS_SCALE and the limits, weeklyBudget, fillOrder
-  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt; FATIGUE_HOURS and FATIGUE_LIMIT
-  │  sit with the budget's tables. A tired primary Muscle leaves its Exercises out until nothing else helps the
-  │  budget, and planWorkout returns the Muscles it held back (heldBack, not stored)
+  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt and each Activity's endedAt (#248:
+  │  PER_HALF_HOUR, the ADR 0012 table as tuned by the behaviour targets in routes/activities.test.ts; never pin
+  │  its values). FATIGUE_HOURS and FATIGUE_LIMIT sit with the budget's tables. A tired primary Muscle leaves its
+  │  Exercises out until nothing else helps the budget, and planWorkout returns the Muscles it held back (heldBack,
+  │  not stored). Activities never reach weekLedger. The Mobility Workout reads the same muscleFatigue
   ├─ scoreExercise (plan-score.ts): every tilt, in one place
   └─ withAlternatives (alternative-exercises.ts): each Exercise's options for Full gym and Bodyweight only, saved in
      the plan. What's possible stays; only what's pickable stands in. Both built-ins are builtInEquipment in
