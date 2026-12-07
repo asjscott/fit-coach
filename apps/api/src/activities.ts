@@ -99,6 +99,12 @@ export async function findActivitiesSince(clerkUserId: string, since: Date): Pro
   return docs.map(toActivity);
 }
 
+// The user's Activities on these local dates, whenever they ended: for the days' calorie targets (#250)
+export async function findActivitiesOn(clerkUserId: string, dates: readonly string[]): Promise<Activity[]> {
+  const docs = await activities.find({ clerkUserId, date: { $in: [...dates] } }).toArray();
+  return docs.map(toActivity);
+}
+
 // Deletes the user's Activity; false when it isn't theirs or doesn't exist. No marker is kept (ADR 0001)
 export async function deleteActivity(clerkUserId: string, id: string) {
   const { deletedCount } = await activities.deleteOne({ clerkUserId, id });

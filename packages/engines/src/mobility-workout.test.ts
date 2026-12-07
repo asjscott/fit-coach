@@ -90,6 +90,17 @@ describe("mobilityWorkout", () => {
     expect(loosens(slugs({ workouts: trained("push-up", 6) })[0], "chest")).toBe(true);
   });
 
+  // #248: an Activity's Fatigue is the planner's, so a hard run leaves the legs to loosen first
+  it("leans to the Muscles an Activity left tired", () => {
+    const run = { id: "run", type: "run", minutes: 60, effort: "hard", endedAt: loggedAt } as const;
+
+    const quads = (changes: Partial<MobilityOptions>) => slugs(changes).filter((slug) => loosens(slug, "quads")).length;
+
+    expect(loosens(slugs({ activities: [run] })[0], "quads")).toBe(true);
+    expect(quads({ activities: [run] })).toBeGreaterThan(quads({}));
+    expect(slugs({ activities: [{ ...run, type: "other" }] })).toEqual(slugs());
+  });
+
   it("forgets training from over two days ago", () => {
     expect(slugs({ workouts: trained("goblet-squat", 6), now: new Date("2026-11-07T12:00:00.000Z") })).toEqual(slugs());
   });

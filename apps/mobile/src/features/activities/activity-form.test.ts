@@ -1,6 +1,14 @@
 import type { Activity } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { activityAnswers, activityLine, draftOf, newActivityDraft, withDay, withEndTime } from "./activity-form";
+import {
+  activityAnswers,
+  activityKcalLine,
+  activityLine,
+  draftOf,
+  newActivityDraft,
+  withDay,
+  withEndTime,
+} from "./activity-form";
 
 // 8:30 pm on Tuesday 24 November 2026, on the phone's clock, in the phone's timezone, which the server's days follow
 const now = new Date(2026, 10, 24, 20, 30);
@@ -121,5 +129,23 @@ describe("activityLine", () => {
     expect(activityLine({ ...run, type: "sport", name: "Football", effort: "hard", minutes: 90 })).toBe(
       "Football · 90 min · Hard",
     );
+  });
+});
+
+// Spec #246 stories 33 and 34, #250: an Activity's estimated kcal, from the latest Weigh-in, in History and its sheet
+describe("activityKcalLine", () => {
+  const draft = { ...newActivityDraft(now, timeZone), minutes: "45", effort: "moderate" as const };
+
+  // A Moderate run (Compendium 12050, 9.3 METs) of 45 minutes at 80 kg: (9.3 − 1) × 80 × ¾ = 498 kcal
+  it("estimates an Activity's kcal net of resting, from the body weight", () => {
+    expect(activityKcalLine(draft, 80)).toBe("498 kcal");
+    expect(activityKcalLine({ type: "run", minutes: 90, effort: "moderate" }, 100)).toBe("1,245 kcal");
+  });
+
+  it("has none until the minutes and Effort are given, or without a weight", () => {
+    expect(activityKcalLine({ ...draft, minutes: "" }, 80)).toBeNull();
+    expect(activityKcalLine({ ...draft, minutes: "0" }, 80)).toBeNull();
+    expect(activityKcalLine({ ...draft, effort: null }, 80)).toBeNull();
+    expect(activityKcalLine(draft, undefined)).toBeNull();
   });
 });

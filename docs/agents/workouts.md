@@ -57,6 +57,19 @@ Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, Activitie
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Conditioning Minutes (#99): conditioningMinutes and CONDITIONING_BUDGET (150) in packages/engines/src/weekly-budget.ts,
+  by each Activity's local date; the Week Summary's optional conditioning part (weekSummary, loaded in
+  apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for Today's week, which passes
+  withPending(pendingActivities, activities); shown with conditioningBar (features/today/week-summary-card.ts)
+Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { proposals (foods), activities
+  (ActivityProposal: minutes and Effort with `guessed`, an optional local endTime) } from one Gemini call
+  (apps/api/src/food-sources/gemini.ts). The confirm sheet turns each into an ActivityDraft
+  (tell-the-coach/activity-proposal.ts), checks it with activityAnswers and logs it with the Logbook's logActivity
+Activity kcal (#250, ADR 0012): activityKcal and its Compendium MET table in packages/engines/src/activity-kcal.ts;
+  activityKcalLine (activity-form.ts) shows it in History and the sheet from the profile's weight. The day's target adds
+  kcalForActivities (half, to 10 kcal) at read time in apps/api/src/daily-targets.ts (dayTargetsOn, over
+  findActivitiesOn) while the kept day says onActivityLevel; Day.kcalForActivities lets the Day Summary give tomorrow's
+  target without today's Activities
 Training Load (#252, ADR 0012, advice only): Workout.howHard (0–10, optional) from Finish's HowHardQuestion through
   the Logbook's finish({ …, howHard }); the rules in packages/engines/src/training-load.ts (workoutLoad: minutes start
   to end × howHard, 5 when absent, 2 for a Recovery Workout; activityLoad by Effort 3/5/7; dailyLoads by local date;
@@ -331,9 +344,11 @@ planWorkout (packages/engines/src/plan-workout.ts): pure, only the server calls 
   │  the rep cap and variety cap guards. Their order settles a tie: last week's first, then longest Sets, then slug
   ├─ Week Ledger (week-ledger.ts): weekLedger, recalculated from logged Sets; mondayOf is the server's week
   ├─ Weekly Budget (weekly-budget.ts): DOSES, DAYS_SCALE and the limits, weeklyBudget, fillOrder
-  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt; FATIGUE_HOURS and FATIGUE_LIMIT
-  │  sit with the budget's tables. A tired primary Muscle leaves its Exercises out until nothing else helps the
-  │  budget, and planWorkout returns the Muscles it held back (heldBack, not stored)
+  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt and each Activity's endedAt (#248:
+  │  PER_HALF_HOUR, the ADR 0012 table as tuned by the behaviour targets in routes/activities.test.ts; never pin
+  │  its values). FATIGUE_HOURS and FATIGUE_LIMIT sit with the budget's tables. A tired primary Muscle leaves its
+  │  Exercises out until nothing else helps the budget, and planWorkout returns the Muscles it held back (heldBack,
+  │  not stored). Activities never reach weekLedger. The Mobility Workout reads the same muscleFatigue
   ├─ scoreExercise (plan-score.ts): every tilt, in one place
   └─ withAlternatives (alternative-exercises.ts): each Exercise's options for Full gym and Bodyweight only, saved in
      the plan. What's possible stays; only what's pickable stands in. Both built-ins are builtInEquipment in

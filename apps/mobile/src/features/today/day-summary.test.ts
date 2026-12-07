@@ -1,12 +1,22 @@
 import type { Set } from "@fit/shared";
 import { describe, expect, it } from "vitest";
-import { daySummary, foodRows, tomorrowCard, tomorrowLine, workoutRow, type DaySummaryInput } from "./day-summary";
+import {
+  activityRows,
+  daySummary,
+  foodRows,
+  tomorrowCard,
+  tomorrowLine,
+  workoutRow,
+  type DaySummaryActivity,
+  type DaySummaryInput,
+} from "./day-summary";
 
 const targets = { kcal: 2980, proteinG: 160, fatG: 90, carbsG: 330, fibreG: 30, waterMl: 2500 };
 const totals = { kcal: 2900, proteinG: 170, fatG: 80, carbsG: 300, fibreG: 25 };
 const entry = { id: "e1" } as never;
 const loggedDay = {
   targets,
+  kcalForActivities: 0,
   totals,
   meals: [
     { meal: "breakfast" as const, entries: [entry] },
@@ -18,6 +28,7 @@ const input = (overrides: Partial<DaySummaryInput>): DaySummaryInput => ({
   now: new Date(),
   timeZone: "UTC",
   workouts: [],
+  activities: [],
   day: loggedDay,
   historyLoaded: true,
   restDayToday: null,
@@ -143,6 +154,43 @@ describe("daySummary: the Workout", () => {
   });
 });
 
+describe("daySummary: Activities", () => {
+  const activity = (fields: Partial<DaySummaryActivity> & Pick<DaySummaryActivity, "date" | "endedAt">) => ({
+    type: "run" as const,
+    minutes: 45,
+    effort: "moderate" as const,
+    ...fields,
+  });
+  const run = activity({ date: "2026-11-25", endedAt: local(25, 7) });
+
+  it("has a line for each of the day's Activities, a sport by its name, in the order they ended", () => {
+    const football = activity({
+      type: "sport",
+      name: "Football",
+      minutes: 90,
+      effort: "hard",
+      date: "2026-11-25",
+      endedAt: local(25, 18),
+    });
+    const summary = evenings({ activities: [football, run] });
+    expect(summary && activityRows(summary.activities)).toEqual([
+      { label: "✅ Run", detail: "45 min · Moderate" },
+      { label: "✅ Football", detail: "90 min · Hard" },
+    ]);
+  });
+
+  it("leaves out another day's Activities", () => {
+    const yesterday = activity({ date: "2026-11-24", endedAt: local(24, 18) });
+    expect(evenings({ activities: [yesterday, run] })?.activities).toEqual([run]);
+  });
+
+  it("keeps an Activity apart from the Workout: no Workout yet, and the day isn't finished by it", () => {
+    const summary = evenings({ activities: [run] });
+    expect(summary?.workout).toEqual({ kind: "none" });
+    expect(summary?.finished).toBe(false);
+  });
+});
+
 describe("daySummary: food", () => {
   // The ranges for 2,980 kcal and 160 g: 2,830 to 3,130 kcal, 144 to 192 g
   const ate = (kcal: number, proteinG: number) =>
@@ -184,7 +232,9 @@ describe("daySummary: food", () => {
   });
 
   it("says no food was logged rather than showing zeros", () => {
-    const summary = evenings({ day: { targets, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } });
+    const summary = evenings({
+      day: { targets, kcalForActivities: 0, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] },
+    });
     expect(summary?.food).toBeNull();
     expect(foodRows(null)).toEqual([{ label: "○ No food logged", detail: "" }]);
   });
@@ -200,6 +250,14 @@ describe("daySummary: tomorrow", () => {
     reasons: [{ code: "behind" as const, muscles: ["chest" as const] }],
   };
   const tomorrowTargets = { kcal: 2980, proteinG: 160 };
+
+  // #250: today's target holds kcal for today's Activities (ADR 0012), which tomorrow's doesn't
+  it("reads today's raised kcal target, and leaves today's Activities out of tomorrow's", () => {
+    const runningDay = { ...loggedDay, targets: { ...targets, kcal: 3230 }, kcalForActivities: 250 };
+    const summary = evenings({ workouts: [fullBody], plannedWorkout, day: runningDay });
+    expect(summary?.food?.kcal).toEqual({ amount: 2900, target: 3230, state: "below" });
+    expect(summary?.tomorrow?.targets).toEqual(tomorrowTargets);
+  });
 
   it("is a Rest Day after training today, when this week's Workouts still fit", () => {
     const summary = evenings({ workouts: [fullBody], plannedWorkout });
@@ -262,6 +320,21 @@ describe("daySummary: tomorrow", () => {
     });
   });
 
+  it("is a Rest Day after a hard Activity today, naming it, when this week's Workouts still fit", () => {
+    const run = {
+      type: "run" as const,
+      minutes: 45,
+      effort: "hard" as const,
+      date: "2026-11-25",
+      endedAt: local(25, 7),
+    };
+    const summary = evenings({ activities: [run], plannedWorkout });
+    expect(summary?.tomorrow).toMatchObject({
+      rest: true,
+      reason: "Today's run was hard (45 min), and this week's Workouts still fit.",
+    });
+  });
+
   it("is left out with no Planned Workout or a stale one, rather than guessed", () => {
     expect(evenings({ workouts: [fullBody], plannedWorkout: null })?.tomorrow).toBeNull();
     expect(tomorrowLine(null)).toBeNull();
@@ -301,7 +374,7 @@ describe("daySummary: finished", () => {
   });
 
   it("isn't finished with no food logged", () => {
-    const noFood = { day: { targets, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } };
+    const noFood = { day: { targets, kcalForActivities: 0, totals: { ...totals, kcal: 0, proteinG: 0 }, meals: [] } };
     expect(evenings({ workouts: [fullBody], ...noFood })?.finished).toBe(false);
   });
 });

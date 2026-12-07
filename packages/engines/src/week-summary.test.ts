@@ -52,6 +52,7 @@ const input = (parts: Partial<WeekSummaryInput> = {}): WeekSummaryInput => ({
   goal: "build_muscle",
   unit: "kg",
   workouts: [],
+  activities: [],
   food: { today: "2026-11-30", firstLoggedDate: null, days: days() },
   latestAssessment: null,
   weighIn: null,

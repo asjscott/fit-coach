@@ -1,7 +1,15 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { radii, spacing, useTheme, type ColorToken } from "@/theme";
-import { foodRows, tomorrowLine, workoutRow, type DaySummary, type RangeRow, type ReceiptRow } from "../day-summary";
+import {
+  activityRows,
+  foodRows,
+  tomorrowLine,
+  workoutRow,
+  type DaySummary,
+  type RangeRow,
+  type ReceiptRow,
+} from "../day-summary";
 
 const STATE_COLORS: Record<RangeRow["state"], ColorToken> = { below: "muted", in: "success", over: "danger" };
 
@@ -20,7 +28,7 @@ function Row({ row, detailColor }: { row: ReceiptRow; detailColor: ColorToken })
   );
 }
 
-// The Day Summary as a ticked receipt of the day (prototype variant C): the Workout, then kcal and protein against
+// The Day Summary as a ticked receipt of the day (prototype variant C): the Workout and the day's Activities, then kcal and protein against
 // their ranges, with tomorrow in one line at its foot until the day is finished
 export function DaySummaryReceipt({ summary }: { summary: DaySummary }) {
   const { colors } = useTheme();
@@ -35,6 +43,9 @@ export function DaySummaryReceipt({ summary }: { summary: DaySummary }) {
         TODAY
       </Text>
       <Row row={workoutRow(summary.workout)} detailColor="muted" />
+      {activityRows(summary.activities).map((row, i) => (
+        <Row key={`activity-${i}`} row={row} detailColor="muted" />
+      ))}
       {foodRows(food).map((row, i) => (
         <Row key={row.label} row={row} detailColor={foodColors[i] ?? "muted"} />
       ))}

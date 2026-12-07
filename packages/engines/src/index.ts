@@ -1,3 +1,4 @@
+export * from "./activity-kcal";
 export * from "./alternative-exercises";
 export * from "./assess";
 export * from "./assessment-offer";

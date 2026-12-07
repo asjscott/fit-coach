@@ -36,7 +36,11 @@ export type FoodIdea = z.infer<typeof FoodIdea>;
 // GET /days/:date: everything Today's rings and the Food tab need for one local date in the user's timezone
 export const Day = z.object({
   date: LocalDate,
+  // With kcalForActivities added (ADR 0012)
   targets: DailyTargets,
+  // The kcal the day's Activities add to its targets: half their estimated kcal while the targets start from the
+  // Activity Level, 0 once they start from Measured TDEE or with no Activity
+  kcalForActivities: z.number(),
   // What the meals' Food Entries add up to, worked out whenever the day is read
   totals: Nutrients,
   // Breakfast, lunch, dinner and snacks, in that order, each with its Food Entries

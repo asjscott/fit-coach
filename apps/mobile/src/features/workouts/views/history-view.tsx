@@ -18,7 +18,7 @@ import { Screen } from "@/components/screen";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useCurrentUser, useWeightUnit } from "@/features/user/current-user-provider";
-import { activityLine } from "@/features/activities/activity-form";
+import { activityKcalLine, activityLine } from "@/features/activities/activity-form";
 import { ActivityModal, type EditedActivity } from "@/features/activities/components/activity-modal";
 import { spacing, useTheme } from "@/theme";
 import { durationLabel, recoveryWorkoutLabel, relativeDateLabel, setsLabel, volumeLabel, weekLabel } from "../format";
@@ -182,6 +182,8 @@ function WorkoutRow({ workout, now }: { workout: Row; now: Date }) {
 // When, and "Run · 45 min · Moderate"; it opens the sheet to edit or delete it. A Pending one says it's waiting to sync
 function ActivityHistoryRow({ activity, now, onPress }: { activity: ActivityRow; now: Date; onPress: () => void }) {
   const { colors } = useTheme();
+  // Its estimated kcal, from the latest Weigh-in (#250)
+  const kcal = activityKcalLine(activity, useCurrentUser().user?.profile.weightKg);
   return (
     <Pressable
       accessibilityRole="button"
@@ -195,7 +197,7 @@ function ActivityHistoryRow({ activity, now, onPress }: { activity: ActivityRow;
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Text weight="semiBold">{relativeDateLabel(activity.endedAt, now)}</Text>
-        <Text size="sm">{activityLine(activity)}</Text>
+        <Text size="sm">{kcal ? `${activityLine(activity)} · ${kcal}` : activityLine(activity)}</Text>
         {activity.isPending ? (
           <Text size="xs" weight="semiBold" color="muted">
             Waiting to sync

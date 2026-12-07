@@ -1,4 +1,4 @@
-import type { Food, FoodProposal } from "@fit/shared";
+import type { CoachProposals, Food } from "@fit/shared";
 import { geminiParse } from "./gemini";
 import { offByBarcode } from "./open-food-facts";
 import { usdaByBarcode, usdaSearch } from "./usda";
@@ -13,9 +13,10 @@ export type FoodSources = {
   // The packaged food with this barcode: Open Food Facts first, then USDA's branded foods by GTIN/UPC. Null when none
   // has it; throws when none has it and one of them couldn't be asked
   byBarcode(code: string): Promise<Food | null>;
-  // Tell the coach: the foods in the words, each dated `today` or the day before, with a meal and a portion. Saves
+  // Tell the coach: the foods in the words, each dated `today` or the day before, with a meal and a portion, and the
+  // Activities, each with its minutes and Effort (guessed when not said) and the time it ended when the words say. Saves
   // nothing. Absent when there's no parser (no Gemini key), which hides the box. Throws when it can't be reached
-  parse?(text: string, today: string): Promise<FoodProposal[]>;
+  parse?(text: string, today: string): Promise<CoachProposals>;
 };
 
 // The real sources. Without a USDA key, as in dev:local and web:signed-in, search finds nothing rather than failing,

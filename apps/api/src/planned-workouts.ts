@@ -11,6 +11,7 @@ import {
   weekOfBlock,
 } from "@fit/engines";
 import { PlannedWorkout } from "@fit/shared";
+import { findActivitiesSince } from "./activities";
 import { findLatestAssessment } from "./assessments";
 import { client, db } from "./db";
 import { findOnboardedUser, type OnboardedUser } from "./users";
@@ -65,9 +66,14 @@ async function rebuildPlannedWorkout(clerkUserId: string, user: OnboardedUser) {
 
   const now = new Date();
   const isDeloadWeek = weekOfBlock(latest.assessment, now, user.timeZone)?.deload ?? false;
-  const recent = await findWorkoutsSince(clerkUserId, new Date(now.getTime() - PLAN_LOOKBACK_MS));
+  const since = new Date(now.getTime() - PLAN_LOOKBACK_MS);
+  const [recent, activities] = await Promise.all([
+    findWorkoutsSince(clerkUserId, since),
+    findActivitiesSince(clerkUserId, since),
+  ]);
   const built = planWorkout({
     workouts: recent.map(toWorkout),
+    activities,
     now,
     timeZone: user.timeZone,
     equipmentProfile: inputs.equipmentProfile,

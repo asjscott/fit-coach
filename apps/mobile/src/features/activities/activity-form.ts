@@ -1,5 +1,13 @@
-import { loggableDates } from "@fit/engines";
-import { ActivityUpload, isNamedActivityType, type Activity, type ActivityType, type Effort } from "@fit/shared";
+import { activityKcal, loggableDates } from "@fit/engines";
+import {
+  ActivityUpload,
+  isNamedActivityType,
+  MAX_ACTIVITY_MINUTES,
+  type Activity,
+  type ActivityType,
+  type Effort,
+} from "@fit/shared";
+import { wholeNumber } from "../nutrition/format";
 import { weekdayLabel } from "../workouts/format";
 
 export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
@@ -21,6 +29,17 @@ export const EFFORT_LABELS: Record<Effort, { label: string; talkTest: string }> 
 // History's line for an Activity: "Run · 45 min · Moderate", a sport or other by its name
 export const activityLine = ({ type, name, minutes, effort }: Pick<Activity, "type" | "name" | "minutes" | "effort">) =>
   `${name ?? ACTIVITY_TYPE_LABELS[type]} · ${minutes} min · ${EFFORT_LABELS[effort].label}`;
+
+// An Activity's estimated kcal, net of resting, from the latest Weigh-in (ADR 0012): "498 kcal", whether or not they
+// add to the day's target. Null in the sheet until the minutes and Effort are given, and without a weight
+export function activityKcalLine(
+  { type, minutes, effort }: { type: ActivityType; minutes: number | string; effort: Effort | null },
+  weightKg: number | undefined,
+): string | null {
+  const count = typeof minutes === "number" ? minutes : Number(minutes.trim().replace(",", "."));
+  if (!effort || !weightKg || !(count > 0) || count > MAX_ACTIVITY_MINUTES) return null;
+  return `${wholeNumber(activityKcal({ type, minutes: count, effort }, weightKg))} kcal`;
+}
 
 // The Log activity sheet's answers as entered. endTimeChosen: the user set the end time, so a change of day keeps it
 export type ActivityDraft = {

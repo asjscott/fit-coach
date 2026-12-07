@@ -1,6 +1,7 @@
-import type { Set as LoggedSet, PreviousSets } from "@fit/shared";
+import type { Activity, Set as LoggedSet, PreviousSets } from "@fit/shared";
 import { EXERCISES } from "./data/exercises";
 import { isRecoveryWorkout, trainingWorkouts } from "./recovery-workout";
+import { CONDITIONING_BUDGET, conditioningMinutes } from "./weekly-budget";
 
 // Training summaries: pure functions that sum up Workouts for Today, History, the In-progress Workout and Finish.
 // - One Workout: workoutVolume, setCount, summarizeWorkout
@@ -148,7 +149,7 @@ export function previousSets(workouts: readonly FinishedWorkoutSets[], slug: str
 export type TrainingDay = { date: Date; trained: boolean; isToday: boolean };
 
 // This week (Monday to Sunday, local time) so far, against the user's days per week when they've set it. A Recovery
-// Workout isn't training, so it's left out
+// Workout isn't training, so it's left out, as is every Activity, which only adds Conditioning Minutes
 export type ThisWeek = {
   // Monday at midnight, local time
   start: Date;
@@ -159,9 +160,21 @@ export type ThisWeek = {
   volumeKg: number;
   sets: number;
   durationMs: number;
+  // The week's Conditioning Minutes against their budget (ADR 0012); absent with no Activities this week
+  conditioning?: { minutes: number; budget: number };
 };
 
-export function thisWeek(workouts: readonly FinishedWorkoutSets[], now: Date, daysPerWeek?: number): ThisWeek {
+// A Date's calendar date in the phone's local time, as an Activity's date is written
+const localDateString = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
+export function thisWeek(
+  workouts: readonly FinishedWorkoutSets[],
+  now: Date,
+  daysPerWeek?: number,
+  // Pending and uploaded, as withPending merges them; counted by their local date
+  activities: readonly Pick<Activity, "date" | "minutes" | "effort">[] = [],
+): ThisWeek {
   const start = weekStart(now);
   // By the calendar, so a daylight-saving change inside the week doesn't shift a day
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -178,6 +191,11 @@ export function thisWeek(workouts: readonly FinishedWorkoutSets[], now: Date, da
     week.volumeKg += summary.volumeKg;
     week.sets += summary.sets;
     week.durationMs += summary.durationMs;
+  }
+  const dates = new Set(days.map((day) => localDateString(day.date)));
+  const weekActivities = activities.filter((activity) => dates.has(activity.date));
+  if (weekActivities.length) {
+    week.conditioning = { minutes: conditioningMinutes(weekActivities), budget: CONDITIONING_BUDGET };
   }
   return week;
 }
