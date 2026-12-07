@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadJump } from "./training-load";
+import { daysFrom } from "./local-dates";
+import { loadJump, trainingLoadDays } from "./training-load";
 
 // Weeks of 2026: Monday 2 November is the week judged; the 4 before it start on 5, 12, 19 and 26 October
 const WEEK = "2026-11-02";
@@ -52,5 +53,35 @@ describe("loadJump", () => {
 
   it("is no jump in a week with no load", () => {
     expect(loadJump(loadsOn({ "2026-09-28": 1000 }), WEEK)).toBeNull();
+  });
+});
+
+// TL4: Fitness and Recent Load each start as the average of the days so far, not from zero, so a steady user's Form
+// sits near zero from the start instead of reading as overreaching while Fitness catches up
+describe("trainingLoadDays", () => {
+  // 6 weeks of 3 Workouts a week, Monday, Wednesday and Friday, each a Training Load of 300
+  const steady = new Map<string, number>();
+  for (let week = 0; week < 6; week++) {
+    for (const day of [0, 2, 4]) steady.set(daysFrom("2026-10-05", week * 7 + day), 300);
+  }
+  const days = trainingLoadDays(steady, "2026-11-15");
+
+  it("starts both averages at the first day's load, so Form starts at zero", () => {
+    expect(days[0]).toEqual({ date: "2026-10-05", load: 300, fitness: 300, recentLoad: 300, form: 0 });
+  });
+
+  it("keeps a steady user's Fitness at their average day, and Form near zero, all through", () => {
+    // 900 a week is about 128.6 a day
+    const lastWeek = days.slice(-7);
+    for (const { fitness } of lastWeek) expect(fitness).toBeGreaterThan(115);
+    for (const { fitness } of lastWeek) expect(fitness).toBeLessThan(145);
+    const averageForm = lastWeek.reduce((sum, { form }) => sum + form, 0) / lastWeek.length;
+    expect(Math.abs(averageForm)).toBeLessThan(10);
+  });
+
+  it("still takes Form below zero for a week of twice the usual load", () => {
+    const jumped = new Map(steady);
+    for (const day of [0, 2, 4]) jumped.set(daysFrom("2026-11-16", day), 600);
+    expect(trainingLoadDays(jumped, "2026-11-22").at(-1)!.form).toBeLessThan(-20);
   });
 });

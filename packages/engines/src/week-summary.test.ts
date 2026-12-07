@@ -199,7 +199,7 @@ describe("weekSummary, the targets change", () => {
       why: "changed",
       changeKcal: -120,
       measuredTdee: value(2730),
-      line: "Your targets went down 120 kcal: your data says you burn 2,730 a day",
+      line: "Your targets went down 120 kcal: your data says you burn 2,730 a day.",
     });
   });
 
@@ -207,7 +207,7 @@ describe("weekSummary, the targets change", () => {
     // Building muscle is +10%: 2,860 to 3,025 rounds to 2,860 and 3,030
     expect(
       targetsChange({ week: week(value(3100), 2600, 2750), before: { measuredTdee: value(3100) } }, "build_muscle"),
-    ).toMatchObject({ changeKcal: 170, line: "Your targets went up 170 kcal: your data says you burn 3,100 a day" });
+    ).toMatchObject({ changeKcal: 170, line: "Your targets went up 170 kcal: your data says you burn 3,100 a day." });
   });
 
   it("says Measured TDEE started being used", () => {
@@ -215,7 +215,7 @@ describe("weekSummary, the targets change", () => {
       why: "started",
       changeKcal: 150,
       measuredTdee: value(2850),
-      line: "Your targets went up 150 kcal: your data says you burn 2,850 a day",
+      line: "Your targets went up 150 kcal: your data says you burn 2,850 a day.",
     });
   });
 
@@ -223,7 +223,7 @@ describe("weekSummary, the targets change", () => {
     expect(targetsChange({ week: week(value(2600), 2600, 2600), before: null })).toMatchObject({
       why: "started",
       changeKcal: 0,
-      line: "Your targets now start from your data: it says you burn 2,600 a day",
+      line: "Your targets now start from your data: it says you burn 2,600 a day.",
     });
   });
 
@@ -232,7 +232,7 @@ describe("weekSummary, the targets change", () => {
       why: "stopped",
       changeKcal: -150,
       measuredTdee: notEnough,
-      line: "Your targets went down 150 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn",
+      line: "Your targets went down 150 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn.",
     });
   });
 
@@ -241,7 +241,7 @@ describe("weekSummary, the targets change", () => {
     expect(targetsChange({ week: week(ignored, 2400, 2400), before: { measuredTdee: value(2400) } })).toMatchObject({
       why: "stopped",
       changeKcal: 0,
-      line: "Your targets are back on your Activity Level's estimate: your data gave 1,650 a day, too far from it to trust",
+      line: "Your targets are back on your Activity Level's estimate: your data gave 1,650 a day, too far from it to trust.",
     });
   });
 
@@ -249,7 +249,7 @@ describe("weekSummary, the targets change", () => {
     expect(targetsChange({ week: week(notEnough, 2700, 2600), before: { measuredTdee: notEnough } })).toMatchObject({
       why: "back_to_estimate",
       changeKcal: -100,
-      line: "Your targets went down 100 kcal, back towards your Activity Level's estimate",
+      line: "Your targets went down 100 kcal, back towards your Activity Level's estimate.",
     });
   });
 

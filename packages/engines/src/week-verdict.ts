@@ -100,9 +100,9 @@ export function weekVerdict(week: WeekVerdictInput): WeekVerdict {
 
 const kcalWords = (kcal: number) => kcal.toLocaleString("en");
 
-// The Coach's line on what the week's Weigh-in did to the targets (spec #214 story 39): how far they moved, and why.
+// What the week's Weigh-in did to the targets (spec #214 story 39): how far they moved, and why.
 // "Your targets went down 120 kcal: your data says you burn 2,730 a day"
-export function targetsChangeLine({ why, changeKcal, measuredTdee }: Omit<TargetsChange, "line">): string {
+function targetsChangeWords({ why, changeKcal, measuredTdee }: Omit<TargetsChange, "line">): string {
   const moved = `Your targets went ${changeKcal > 0 ? "up" : "down"} ${kcalWords(Math.abs(changeKcal))} kcal`;
   if (measuredTdee.kind === "value") {
     const burn = kcalWords(measuredTdee.kcal);
@@ -119,6 +119,9 @@ export function targetsChangeLine({ why, changeKcal, measuredTdee }: Omit<Target
     : `${back}: your Weigh-ins and food no longer say what you burn`;
 }
 
+// The Coach's line on it, ending its sentence, as the Week Summary shows it as it is (TJ1)
+export const targetsChangeLine = (change: Omit<TargetsChange, "line">) => `${targetsChangeWords(change)}.`;
+
 // The Week Summary's line on a week whose Training Load jumped past the 4 weeks before's (spec #246 story 49). Advice
 // only: it never changes the plan (ADR 0012)
 export function loadJumpLine({ percent }: LoadJump): string {
@@ -126,5 +129,5 @@ export function loadJumpLine({ percent }: LoadJump): string {
     percent === null
       ? "This week's training came after 4 weeks with none"
       : `This week's Training Load was ${percent}% of your average over the 4 weeks before`;
-  return `${jump}. A jump that big is worth easing into: see how you recover before adding more`;
+  return `${jump}. A jump that big is worth easing into: see how you recover before adding more.`;
 }

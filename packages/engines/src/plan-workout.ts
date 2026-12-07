@@ -532,7 +532,7 @@ export function planWorkout(input: PlanWorkoutInput): WorkoutPlan {
   const budget = weeklyBudget(goal, daysPerWeek);
   const ledger = weekLedger(workouts, week);
   const activities = input.activities ?? [];
-  const tired = new Set(tiredMuscles(muscleFatigue(workouts, now, activities)));
+  const tired = new Set(tiredMuscles(muscleFatigue(workouts, now, activities, timeZone)));
   const isRested = ({ exercise }: Candidate) => !exercise.muscles.primary.some((muscle) => tired.has(muscle));
   const selection: Selection = {
     candidates,

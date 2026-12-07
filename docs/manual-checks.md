@@ -24,24 +24,18 @@ On the installed web app and both phones' Release builds, rebuilt from `spec/246
 
 The iOS simulator run on 7 Dec covered most of these: results are on each check. Nothing it found blocks the merge. Still for the phones: everything offline (AC5, AC6, RA2, and the offline parts of CM2 and TL5), sound and the silent switch (TP5, TP7), TA1–TA6 (with a Gemini key), AK5 (with a Measured TDEE), C5 and PG4, and the parts each partial result names.
 
-#### To fix: found on the iOS simulator, 7 Dec
+#### Fixed after the iOS simulator run, 7 Dec: recheck on the phones
 
-For another session to pick up. Each says what was seen and where to start; check it's still so before fixing.
-
-1. **AC2: Save looks dead with a future end time.** In `activities/components/activity-modal.tsx`, the end-time error only shows once every other field is valid, and it's below the fold: the sheet doesn't scroll to it. Expected: tapping Save with a future end time shows the error in view (scroll to it, or show it by Save).
-2. **AC1: the end time is hard to find.** The "Ended at" row is below the fold on the sheet with nothing to say it's there, and its label is set larger than the other labels (same file). Expected: the same label style as Minutes and Effort, and a hint that there's more below, or a layout that fits.
-3. **FA1: the recovering reason's wording.** `today/plan-reasons.ts` `dayOf` gives "today" or a weekday, never "yesterday", so the day after a run reads "recovering from Sunday". And `groupsAre` names the whole group: a run that holds back only quads reads "Legs are recovering" while RDLs, glute bridges and calf raises stay in. Expected: "yesterday", and the held-back Muscles named, not their whole group. The same code words Workout fatigue, so check the Workout case too.
-4. **FA3: the holds lapse mid-afternoon while Today still says Rest Day.** An Activity's holds run out hours after it ended, so by mid-afternoon the plan has its Exercises back, while the Rest Day card still says to rest all day. Expected: the two agree for the whole day; decide which one moves.
-5. **RA4: the foot and the receipt pick a day's Activities differently.** `today/day-summary.ts` `hardActivityRestReason` picks Activities by the local date of `endedAt`; the receipt picks by `date`. They disagree when the time zone changes (travel), or when an Activity dated yesterday ended after midnight: the foot named "Today's ride" for a ride the receipt left out. Expected: both use `date`. Low severity.
-6. **TL4: Form is negative for a steady user.** With 6 weeks of steady History, Form sat below zero the whole time (Fitness 114, Recent Load 212, Form −97), which reads as overreaching. Probably Fitness starting from zero with too little History to catch up. Expected: a steady user sits near zero. Look at how Fitness starts before there's enough History, or say on the chart why Form is low while it builds up.
-7. **RA1: Today doesn't pick up edits made elsewhere** until the app comes back to the front or is relaunched (an Activity changed from another device or the API). Check whether Today's Activities should reload on a visit, as Progress does.
-8. **TJ1: no closing full stop.** `loadJumpLine` in `packages/engines/src/week-verdict.ts` has none, and the Week Summary shows it as it is. Check the other Week Summary lines for the same thing.
-9. **Nits:**
-   - History with only Activities still says "No Workouts yet. Finished Workouts show up here." (`workouts/views/history-view.tsx`).
-   - Deleting an Activity has no confirmation. Check whether that's intended, and whether deleting a Workout asks.
-   - TL5 says to pull to refresh Progress, but there's no pull-to-refresh: it reloads when you revisit the tab. Fix the check, or add one.
-   - A Mobility Workout's Finish says "Left out, with no Sets:" for holds.
-10. **Possibly older than this branch** (not compared with `dev`): Goal Check names the wrong week ("none in the week of 12 Oct" for an account with Workouts every week; "23 Nov" for a new account); History's "Last week" ring is the accent colour for 4 of 3 Workouts while Today's card ring is green.
+1. **AC2:** a refused Save scrolls the sheet to the first wrong field, the end time included. The future end time is refused alongside the other fields' errors.
+2. **AC1:** "Ended at" and "Day" have the same label style as Minutes (in every date and time field, Finish and Tell the coach too), and the sheet's scroll bar flashes when it opens.
+3. **FA1:** the day after reads "recovering from yesterday", and only the held-back Muscles are named when a group is only partly held back: "Quads are recovering from yesterday." The same for Workouts.
+4. **FA3:** an Activity from an earlier day holds back what it did at 8 am, all day, so the holds last as long as the Rest Day card does.
+5. **RA4:** the Rest Day and the Day Summary's foot pick a day's Activities by their date, as the receipt does.
+6. **TL4:** Fitness and Recent Load start at the first day's load rather than from zero, so a steady user's Form sits near zero. Recheck the numbers: they've all changed.
+7. **RA1:** not changed. Today reloads on each visit and when the app comes to the front, as Progress does; an edit made elsewhere while Today is open shows on the next visit.
+8. **TJ1:** the jump line and the targets-change line end with a full stop.
+9. **Nits:** History with nothing in it says "Nothing yet. Finished Workouts and logged Activities show up here."; deleting an Activity asks first, in the sheet, as deleting a Workout does; TL5 says Progress reloads when you open the tab; a Mobility Finish says "Left out, not done:".
+10. **History's and This week's rings** are green once the week's target is met, as the Week Summary card's is. **Goal Check's week:** not changed, and not new on this branch. It names the earliest of the last 3 weeks with no Weigh-in (Workouts don't count), which for a new account can be a week before it started. Decide what it should say.
 
 ### Earlier, still to run on the phones
 
@@ -601,7 +595,7 @@ On the installed web app and both phones' Release builds. Advice only: nothing h
   - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes:
 - [ ] **TL4** With 4 weeks or more: today's Fitness, Recent Load and Form as big numbers (Form signed, "−14"), each with its line's colour as a key; three lines (Fitness solid in the accent, Recent Load solid in yellow, Form dashed grey) over the months, the axis going below zero for Form; the 3 months / 6 months / All switcher; and the sentence on what Form means, "Advice only: it never changes your plan."
   - iOS: Result: ⚠️ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: Everything shows as described, but Form sits below zero all along for a steady user with 6 weeks of History (114 / 212 / −97), which reads as overreaching. Fix 6.
-- [ ] **TL5** Log a 60-minute Hard run for today, then pull Progress again: Recent Load goes up more than Fitness, and Form goes down. Delete the run: they go back. Offline, Progress still shows the chart as it last loaded, under the banner.
+- [ ] **TL5** Log a 60-minute Hard run for today, then go back to Progress (it reloads each time you open the tab): Recent Load goes up more than Fitness, and Form goes down. Delete the run: they go back. Offline, Progress still shows the chart as it last loaded, under the banner.
   - iOS: Result: ✅ (simulator, 7 Dec) · Android: Result: · Web: Result: · Notes: 124 / 272 / −147 with the run, back to 114 / 212 / −97 without. There's no pull-to-refresh on Progress; it reloads when you revisit the tab. Offline part not run.
 
 ## The Week Summary's Training Load jump line (#253)

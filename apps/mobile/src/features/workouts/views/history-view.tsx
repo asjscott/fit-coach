@@ -93,7 +93,7 @@ export default function HistoryView() {
         ListEmptyComponent={
           error || isLoading ? undefined : (
             <Text color="muted" style={{ marginTop: spacing[2] }}>
-              No Workouts yet. Finished Workouts show up here.
+              Nothing yet. Finished Workouts and logged Activities show up here.
             </Text>
           )
         }
@@ -118,7 +118,14 @@ function WeekHeader({
   const count = daysPerWeek ? `${n} of ${daysPerWeek} Workouts` : `${n} ${n === 1 ? "Workout" : "Workouts"}`;
   return (
     <View style={styles.weekHeader}>
-      {daysPerWeek ? <Ring done={week.workoutCount} target={daysPerWeek} /> : null}
+      {daysPerWeek ? (
+        // Green once the week's target is met, as the Week Summary card's ring is
+        <Ring
+          done={week.workoutCount}
+          target={daysPerWeek}
+          color={week.workoutCount >= daysPerWeek ? "success" : "accent"}
+        />
+      ) : null}
       <View style={{ flex: 1 }}>
         <Text size="lg" weight="bold" accessibilityRole="header">
           {weekLabel(week.start, now)}

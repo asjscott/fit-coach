@@ -1,4 +1,5 @@
 import type { Activity } from "@fit/shared";
+import { localDateText } from "./local-dates";
 import { trainingWorkouts } from "./recovery-workout";
 import { thisWeek, type FinishedWorkoutSets } from "./training-summaries";
 
@@ -6,7 +7,7 @@ import { thisWeek, type FinishedWorkoutSets } from "./training-summaries";
 export type RestDayReason = "days-per-week-reached" | "trained-today" | "trained-yesterday" | "hard-activity-yesterday";
 
 // What the Rest Day rule reads of an Activity
-export type RestDayActivity = Pick<Activity, "minutes" | "effort" | "endedAt">;
+export type RestDayActivity = Pick<Activity, "minutes" | "effort" | "date">;
 
 // Spec #246 story 27: Hard for 30 minutes or more, or any Effort for 90 or more
 const HARD_MINUTES = 30;
@@ -18,11 +19,12 @@ const isHard = ({ minutes, effort }: RestDayActivity) =>
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-// The hard Activity that ended on the phone's local day, the longest when there are several, as the Rest Day line names
-// it; undefined with none
+// The hard Activity dated the phone's local day, the longest when there are several, as the Rest Day line names it;
+// undefined with none. By its date, as the Day Summary lists a day's Activities (RA4), not by when it ended: one past
+// midnight, or logged in another timezone, stays on its day
 export function hardActivityOn<A extends RestDayActivity>(activities: readonly A[], day: Date): A | undefined {
   return activities
-    .filter((activity) => isHard(activity) && sameDay(new Date(activity.endedAt), day))
+    .filter((activity) => isHard(activity) && activity.date === localDateText(day))
     .reduce<A | undefined>(
       (longest, activity) => (longest && longest.minutes >= activity.minutes ? longest : activity),
       undefined,

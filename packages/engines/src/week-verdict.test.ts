@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekVerdict, type WeekVerdictInput } from "./week-verdict";
+import { loadJumpLine, weekVerdict, type WeekVerdictInput } from "./week-verdict";
 
 // A full week of 3 Workouts with nothing else known
 const week = (input: Partial<WeekVerdictInput> = {}): WeekVerdictInput => ({
@@ -103,5 +103,20 @@ describe("weekVerdict", () => {
   it("keeps the sentence as it was without a verdict", () => {
     expect(weekVerdict(week({ prs: 2 })).sentence).toBe("A full week, and two PRs.");
     expect(weekVerdict(week({ deload: true })).sentence).toBe("A deload week, lighter on purpose.");
+  });
+});
+
+// TJ1: the Week Summary shows the line as it is, so it ends its sentence
+describe("loadJumpLine", () => {
+  it("says how big the jump was, ending with a full stop", () => {
+    expect(loadJumpLine({ percent: 160 })).toBe(
+      "This week's Training Load was 160% of your average over the 4 weeks before. A jump that big is worth easing into: see how you recover before adding more.",
+    );
+  });
+
+  it("says when the week came after 4 weeks with none", () => {
+    expect(loadJumpLine({ percent: null })).toBe(
+      "This week's training came after 4 weeks with none. A jump that big is worth easing into: see how you recover before adding more.",
+    );
   });
 });

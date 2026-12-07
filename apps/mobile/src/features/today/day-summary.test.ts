@@ -335,6 +335,18 @@ describe("daySummary: tomorrow", () => {
     });
   });
 
+  // RA4: picked by date, as the receipt is, so a ride dated yesterday that ended after midnight isn't today's
+  it("doesn't name an Activity dated yesterday that ended after midnight", () => {
+    const ride = {
+      type: "ride" as const,
+      minutes: 120,
+      effort: "moderate" as const,
+      date: "2026-11-24",
+      endedAt: local(25, 0, 30),
+    };
+    expect(evenings({ activities: [ride], plannedWorkout })?.tomorrow).toMatchObject({ rest: false });
+  });
+
   it("is left out with no Planned Workout or a stale one, rather than guessed", () => {
     expect(evenings({ workouts: [fullBody], plannedWorkout: null })?.tomorrow).toBeNull();
     expect(tomorrowLine(null)).toBeNull();

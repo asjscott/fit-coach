@@ -572,14 +572,14 @@ describe("GET /week-summaries/:monday, the targets change", () => {
         why: "started",
         changeKcal: 160,
         measuredTdee: value,
-        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day.",
       },
       // Landing on 2,700: 2,970 kcal
       "2026-11-30": {
         why: "changed",
         changeKcal: 160,
         measuredTdee: value,
-        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day.",
       },
       // Still 2,700, exactly 80% of days logged: nothing changed
       "2026-12-07": undefined,
@@ -588,14 +588,14 @@ describe("GET /week-summaries/:monday, the targets change", () => {
         why: "stopped",
         changeKcal: -160,
         measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 42 },
-        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn",
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn.",
       },
       // Back on the estimate, 2,406: 2,650 kcal
       "2026-12-21": {
         why: "back_to_estimate",
         changeKcal: -160,
         measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 49 },
-        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate",
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate.",
       },
     });
   });

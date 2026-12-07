@@ -81,17 +81,30 @@ export function loadJump(loads: ReadonlyMap<string, number>, monday: string): Lo
 
 const tenths = (value: number) => Math.round(value * 10) / 10 || 0;
 
-// Each day from the first with a load to today: its load and the exponentially weighted daily averages, each day
-// moving 1/42 (Fitness) and 1/7 (Recent Load) of the way to that day's load, unrounded until shown
+// An exponentially weighted daily average over this many days, from the first day with a load. Each day moves it 1/days
+// of the way to that day's load, from zero, and it's divided by the weight its days have so far (TL4): from zero
+// alone, Fitness would take months to catch up with Recent Load, so a steady user's Form would read as overreaching
+function weightedAverage(days: number) {
+  let sum = 0;
+  let weight = 0;
+  return (load: number) => {
+    sum += (load - sum) / days;
+    weight += (1 - weight) / days;
+    return sum / weight;
+  };
+}
+
+// Each day from the first with a load to today: its load and the weighted daily averages over 42 days (Fitness) and 7
+// (Recent Load), unrounded until shown
 export function trainingLoadDays(loads: ReadonlyMap<string, number>, today: string): TrainingLoadDay[] {
   const first = firstLoadDate(loads);
   const days: TrainingLoadDay[] = [];
-  let fitness = 0;
-  let recentLoad = 0;
+  const fitnessOf = weightedAverage(FITNESS_DAYS);
+  const recentLoadOf = weightedAverage(RECENT_LOAD_DAYS);
   for (let date = first; date && date <= today; date = daysFrom(date, 1)) {
     const load = loads.get(date) ?? 0;
-    fitness += (load - fitness) / FITNESS_DAYS;
-    recentLoad += (load - recentLoad) / RECENT_LOAD_DAYS;
+    const fitness = fitnessOf(load);
+    const recentLoad = recentLoadOf(load);
     days.push({
       date,
       load: tenths(load),

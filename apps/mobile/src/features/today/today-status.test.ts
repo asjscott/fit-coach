@@ -90,7 +90,12 @@ describe("todayRestDay", () => {
   });
 
   it("recommends a Rest Day after a hard Activity yesterday, logged offline", () => {
-    const run = { minutes: 45, effort: "hard" as const, endedAt: new Date(2026, 10, 3, 18).toISOString() };
+    const run = {
+      minutes: 45,
+      effort: "hard" as const,
+      date: "2026-11-03",
+      endedAt: new Date(2026, 10, 3, 18).toISOString(),
+    };
     expect(todayRestDay("connect", [], now, 3, [run])).toBe("hard-activity-yesterday");
   });
 });
@@ -102,6 +107,7 @@ describe("restDayLine", () => {
     type: "run" as const,
     minutes: 45,
     effort: "hard" as const,
+    date: "2026-11-03",
     endedAt: new Date(2026, 10, 3, 18).toISOString(),
     ...fields,
   });

@@ -246,6 +246,17 @@ describe("an Activity in the plan", () => {
     expect((await nextMorning(user)).reasons).toContainEqual(recovering("quads"));
   });
 
+  // FA3: Today says to rest all day after a hard Activity, so the holds last the whole day too
+  it("still holds back the legs that afternoon", async () => {
+    const { user } = await loggedActivity({ type: "run", minutes: 45, effort: "hard" });
+    await nextMorning(user);
+    vi.setSystemTime(new Date("2026-11-05T16:00:00Z"));
+    // Logging yoga rebuilds the plan, adding no Fatigue of its own
+    expect((await user.post("/activities", activity(1, { type: "other", name: "Yoga" }))).statusCode).toBe(201);
+
+    expect((await currentPlan(user)).reasons).toContainEqual(recovering("quads"));
+  });
+
   // Story 21: light Activities don't take over the plan
   it.each([
     ["a Moderate 45-minute run", { type: "run", minutes: 45, effort: "moderate" }],

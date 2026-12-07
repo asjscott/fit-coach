@@ -1,4 +1,12 @@
-import { muscleGroupsOf, type Muscle, type MuscleGroup, type PlanReason, type ProgressionChange } from "@fit/shared";
+import { dayBefore } from "@fit/engines";
+import {
+  MUSCLE_GROUPS,
+  muscleGroupsOf,
+  type Muscle,
+  type MuscleGroup,
+  type PlanReason,
+  type ProgressionChange,
+} from "@fit/shared";
 import { inWords } from "../../utils/in-words";
 import { exerciseName } from "../workouts/library";
 import { weekdayLabel } from "../workouts/format";
@@ -15,23 +23,47 @@ const GROUP_NAMES: Record<MuscleGroup, { name: string; plural: boolean }> = {
 // The order Today puts them in, its card showing the first
 const ORDER: PlanReason["code"][] = ["recovering", "budget-met", "behind"];
 
+// The Muscles in a group, named on their own when only some of the group is recovering
+const MUSCLE_NAMES: Partial<Record<Muscle, { name: string; plural: boolean }>> = {
+  quads: { name: "Quads", plural: true },
+  hamstrings: { name: "Hamstrings", plural: true },
+  glutes: { name: "Glutes", plural: true },
+  lats: { name: "Lats", plural: true },
+  upper_back: { name: "Upper Back", plural: false },
+};
+
+const isAre = (names: { name: string; plural: boolean }[]) =>
+  `${inWords(names.map(({ name }) => name))} ${names.length > 1 || names[0].plural ? "are" : "is"}`;
+
 // "Legs and Back are", or null when none of the Muscles is in a group
 function groupsAre(muscles: readonly Muscle[]) {
   const groups = muscleGroupsOf(muscles);
-  if (!groups.length) return null;
-  const listed = inWords(groups.map((group) => GROUP_NAMES[group].name));
-  const plural = groups.length > 1 || GROUP_NAMES[groups[0]].plural;
-  return `${listed} ${plural ? "are" : "is"}`;
+  return groups.length ? isAre(groups.map((group) => GROUP_NAMES[group])) : null;
 }
 
-// The day of a date in the user's timezone: today, or its weekday, as fatigue lasts less than a week
-const dayOf = (date: string, now: Date) =>
-  date === localDateText(now) ? "today" : weekdayLabel(new Date(`${date}T12:00:00`));
+// "Quads and Back are": a group's name when all of it is recovering, else the Muscles of it that are (FA1: a run holds
+// back quads, not hamstrings or glutes). Null when none of the Muscles is in a group
+function musclesAre(muscles: readonly Muscle[]) {
+  const names = muscleGroupsOf(muscles).flatMap((group) => {
+    const inGroup = MUSCLE_GROUPS[group].filter((muscle) => muscles.includes(muscle));
+    const whole = inGroup.length === MUSCLE_GROUPS[group].length;
+    return whole ? [GROUP_NAMES[group]] : inGroup.flatMap((muscle) => MUSCLE_NAMES[muscle] ?? []);
+  });
+  return names.length ? isAre(names) : null;
+}
+
+// The day of a date in the user's timezone: today, yesterday, or its weekday, as fatigue lasts less than a week
+function dayOf(date: string, now: Date) {
+  const today = localDateText(now);
+  if (date === today) return "today";
+  if (date === dayBefore(today)) return "yesterday";
+  return weekdayLabel(new Date(`${date}T12:00:00`));
+}
 
 function line(reason: PlanReason, now: Date) {
   switch (reason.code) {
     case "recovering": {
-      const groups = groupsAre(reason.muscles);
+      const groups = musclesAre(reason.muscles);
       return groups && `${groups} recovering from ${dayOf(reason.lastSetOn, now)}.`;
     }
     case "budget-met":

@@ -5,6 +5,8 @@ status: accepted
 # Activities add Fatigue and Conditioning Minutes, not Sets, and calories only until Measured TDEE
 
 > **Amended by #248 (Activities add Fatigue):** the Fatigue table below is where tuning started. It was tuned against the behaviour targets listed with it, which stay fixed, and two numbers moved: run quads 2 → 3 and swim lats 1.5 → 2. The table in `@fit/engines` (`PER_HALF_HOUR` in `fatigue.ts`) is current, not this record.
+>
+> **Amended after the 7 Dec manual checks:** Fitness and Recent Load are each divided by the weight their days have so far, so both start at the first day's load rather than from zero. From zero, Fitness took months to catch up and a steady user's Form sat well below zero (TL4). Once there's a long history the two are as before. And an Activity from an earlier day adds the Fatigue it had at 8 am, all day, so what it holds back doesn't lapse mid-afternoon while Today says to rest (FA3).
 
 M10 lets training done outside the app count. A run isn't leg volume in the Weekly Budget's sense, and Measured TDEE ([ADR 0010](0010-daily-targets-start-from-measured-tdee.md)) already includes the user's usual Activities, because it's worked out from intake and weight change.
 

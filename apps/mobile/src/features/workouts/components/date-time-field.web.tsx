@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { StyleSheet, View } from "react-native";
-import { FormControl, FormControlError, FormControlErrorText } from "@/components/form-control";
-import { Text } from "@/components/text";
+import { FormControl, FormControlError, FormControlErrorText, FormControlLabelText } from "@/components/form-control";
 import { fonts, fontSizes, radii, spacing, useTheme } from "@/theme";
 import { localDateText, localTimeText, withLocalDate, withLocalTime } from "../local-date-time";
 import type { DateTimeFieldProps } from "./date-time-field";
@@ -33,7 +32,7 @@ export function DateTimeField({ label, value, onChange, error, timeOnly = false 
   return (
     <FormControl isInvalid={error !== undefined}>
       <View style={styles.row}>
-        <Text weight="medium">{label}</Text>
+        <FormControlLabelText>{label}</FormControlLabelText>
         <View style={styles.inputs}>
           {timeOnly ? null : (
             <input

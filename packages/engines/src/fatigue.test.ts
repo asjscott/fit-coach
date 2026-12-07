@@ -64,3 +64,35 @@ describe("muscleFatigue", () => {
     expect(muscleFatigue([workout("w1", "not-in-this-library", 6, hoursAgo(1))], now)).toEqual({});
   });
 });
+
+// FA3: the day after a hard Activity Today says to rest all day, so its holds mustn't lapse by the afternoon. In UTC,
+// a Hard 45-minute run ending at 6 pm on Tuesday 3 November adds 6.75 to the quads, above FATIGUE_LIMIT's 4 until
+// about 1:30 pm on Wednesday
+describe("muscleFatigue with the user's timezone", () => {
+  const run = { id: "a1", type: "run", minutes: 45, effort: "hard", endedAt: "2026-11-03T18:00:00.000Z" } as const;
+  const at = (time: string) => muscleFatigue([], new Date(`2026-11-04T${time}:00.000Z`), [run], "UTC").quads;
+
+  it("reads an Activity from an earlier day as at 8 am, so it's the same all day", () => {
+    expect(at("08:00")).toBeCloseTo(6.75 * (1 - 14 / 48));
+    expect(at("06:00")).toBe(at("08:00"));
+    expect(at("16:00")).toBe(at("08:00"));
+    expect(at("23:59")).toBe(at("08:00"));
+  });
+
+  it("fades an Activity that ended today from its end, as before", () => {
+    const today = { ...run, endedAt: "2026-11-04T07:00:00.000Z" };
+    expect(muscleFatigue([], new Date("2026-11-04T19:00:00.000Z"), [today], "UTC").quads).toBeCloseTo(
+      6.75 * (1 - 12 / 48),
+    );
+  });
+
+  it("reads the morning in the user's timezone", () => {
+    // 8 am on Wednesday in New York is 1 pm UTC; the run ended at 1 pm there on Tuesday, 19 hours before
+    const fatigue = muscleFatigue([], new Date("2026-11-04T22:00:00.000Z"), [run], "America/New_York");
+    expect(fatigue.quads).toBeCloseTo(6.75 * (1 - 19 / 48));
+  });
+
+  it("reads without a timezone at now", () => {
+    expect(muscleFatigue([], new Date("2026-11-04T16:00:00.000Z"), [run]).quads).toBeCloseTo(6.75 * (1 - 22 / 48));
+  });
+});

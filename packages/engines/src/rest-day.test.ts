@@ -115,13 +115,14 @@ describe("restDay", () => {
   });
 });
 
-// An Activity ending at the given time
-const activity = (endedAt: string, minutes: number, effort: "easy" | "moderate" | "hard", id = endedAt) => ({
-  id,
-  minutes,
-  effort,
-  endedAt,
-});
+// An Activity ending at the given time, on that time's date unless another is given
+const activity = (
+  endedAt: string,
+  minutes: number,
+  effort: "easy" | "moderate" | "hard",
+  id = endedAt,
+  date = endedAt.slice(0, 10),
+) => ({ id, minutes, effort, endedAt, date });
 
 describe("restDay after an Activity", () => {
   // Monday's Workout done, so 2 of 3 left, and Friday to Sunday are free after Thursday
@@ -184,6 +185,15 @@ describe("restDay after an Activity", () => {
 });
 
 describe("hardActivityOn", () => {
+  // RA4: the Day Summary's receipt picks a day's Activities by their date, so the Rest Day line does too
+  it("goes by the Activity's date, not the day it ended on the phone's clock", () => {
+    const wednesday = new Date("2026-10-21T12:00:00-07:00");
+    const pastMidnight = activity("2026-10-22T00:30:00-07:00", 120, "moderate", "ride", "2026-10-21");
+    const travelled = activity("2026-10-21T23:00:00-07:00", 60, "hard", "run", "2026-10-22");
+    expect(hardActivityOn([pastMidnight], wednesday)).toBe(pastMidnight);
+    expect(hardActivityOn([travelled], wednesday)).toBeUndefined();
+  });
+
   it("finds the day's hard Activity, the longest when there are several", () => {
     const wednesday = new Date("2026-10-21T12:00:00-07:00");
     const easy = activity("2026-10-21T07:00:00-07:00", 30, "easy");

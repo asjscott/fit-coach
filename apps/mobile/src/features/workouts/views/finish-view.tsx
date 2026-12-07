@@ -148,7 +148,9 @@ export default function FinishView() {
       ))}
       {leftOut.length > 0 && (
         <Text size="sm" color="muted" style={styles.leftOut}>
-          Left out, with no Sets: {leftOut.map((we) => exerciseName(we.slug)).join(", ")}
+          {/* A Mobility Workout's holds aren't Sets to the user */}
+          {asksHowHard ? "Left out, with no Sets:" : "Left out, not done:"}{" "}
+          {leftOut.map((we) => exerciseName(we.slug)).join(", ")}
         </Text>
       )}
       <View style={styles.footer}>

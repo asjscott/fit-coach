@@ -1,4 +1,4 @@
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, type ComponentRef, type ReactNode, type Ref } from "react";
 import {
   Modal as RNModal,
   Pressable,
@@ -69,7 +69,8 @@ export function ModalCloseButton({ children }: { children?: ReactNode }) {
   );
 }
 
-export function ModalBody(props: ScrollViewProps) {
+// A ref lets a sheet scroll itself, as Log activity does to a field it refuses
+export function ModalBody(props: ScrollViewProps & { ref?: Ref<ComponentRef<typeof ScrollView>> }) {
   return <ScrollView bounces={false} showsVerticalScrollIndicator={false} {...props} />;
 }
 

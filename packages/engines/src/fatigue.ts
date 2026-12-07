@@ -1,6 +1,7 @@
 import { isTrainingExercise, type Activity, type ActivityType, type Effort, type Muscle } from "@fit/shared";
 import { exerciseBySlug } from "./data/exercises";
-import { addCredits, creditsPerSet, type MuscleCredits } from "./week-ledger";
+import { startOfLocalDate } from "./local-dates";
+import { addCredits, creditsPerSet, localDateOf, type MuscleCredits } from "./week-ledger";
 import { FATIGUE_HOURS, FATIGUE_LIMIT } from "./weekly-budget";
 
 const FATIGUE_MS = FATIGUE_HOURS * 3_600_000;
@@ -61,21 +62,29 @@ export function activityCredits({ type, minutes, effort }: FatigueActivity): Mus
 // after FATIGUE_HOURS
 const fatigueLeft = (from: string, now: Date) => Math.min(1, 1 - (now.getTime() - Date.parse(from)) / FATIGUE_MS);
 
+// The hour of the day an Activity from an earlier day is read at, given the user's timezone
+const ACTIVITY_READ_HOUR = 8;
+
 // Each Muscle's fatigue from logged Sets, credited as in the Week Ledger, and from Activities (ADR 0012), which credit
 // no Sets to the Ledger: in full now, fading in a straight line to nothing after FATIGUE_HOURS. A Muscle with none is
-// absent. An Activity passed twice counts once
+// absent. An Activity passed twice counts once. Given the user's timezone, an Activity that ended before today is read
+// as at 8 am today, so what it holds back stays the same all day, as the Rest Day after a hard one does (FA3)
 export function muscleFatigue(
   workouts: readonly FatigueWorkout[],
   now: Date,
   activities: readonly FatigueActivity[] = [],
+  timeZone?: string,
 ): MuscleCredits {
   let fatigue: MuscleCredits = {};
   for (const { exercise, loggedAt } of creditingSets(workouts)) {
     const left = fatigueLeft(loggedAt, now);
     if (left > 0) fatigue = addCredits(fatigue, creditsPerSet(exercise), left);
   }
+  const today = timeZone && startOfLocalDate(localDateOf(now, timeZone), timeZone);
+  const morning = today && new Date(today.getTime() + ACTIVITY_READ_HOUR * 3_600_000);
   for (const activity of new Map(activities.map((activity) => [activity.id, activity])).values()) {
-    const left = fatigueLeft(activity.endedAt, now);
+    const earlierDay = today && Date.parse(activity.endedAt) < today.getTime();
+    const left = fatigueLeft(activity.endedAt, earlierDay && morning ? morning : now);
     if (left > 0) fatigue = addCredits(fatigue, activityCredits(activity), left);
   }
   return fatigue;

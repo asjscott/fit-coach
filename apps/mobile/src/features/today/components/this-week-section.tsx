@@ -39,7 +39,7 @@ export function ThisWeekSection({
     <View style={{ gap: spacing[4] }}>
       <View style={styles.tiles}>
         <View style={tile}>
-          {target ? <Ring done={done} target={target} size={52} /> : null}
+          {target ? <Ring done={done} target={target} size={52} color={done >= target ? "success" : "accent"} /> : null}
           <Text size="sm" weight="semiBold">
             {target ? `${done} of ${target} Workouts` : workoutsLabel(done)}
           </Text>

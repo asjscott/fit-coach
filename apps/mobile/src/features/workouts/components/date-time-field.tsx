@@ -1,7 +1,7 @@
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-import { FormControl, FormControlError, FormControlErrorText } from "@/components/form-control";
+import { FormControl, FormControlError, FormControlErrorText, FormControlLabelText } from "@/components/form-control";
 import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/text";
 import { radii, spacing, useTheme } from "@/theme";
@@ -26,7 +26,7 @@ export function DateTimeField({ label, value, onChange, error, timeOnly = false 
   return (
     <FormControl isInvalid={error !== undefined}>
       <View style={styles.row}>
-        <Text weight="medium">{label}</Text>
+        <FormControlLabelText>{label}</FormControlLabelText>
         {Platform.OS === "android" ? (
           <AndroidPickers label={label} value={value} onChange={onChange} modes={modes} />
         ) : (

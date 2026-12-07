@@ -64,10 +64,10 @@ describe("GET /progress/training-load", () => {
     expect(load.state).toBe("ready");
     if (load.state !== "ready") return;
     expect(load.days).toHaveLength(29);
-    // The day itself: 480 / 42 and 480 / 7, Form their difference
-    expect(load.days[0]).toEqual({ date: "2026-11-02", load: 480, fitness: 11.4, recentLoad: 68.6, form: -57.1 });
-    // A day later each fades by its own weight: 11.43 × 41/42 and 68.57 × 6/7
-    expect(load.days[1]).toEqual({ date: "2026-11-03", load: 0, fitness: 11.2, recentLoad: 58.8, form: -47.6 });
+    // The day itself: both averages are its load so far, so Form is 0 (TL4)
+    expect(load.days[0]).toEqual({ date: "2026-11-02", load: 480, fitness: 480, recentLoad: 480, form: 0 });
+    // A day later each weighs the two days by its own weight: 480 × 41/42 ÷ (1 + 41/42), and 480 × 6/7 ÷ (1 + 6/7)
+    expect(load.days[1]).toEqual({ date: "2026-11-03", load: 0, fitness: 237.1, recentLoad: 221.5, form: 15.6 });
     expect(load.days.at(-1)!.date).toBe("2026-11-30");
   });
 
