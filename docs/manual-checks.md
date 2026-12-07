@@ -35,7 +35,7 @@ The iOS simulator run on 7 Dec covered most of these: results are on each check.
 7. **RA1:** Today also has pull-to-refresh, reloading everything a visit does: pull it down after editing an Activity from elsewhere.
 8. **TJ1:** the jump line and the targets-change line end with a full stop.
 9. **Nits:** History with nothing in it says "Nothing yet. Finished Workouts and logged Activities show up here."; deleting an Activity asks first, in the sheet, as deleting a Workout does; TL5 says Progress reloads when you open the tab; a Mobility Finish says "Left out, not done:".
-10. **History's and This week's rings** are green once the week's target is met, as the Week Summary card's is. **Goal Check's week:** not changed, and not new on this branch. It names the earliest of the last 3 weeks with no Weigh-in (Workouts don't count), which for a new account can be a week before it started. Decide what it should say.
+10. **History's and This week's rings** are green once the week's target is met, as the Week Summary card's is. **Goal Check's week:** a new account now reads "Weigh in each week for 3 weeks to see if you're on track (1 of 3 so far)", and with no Weigh-in this week or last it reads "No Weigh-in since 26 Oct: weigh in every week to see if you're on track". Check both on Progress, and that a single missed week still names it.
 
 ### Earlier, still to run on the phones
 

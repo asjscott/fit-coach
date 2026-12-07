@@ -125,7 +125,14 @@ export const GoalCheck = z.discriminatedUnion("state", [
     // under 0.1% a week
     goalWeight: z.object({ kg: z.number(), weeks: z.int(), line: z.string() }).optional(),
   }),
-  z.object({ state: z.literal("missing_week"), week: LocalDate, wording: z.string(), targetRate: TargetRate }),
+  // No verdict, and why: the week with no Weigh-in when it's one week, absent for a new account's first weeks or once
+  // Weigh-ins stopped, which the wording says
+  z.object({
+    state: z.literal("missing_week"),
+    week: LocalDate.optional(),
+    wording: z.string(),
+    targetRate: TargetRate,
+  }),
 ]);
 export type GoalCheck = z.infer<typeof GoalCheck>;
 

@@ -53,6 +53,37 @@ describe("goalRate", () => {
     expect(goalRate([...weighIns, weighIn("2026-10-18", 79.8)], "2026-10-28")).toEqual({ missingWeek: "2026-10-19" });
   });
 
+  // A new account: its weeks before the first Weigh-in can't have one, so it isn't told to fill them
+  it("counts the weeks with a Weigh-in so far when the first was under 3 weeks ago", () => {
+    expect(goalRate([weighIn("2026-10-28", 80)], "2026-10-28")).toEqual({ weeksSoFar: 1 });
+    expect(goalRate([weighIn("2026-10-21", 80), weighIn("2026-10-26", 80)], "2026-10-26")).toEqual({
+      weeksSoFar: 2,
+    });
+  });
+
+  it("names a missed week after the first Weigh-in, as for anyone", () => {
+    // From 14 October, missing 19 October's week
+    const weighIns = [weighIn("2026-10-14", 80), weighIn("2026-10-28", 79.5)];
+
+    expect(goalRate(weighIns, "2026-10-28")).toEqual({ missingWeek: "2026-10-19" });
+  });
+
+  // Weigh-ins that stopped: an old window's gap isn't what to fix
+  it("says when the last Weigh-in was once there's none this week or last", () => {
+    const weighIns = [weighIn("2026-10-07", 80), weighIn("2026-10-28", 79.5)];
+
+    expect(goalRate(weighIns, "2026-10-28", "2026-11-09")).toEqual({ noneSince: "2026-10-28" });
+    expect(goalRate(wednesdays([80.6, 80.2, 79.8, 79.4]), "2026-10-28", "2026-11-09")).toEqual({
+      noneSince: "2026-10-28",
+    });
+  });
+
+  it("judges as before with a Weigh-in last week", () => {
+    expect(goalRate(wednesdays([80.6, 80.2, 79.8, 79.4]), "2026-10-28", "2026-11-08")).toEqual({
+      percentPerWeek: -0.5,
+    });
+  });
+
   it("needs only the last 3 weeks, Monday to Sunday", () => {
     // Monday 12 October and Sunday 25 October are each in their weeks; 5 October's week is not one of the 3
     const weighIns = [weighIn("2026-10-12", 80.4), weighIn("2026-10-25", 79.8), weighIn("2026-10-26", 79.8)];
@@ -452,6 +483,22 @@ describe("goalCheck", () => {
       state: "missing_week",
       week: "2026-11-16",
       wording: "Weigh in every week to see if you're on track: none in the week of 16 Nov",
+      targetRate: { min: -1, max: -0.5 },
+    });
+  });
+
+  it("counts a new account's weeks so far in place of a verdict", () => {
+    expect(goalCheck({ goal: "lose_fat", rate: { weeksSoFar: 1 } })).toEqual({
+      state: "missing_week",
+      wording: "Weigh in each week for 3 weeks to see if you're on track (1 of 3 so far)",
+      targetRate: { min: -1, max: -0.5 },
+    });
+  });
+
+  it("says when Weigh-ins stopped in place of a verdict", () => {
+    expect(goalCheck({ goal: "lose_fat", rate: { noneSince: "2026-10-26" } })).toEqual({
+      state: "missing_week",
+      wording: "No Weigh-in since 26 Oct: weigh in every week to see if you're on track",
       targetRate: { min: -1, max: -0.5 },
     });
   });

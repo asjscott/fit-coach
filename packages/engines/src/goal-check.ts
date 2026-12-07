@@ -27,9 +27,10 @@ export const GOAL_CHECK_WEEKS = 3;
 export const goalCheckWeeks = (monday: string) =>
   Array.from({ length: GOAL_CHECK_WEEKS }, (_, i) => daysFrom(monday, -7 * (GOAL_CHECK_WEEKS - 1 - i)));
 
-// The user's weekly weight change as a % of their weight, to a hundredth, or the earliest week that stops it being
-// worked out
-export type GoalRate = { percentPerWeek: number } | { missingWeek: string };
+// The user's weekly weight change as a % of their weight, to a hundredth, or why it can't be worked out: the earliest
+// week with no Weigh-in, how many weeks a new account has weighed in so far, or the last Weigh-in once they stopped
+export type GoalRate =
+  { percentPerWeek: number } | { missingWeek: string } | { weeksSoFar: number } | { noneSince: string };
 
 const DAY_MS = 86_400_000;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
@@ -65,10 +66,25 @@ function fit(weighIns: readonly WeighIn[], latestDate: string) {
 // The user's rate (spec #226 stories 20 to 23, ADR 0011): the slope of a straight line fitted through every Weigh-in in
 // the 28 days up to and including latestDate, the latest Weigh-in's, as % of their mean weight per 7 days. Only when
 // each of the last 3 Monday-to-Sunday weeks, ending with latestDate's, has a Weigh-in; otherwise the earliest that has
-// none
-export function goalRate(weighIns: readonly WeighIn[], latestDate: string): GoalRate {
-  const weeksWith = new Set(weighIns.filter(({ date }) => date <= latestDate).map(({ date }) => mondayOfDate(date)));
-  const missingWeek = goalCheckWeeks(mondayOfDate(latestDate)).find((week) => !weeksWith.has(week));
+// none. Two cases say more than that week: with no Weigh-in in today's week or the one before, the last Weigh-in's
+// date, as a gap in an old window isn't what to fix; and while the first Weigh-in is under 3 weeks old with none
+// missed since, how many weeks have one, as the weeks before the account can't (7 Dec manual checks)
+export function goalRate(weighIns: readonly WeighIn[], latestDate: string, today = latestDate): GoalRate {
+  const upTo = weighIns.filter(({ date }) => date <= latestDate);
+  const last = upTo.reduce<string | undefined>(
+    (latest, { date }) => (!latest || date > latest ? date : latest),
+    undefined,
+  );
+  if (last && mondayOfDate(last) < daysFrom(mondayOfDate(today), -7)) return { noneSince: last };
+
+  const weeksWith = new Set(upTo.map(({ date }) => mondayOfDate(date)));
+  const weeks = goalCheckWeeks(mondayOfDate(latestDate));
+  const firstWeek = [...weeksWith].sort()[0];
+  const sinceFirst = firstWeek ? weeks.filter((week) => week >= firstWeek) : [];
+  if (firstWeek && firstWeek > weeks[0]! && sinceFirst.every((week) => weeksWith.has(week))) {
+    return { weeksSoFar: sinceFirst.length };
+  }
+  const missingWeek = weeks.find((week) => !weeksWith.has(week));
   if (missingWeek) return { missingWeek };
 
   // 3 weeks with a Weigh-in are at least 2 days apart, so there's always a line
@@ -263,6 +279,20 @@ export function goalCheck(input: GoalCheckInput): GoalCheck {
       targetRate,
     };
   }
+  if ("weeksSoFar" in rate) {
+    return {
+      state: "missing_week",
+      wording: `Weigh in each week for ${GOAL_CHECK_WEEKS} weeks to see if you're on track (${rate.weeksSoFar} of ${GOAL_CHECK_WEEKS} so far)`,
+      targetRate,
+    };
+  }
+  if ("noneSince" in rate) {
+    return {
+      state: "missing_week",
+      wording: `No Weigh-in since ${dayMonth(rate.noneSince)}: weigh in every week to see if you're on track`,
+      targetRate,
+    };
+  }
 
   const { percentPerWeek } = rate;
   const weight = weightVerdict(goal, percentPerWeek);
@@ -292,6 +322,8 @@ export type WeighInsCheck = {
   goal: Goal;
   weighIns: readonly TrendWeighIn[];
   latestDate: string;
+  // The user's date now, so Weigh-ins that stopped are said; latestDate when absent
+  today?: string;
   unit: WeightUnit;
   strength?: StrengthSignal;
   goalWeightKg?: number;
@@ -303,6 +335,7 @@ export function weighInsGoalCheck({
   goal,
   weighIns,
   latestDate,
+  today,
   unit,
   strength,
   goalWeightKg,
@@ -311,7 +344,7 @@ export function weighInsGoalCheck({
     measureChange(measureReadings(weighIns, measure), latestDate, MEASURE_STEADY[measure]);
   return goalCheck({
     goal,
-    rate: goalRate(weighIns, latestDate),
+    rate: goalRate(weighIns, latestDate, today),
     waist: change("waist"),
     bodyFat: change("bodyFat"),
     strength,
@@ -336,7 +369,7 @@ export function goalCheckAsOf(
   if (!latest) return null;
   // Judged as of the Sunday when the week has none, so its own week is among those missing one
   const latestDate = mondayOfDate(latest.date) === mondayOfDate(sunday) ? latest.date : sunday;
-  return weighInsGoalCheck({ goal, weighIns: upTo, latestDate, unit });
+  return weighInsGoalCheck({ goal, weighIns: upTo, latestDate, today: sunday, unit });
 }
 
 // The offer to switch the Goal to recomp once a week's average weight reaches the Goal Weight (spec #226 story 60): at
