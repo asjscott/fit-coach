@@ -9,7 +9,7 @@ const MAX_GRAMS = 5000;
 const MAX_COUNT = 100;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const daysBetween = (from: string, to: string) =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / DAY_MS);
 
 // "Yesterday · Breakfast": where a proposal will be logged

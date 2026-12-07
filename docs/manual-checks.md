@@ -27,6 +27,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Goal Weight (#232), on the phones' Release builds:** GT1–GT4.
 - **Workout screen fixes and warm-up (#237–#240), on the phones' Release builds:** HT7, DK1–DK3, WS1–WS9, WU1–WU7.
 - **Timed carries (#236), on the phones' Release builds, after `seed:exercises`:** TC1–TC4.
+- **Tell the coach about Activities (#251), on the installed web app and the phones' Release builds, with a Gemini key:** TA1–TA6.
 - **Run when you next train:** S1, a full Workout with a superset, timed, resting as the timer says.
 - **🕒 Due later, while you use the app:** J2 (after a week with jumps on), P17 (after a few weeks), DL1 and DL2 (the 5th week of a Block: the week starting 4 Mondays after the Monday of the week Assessment B was done).
 - **On hold:** E1–E3 need Sentry set up on production.
@@ -771,6 +772,23 @@ On the installed web app and both phones' Release builds, in a week with no Acti
 - [ ] **CM2** Edit the hike to 45 minutes Easy: "128 of 150" (22.5 rounds up). Delete it, then log an Activity for last Sunday: neither counts in this week's bar. In airplane mode the bar goes, as the Sets tile says the rest needs a connection.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 - [ ] **CM3** Once that week's Week Summary is due (6 pm Sunday), its card has a "Conditioning Minutes" bar after the Weekly Budget, with the week's total "of 150", and the screen a "Conditioning Minutes" tile after the Weekly Streak with the same number. A week with no Activities has neither.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
+## Tell the coach about Activities (#251)
+
+On the installed web app and both phones' Release builds, against an API with `GEMINI_API_KEY` set, in the evening (after 6 pm), with no Activity logged yet today or yesterday.
+
+- [ ] **TA1** Tell the coach "eggs and toast, ran 10k yesterday after work": one sheet, "Is this right?", with a Food section (the eggs and toast at today's breakfast, sliders as before) and an Activities section with a Run, "Yesterday · ended 6:00 PM", Minutes about 55 and Moderate picked, both marked "Guessed". The button says "Log 2 foods and 1 activity" (or however many foods it found). Nothing is in History or the day yet.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TA2** In that sheet, change the minutes to 50 and pick Hard: each "Guessed" goes as it's changed, and Hard says "A few words at a time". Set the end time to 7:00 PM: the line reads "ended 7:00 PM". Log: one toast "Logged 2 foods and 1 activity"; the foods are on today's breakfast, and History shows "Yesterday, 7:00 PM · Run · 50 min · Hard".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TA3** Activity only: "football this morning for 90 minutes, hard". The sheet has no section labels, just the football: named "Football", "Today · ended 8:00 AM", 90 minutes and Hard with nothing marked "Guessed". The button says "Log 1 activity". Leave it out with ✕: the sheet says "Nothing found".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TA4** "two eggs, a yoga class and a 45-minute easy ride": the eggs, an Other named "Yoga" with its minutes guessed, and an Easy 45-minute Ride. Leave out the eggs and log the two Activities: both show in History; the eggs aren't logged. Clear the yoga's name before Log: it says "Name it" and nothing is logged until it's named.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TA5** Before 8 am (or with the end time set later than now on a today Activity), Log says "The end can't be in the future" under that Activity and logs nothing, foods included, until it's fixed.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TA6** Tell it "ran 5k", then in airplane mode tap Log: the Activity logs as Pending ("Waiting to sync" in History) and uploads once back online. Tell it "toast and a 5k run", then go offline and Log: the food fails with the usual toast, nothing is logged, and both stay to try again. With the API's Gemini key removed, the box is gone and Today's "Log activity" still logs a run.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
 ## Write-up

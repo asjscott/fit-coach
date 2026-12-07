@@ -61,6 +61,10 @@ Conditioning Minutes (#99): conditioningMinutes and CONDITIONING_BUDGET (150) in
   by each Activity's local date; the Week Summary's optional conditioning part (weekSummary, loaded in
   apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for Today's week, which passes
   withPending(pendingActivities, activities); shown with conditioningBar (features/today/week-summary-card.ts)
+Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { proposals (foods), activities
+  (ActivityProposal: minutes and Effort with `guessed`, an optional local endTime) } from one Gemini call
+  (apps/api/src/food-sources/gemini.ts). The confirm sheet turns each into an ActivityDraft
+  (tell-the-coach/activity-proposal.ts), checks it with activityAnswers and logs it with the Logbook's logActivity
 ```
 
 ## Gotchas
