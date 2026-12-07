@@ -49,6 +49,14 @@ Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, w
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
   GET /workouts/previous-sets (newest Workout with the Exercise, then the shared selection; null when none)
 Schemas shared by app and API: packages/shared/src/workouts.ts
+Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, ActivitiesQuery in packages/shared/src/activities.ts;
+  API apps/api/src/activities.ts (findActivitiesSince for a window) and routes/activities.ts: idempotent POST (loggable
+  days counted from loggedAt, so a Pending one uploads late), PUT, DELETE, paged GET by endedAt; each rebuilds the
+  Planned Workout (rebuildAfterUpload / rebuildAfterChange). Phone: the Logbook's Pending Activities (logActivity,
+  pendingActivities, deletePendingActivity; key logbook:pending-activities) upload in sync() after Pending Workouts and
+  make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
+  historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
+  activity-form.ts, opened from Today's "Log activity" and an Activity row in History
 ```
 
 ## Gotchas

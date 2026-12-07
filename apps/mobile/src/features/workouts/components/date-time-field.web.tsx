@@ -8,7 +8,7 @@ import type { DateTimeFieldProps } from "./date-time-field";
 
 // The browser's own date and time inputs: @expo/ui's pickers draw nothing on web.
 // A cleared or half-typed input leaves the value as it was
-export function DateTimeField({ label, value, onChange, error }: DateTimeFieldProps) {
+export function DateTimeField({ label, value, onChange, error, timeOnly = false }: DateTimeFieldProps) {
   const { scheme, colors } = useTheme();
   const input: CSSProperties = {
     height: 44,
@@ -35,13 +35,15 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
       <View style={styles.row}>
         <Text weight="medium">{label}</Text>
         <View style={styles.inputs}>
-          <input
-            type="date"
-            aria-label={`${label} date`}
-            value={localDateText(value)}
-            onChange={(e) => update(withLocalDate(value, e.currentTarget.value))}
-            style={{ ...input, flex: 3 }}
-          />
+          {timeOnly ? null : (
+            <input
+              type="date"
+              aria-label={`${label} date`}
+              value={localDateText(value)}
+              onChange={(e) => update(withLocalDate(value, e.currentTarget.value))}
+              style={{ ...input, flex: 3 }}
+            />
+          )}
           <input
             type="time"
             aria-label={`${label} time`}

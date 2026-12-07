@@ -162,9 +162,9 @@ export async function rebuildAfterUpload(
   await rebuildPlannedWorkout(clerkUserId, user);
 }
 
-// For every deleted Workout (#143), so the plan no longer counts it. A rebuild that gives the same plan, as after
+// For every deleted Workout (#143), and every edited or deleted Activity (#247), so the plan counts it as it now is. A rebuild that gives the same plan, as after
 // deleting a Recovery Workout, keeps it with its id. Before onboarding there's nothing to plan from
-export async function rebuildAfterDelete(clerkUserId: string) {
+export async function rebuildAfterChange(clerkUserId: string) {
   const user = await findOnboardedUser(clerkUserId);
   if (user) await rebuildPlannedWorkout(clerkUserId, user);
 }

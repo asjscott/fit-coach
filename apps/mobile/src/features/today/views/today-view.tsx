@@ -21,6 +21,7 @@ import { useChosenTests } from "@/features/assessment/hooks/use-chosen-tests";
 import { useAssessmentResults } from "@/features/assessment/hooks/use-assessment-results";
 import { useCurrentUser, useTimeZone, useWeightUnit } from "@/features/user/current-user-provider";
 import { ForgottenWorkoutModal } from "@/features/workouts/components/forgotten-workout-modal";
+import { ActivityModal } from "@/features/activities/components/activity-modal";
 import { PastWorkoutSheet } from "@/features/workouts/components/past-workout-sheet";
 import { elapsedLabel, estimatedTimeLabel } from "@/features/workouts/format";
 import { useHistory } from "@/features/workouts/history-provider";
@@ -93,6 +94,7 @@ export default function TodayView() {
   const { startRecoveryWorkout } = useStartRecoveryWorkout();
   const { startPastWorkout } = useStartPastWorkout();
   const [pastSheetIsOpen, setPastSheetIsOpen] = useState(false);
+  const [activityIsOpen, setActivityIsOpen] = useState(false);
   const { resumeWorkout, forgotten, setForgotten } = useResumeWorkout();
   const { isLoaded, isStale, pending, syncing } = logbook;
   const { workouts, error } = useHistory();
@@ -406,6 +408,13 @@ export default function TodayView() {
           </View>
         </View>
       )}
+      {/* Spec #246 story 1: training outside the app, logged on any day the user isn't mid-Workout */}
+      {card === "loading" || card === "resume" ? null : (
+        <View style={{ marginTop: spacing[3], alignItems: "center" }}>
+          <TodayCardLink label="Log activity" color="muted" size="sm" onPress={() => setActivityIsOpen(true)} />
+        </View>
+      )}
+      {activityIsOpen ? <ActivityModal onClose={() => setActivityIsOpen(false)} /> : null}
       <MobilitySheet openedAt={mobilityOpenedAt} onClose={() => setMobilityOpenedAt(null)} />
       <PastWorkoutSheet isOpen={pastSheetIsOpen} onClose={() => setPastSheetIsOpen(false)} onPick={handleStartPast} />
       {offer && !leadingOffer ? (

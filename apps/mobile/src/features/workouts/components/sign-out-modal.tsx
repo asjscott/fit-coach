@@ -1,13 +1,14 @@
 import { ConfirmModal } from "@/components/choice-modal";
 
-// What signing out will lose from the phone, or null when nothing would be lost
+// What signing out will lose from the phone, or null when nothing would be lost. pendingCount counts Pending Workouts
+// and Activities (#247) together
 export function signOutWarning(pendingCount: number, hasWorkoutInProgress: boolean): string | null {
   const lost: string[] = [];
   if (pendingCount > 0) {
     lost.push(
       pendingCount === 1
-        ? "1 Workout hasn't uploaded and will be lost."
-        : `${pendingCount} Workouts haven't uploaded and will be lost.`,
+        ? "1 Workout or Activity hasn't uploaded and will be lost."
+        : `${pendingCount} Workouts and Activities haven't uploaded and will be lost.`,
     );
   }
   if (hasWorkoutInProgress) lost.push("Your Workout in progress will be lost.");

@@ -2,6 +2,8 @@ import cors from "@fastify/cors";
 import Fastify from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { ensureAssessmentIndexes, migrateAssessments, migrateWorkingLevels } from "./assessments";
+import { ensureActivityIndexes } from "./activities";
+import { activityRoutes } from "./routes/activities";
 import { assessmentRoutes } from "./routes/assessments";
 import { checkInRoutes } from "./routes/check-ins";
 import { dayRoutes } from "./routes/days";
@@ -89,6 +91,7 @@ export async function buildApp({
 
   await setUp("create user indexes", ensureUserIndexes);
   await setUp("create workout indexes", ensureWorkoutIndexes);
+  await setUp("create activity indexes", ensureActivityIndexes);
   // Before the indexes, which need every Assessment migrated
   await setUp("migrate assessments", migrateAssessments);
   await setUp("create assessment indexes", ensureAssessmentIndexes);
@@ -110,6 +113,7 @@ export async function buildApp({
   await app.register(userRoutes);
   await app.register(exerciseRoutes);
   await app.register(workoutRoutes);
+  await app.register(activityRoutes);
   await app.register(assessmentRoutes);
   await app.register(plannedWorkoutRoutes);
   await app.register(checkInRoutes);

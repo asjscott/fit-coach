@@ -732,6 +732,23 @@ With a carry in the Planned Workout (a farmer's carry, or a suitcase carry from 
 - [ ] **TC4** A Workout with a carry logged before this change still opens in History as "… × 8", and Previous Sets show it; a Pending Workout from before uploads.
   - iOS: Result: · Android: Result: · Notes:
 
+## Log an Activity by hand (#247)
+
+On the installed web app and both phones' Release builds. Nothing in the plan reads Activities yet (#248 on), so these check the logging, not what it changes.
+
+- [ ] **AC1** Today's "Log activity" opens the sheet: Run picked, today picked, the end time now, Minutes blank, no Effort. Easy, Moderate and Hard each say their talk test ("You could chat", "Short sentences", "A few words at a time"). Save with nothing filled says "Give the minutes" and "Pick how hard it was".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AC2** Sport and Other ask for a Name, and Save without one says "Name it"; Run, Ride, Hike and Swim don't ask. Pick Yesterday: the end time turns 6:00 PM; Today again: now. Set the end time to 7:15 AM, then pick another day: it stays 7:15 AM. A time later than now today says "The end can't be in the future".
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AC3** Log a 45-minute Hard run for yesterday: the sheet closes at once. History (Progress → History) shows "Yesterday, 6:00 PM · Run · 45 min · Hard" among the Workouts by date, with no "Waiting to sync", and the week's Workout count and Volume don't change.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AC4** Tap the run in History: the sheet opens filled in. Change it to a 60-minute Moderate ride and Save: History shows the change. Open it again and Delete: it's gone, and stays gone after pulling History again.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AC5** In airplane mode, log a football match (Sport, "Football", 90 min, Hard). History says it's showing only what's on this phone and lists it with "Waiting to sync"; tap it, change the minutes and Save, or Delete it, both offline. Log another, force-quit, reopen: it's still there. Turn airplane mode off: it uploads, "Waiting to sync" goes, and it shows once, not twice.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **AC6** Offline, open an uploaded Activity and Save or Delete: a toast says it couldn't, and the Activity stays as it was. With a Pending Activity on the phone, Sign out warns "1 Workout or Activity hasn't uploaded and will be lost."
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.

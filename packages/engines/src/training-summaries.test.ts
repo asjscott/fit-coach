@@ -1,4 +1,4 @@
-import type { Set, Workout } from "@fit/shared";
+import type { Activity, Set, Workout } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import {
   historyByWeek,
@@ -104,6 +104,41 @@ const ids = (workouts: Workout[]) => workouts.map((w) => w.id);
 const recoveryExercise = { slug: "walk", loadType: "timed" as const, sets: [seconds(1200)] };
 
 describe("historyByWeek", () => {
+  // Spec #246 story 39 (#247): Activities show among the Workouts by date, but never count as Workouts or Volume
+  describe("with Activities", () => {
+    const activity = (id: string, endedAt: string): Activity => ({
+      id,
+      type: "run",
+      minutes: 45,
+      effort: "moderate",
+      date: endedAt.slice(0, 10),
+      endedAt,
+      loggedAt: endedAt,
+    });
+    const entryIds = (week: { entries: { kind: string; workout?: Workout; activity?: Activity }[] }) =>
+      week.entries.map((entry) => (entry.kind === "workout" ? entry.workout!.id : entry.activity!.id));
+
+    it("lists each week's Workouts and Activities together, newest first, counting only the Workouts", () => {
+      const weeks = historyByWeek(
+        [workout("mon-26-oct", "2026-10-26T15:00:00.000Z"), workout("wed-28-oct", "2026-10-28T15:00:00.000Z")],
+        [activity("tue-run", "2026-10-28T01:00:00.000Z"), activity("thu-run", "2026-10-29T15:00:00.000Z")],
+      );
+
+      expect(weeks.map(entryIds)).toEqual([["thu-run", "wed-28-oct", "tue-run", "mon-26-oct"]]);
+      expect(weeks[0]).toMatchObject({ workoutCount: 2, volumeKg: 400 });
+      expect(ids(weeks[0]!.workouts)).toEqual(["wed-28-oct", "mon-26-oct"]);
+    });
+
+    it("shows a week with only Activities, with no Workouts and no Volume", () => {
+      const weeks = historyByWeek(
+        [workout("mon-26-oct", "2026-10-26T15:00:00.000Z")],
+        [activity("last-week-run", "2026-10-20T01:00:00.000Z")],
+      );
+
+      expect(weeks.map(entryIds)).toEqual([["mon-26-oct"], ["last-week-run"]]);
+      expect(weeks[1]).toMatchObject({ workouts: [], workoutCount: 0, volumeKg: 0 });
+    });
+  });
   it("shows a Recovery Workout", () => {
     const walk = { ...workout("walk", "2026-10-27T15:00:00.000Z"), workoutExercises: [recoveryExercise] };
     expect(historyByWeek([walk]).flatMap((week) => ids(week.workouts))).toEqual(["walk"]);

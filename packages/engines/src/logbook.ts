@@ -1,4 +1,6 @@
 import {
+  Activity,
+  ActivityUpload,
   DatedCheckIn,
   InProgressWorkout,
   PlannedWorkout,
@@ -53,11 +55,12 @@ export async function readStoredCopy<T>(storage: DeviceStorage, key: string, sch
   return json === null ? null : (schema.safeParse(JSON.parse(json)).data ?? null);
 }
 
-// Each resolves once the server has the Workout or Check-in, a Workout with the PRs the server found on it (none when
-// void); rejects on any failure
+// Each resolves once the server has the Workout, Check-in or Activity, a Workout with the PRs the server found on it
+// (none when void); rejects on any failure
 export type WorkoutUploader = {
   upload(workout: Workout): Promise<Pr[] | void>;
   uploadCheckIn(checkIn: DatedCheckIn): Promise<void>;
+  uploadActivity(activity: Activity): Promise<void>;
 };
 
 // The server's Previous Sets for an Exercise: null when no Workout on the server has it; rejects
@@ -91,7 +94,7 @@ export type FinishResult = { status: "pending"; workout: Workout } | { status: "
 export class LogbookError extends Error {
   constructor(
     message: string,
-    readonly field?: keyof WorkoutTimes,
+    readonly field?: keyof WorkoutTimes | "name",
   ) {
     super(message);
   }
@@ -101,7 +104,7 @@ function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     const [{ message, path }] = parsed.error.issues;
-    const field = path[0] === "startedAt" || path[0] === "endedAt" ? path[0] : undefined;
+    const field = path[0] === "startedAt" || path[0] === "endedAt" || path[0] === "name" ? path[0] : undefined;
     throw new LogbookError(message, field);
   }
   return parsed.data;
@@ -164,6 +167,7 @@ const PENDING_KEY = "logbook:pending";
 const PLANNED_WORKOUT_KEY = "logbook:planned-workout";
 const PENDING_CHECK_INS_KEY = "logbook:pending-check-ins";
 const UNSEEN_PRS_KEY = "logbook:unseen-prs";
+const PENDING_ACTIVITIES_KEY = "logbook:pending-activities";
 
 // awaitingNextPlan: a Workout has uploaded since this plan was built, so the server has a newer one for the phone
 const StoredPlannedWorkout = z.object({ plannedWorkout: PlannedWorkout, awaitingNextPlan: z.boolean() });
@@ -224,6 +228,13 @@ export function createLogbook({
   // The same Check-in: a newer one for its date is a different one
   const sameCheckIn = (a: DatedCheckIn, b: DatedCheckIn) => a.date === b.date && a.checkedInAt === b.checkedInAt;
 
+  // Activities waiting to upload, oldest logged first (#247)
+  const readPendingActivities = async () =>
+    (await readStoredCopy(storage, PENDING_ACTIVITIES_KEY, Activity.array())) ?? [];
+
+  const writePendingActivities = (activities: Activity[]) =>
+    storage.setItem(PENDING_ACTIVITIES_KEY, JSON.stringify(activities));
+
   // With no copy, the phone asks for a plan
   const readPlannedWorkout = () => readStoredCopy(storage, PLANNED_WORKOUT_KEY, StoredPlannedWorkout);
 
@@ -234,7 +245,8 @@ export function createLogbook({
     const stored = await readPlannedWorkout();
     if (!stored) return { plannedWorkout: null, stale: false };
     const { plannedWorkout, awaitingNextPlan } = stored;
-    return { plannedWorkout, stale: awaitingNextPlan || trainingWorkouts(await readPending()).length > 0 };
+    const waiting = trainingWorkouts(await readPending()).length + (await readPendingActivities()).length;
+    return { plannedWorkout, stale: awaitingNextPlan || waiting > 0 };
   }
 
   const readUnseenPrs = async () => (await readStoredCopy(storage, UNSEEN_PRS_KEY, UnseenPrs.array())) ?? [];
@@ -295,6 +307,34 @@ export function createLogbook({
       await serially(async () =>
         writePendingCheckIns((await readPendingCheckIns()).filter((queued) => !sameCheckIn(queued, uploaded))),
       );
+    }
+  }
+
+  // Uploads each Pending Activity the same way. Each changes the plan (ADR 0012), so the copy waits for the next one.
+  // One edited while it uploads stays Pending as edited, and uploads next
+  async function uploadPendingActivities(failures: unknown[]) {
+    // By content, so an edit made since it was tried is tried too
+    const tried = new Set<string>();
+    let activity: Activity | undefined;
+    while (
+      (activity = (await serially(readPendingActivities)).find((pending) => !tried.has(JSON.stringify(pending))))
+    ) {
+      const uploaded = JSON.stringify(activity);
+      tried.add(uploaded);
+      try {
+        await uploader.uploadActivity(activity);
+      } catch (err) {
+        failures.push(err);
+        continue;
+      }
+      uploadCount += 1;
+      await serially(async () => {
+        await writePendingActivities(
+          (await readPendingActivities()).filter((pending) => JSON.stringify(pending) !== uploaded),
+        );
+        const stored = await readPlannedWorkout();
+        if (stored) await writePlannedWorkout({ ...stored, awaitingNextPlan: true });
+      });
     }
   }
 
@@ -637,8 +677,8 @@ export function createLogbook({
     // The finished Workouts still waiting to upload, oldest first
     pending: () => serially(readPending),
 
-    // How many finished Workouts haven't uploaded yet: what signing out now would lose
-    pendingCount: () => serially(async () => (await readPending()).length),
+    // How many finished Workouts and Activities haven't uploaded yet: what signing out now would lose
+    pendingCount: () => serially(async () => (await readPending()).length + (await readPendingActivities()).length),
 
     // Removes a Pending Workout from the phone so it never uploads. A Workout already
     // uploading when this is called may still reach the server
@@ -677,7 +717,25 @@ export function createLogbook({
         await storage.removeItem(PLANNED_WORKOUT_KEY);
         await storage.removeItem(UNSEEN_PRS_KEY);
         await storage.removeItem(PENDING_CHECK_INS_KEY);
+        await storage.removeItem(PENDING_ACTIVITIES_KEY);
       }),
+
+    // Keeps an Activity logged or edited before it uploaded as Pending for sync() to upload (#247), replacing the one
+    // with its id. Refuses one the server would: a sport or other with no name, or an end after it was logged
+    logActivity: (activity: Activity) =>
+      serially(async () => {
+        const parsed = parseOrThrow(ActivityUpload, activity);
+        const others = (await readPendingActivities()).filter((pending) => pending.id !== parsed.id);
+        await writePendingActivities([...others, parsed]);
+        return parsed;
+      }),
+
+    // The Activities still waiting to upload, oldest logged first
+    pendingActivities: () => serially(readPendingActivities),
+
+    // Removes a Pending Activity so it never uploads. One already uploading may still reach the server
+    deletePendingActivity: (id: string) =>
+      serially(async () => writePendingActivities((await readPendingActivities()).filter((p) => p.id !== id))),
 
     // Queues a Check-in for sync() to upload, replacing any still queued for its date, so only the latest goes up.
     // The day's Check-in for Readiness is the phone's own copy, kept apart from this queue
@@ -701,7 +759,7 @@ export function createLogbook({
         ),
       ),
 
-    // Uploads each Pending Workout, then each queued Check-in, removing it from the phone only once the server has it.
+    // Uploads each Pending Workout, then each Pending Activity, then each queued Check-in, removing it from the phone only once the server has it.
     // A failed upload leaves it pending and moves on to the next; once all have
     // been tried, rejects with the first failure if there was one.
     // Uploads run outside the queue, so logging a Set never waits on the network
@@ -710,6 +768,7 @@ export function createLogbook({
         const failures: unknown[] = [];
         try {
           await uploadPendingWorkouts(failures);
+          await uploadPendingActivities(failures);
           await uploadPendingCheckIns(failures);
         } finally {
           syncing = null;

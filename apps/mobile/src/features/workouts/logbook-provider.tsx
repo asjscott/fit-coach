@@ -40,6 +40,7 @@ import {
   PlannedWorkout,
   PreviousSets,
   Workout,
+  type Activity,
   type DatedCheckIn,
   type Exercise,
   type InProgressWorkout,
@@ -160,7 +161,14 @@ type LogbookContextValue = {
   isStale: () => Promise<boolean>;
   // Finished Workouts still on the phone, waiting to upload; oldest first
   pending: Workout[];
-  // How many Pending Workouts signing out now would lose, read from the phone
+  // Activities still on the phone, waiting to upload (#247); oldest logged first
+  pendingActivities: Activity[];
+  // Keeps a new Activity, or an edit of a Pending one, as Pending and tries to upload it now. Rejects with a
+  // LogbookError for an answer the server would refuse
+  logActivity: (activity: Activity) => Promise<void>;
+  // Removes a Pending Activity so it never uploads; works offline
+  deletePendingActivity: (id: string) => Promise<void>;
+  // How many Pending Workouts and Activities signing out now would lose, read from the phone
   pendingCount: () => Promise<number>;
   // Removes a Pending Workout so it never uploads; works offline
   deletePending: (workoutId: string) => Promise<void>;
@@ -226,6 +234,9 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
         uploadCheckIn: async ({ date, ...checkIn }) => {
           await api(`/check-ins/${date}`, { method: "PUT", body: JSON.stringify(checkIn) });
         },
+        uploadActivity: async (activity) => {
+          await api("/activities", { method: "POST", body: JSON.stringify(activity) });
+        },
       },
       previousSets: {
         forExercise: async (slug) => {
@@ -249,6 +260,7 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
   );
   const [workout, setWorkout] = useState<InProgressWorkout | null>(null);
   const [pending, setPending] = useState<Workout[]>([]);
+  const [pendingActivities, setPendingActivities] = useState<Activity[]>([]);
   const [plannedWorkoutCopy, setPlannedWorkoutCopy] = useState<PlannedWorkoutCopy>({
     plannedWorkout: null,
     stale: false,
@@ -278,9 +290,10 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
   // Counted, as a sync and a finish can overlap
   const [syncsUnderWay, setSyncsUnderWay] = useState(0);
 
-  // The Planned Workout goes stale by Pending Workouts, so the two are shown together
+  // The Planned Workout goes stale by Pending Workouts and Activities, so they're shown together
   const refreshPending = useCallback(async () => {
     setPending(await logbook.pending());
+    setPendingActivities(await logbook.pendingActivities());
     setPlannedWorkoutCopy(await logbook.plannedWorkout());
     setUnseenPrs((await logbook.unseenPrs()).filter((unseen) => !celebrating.current.has(unseen.workoutId)));
   }, [logbook]);
@@ -697,6 +710,20 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
 
   const pendingCount = useCallback(() => logbook.pendingCount(), [logbook]);
 
+  // Resolves once it's on the phone, so the sheet closes without waiting on the network
+  const logActivity = useCallback(
+    async (activity: Activity) => {
+      await run(() => logbook.logActivity(activity));
+      sync();
+    },
+    [logbook, run, sync],
+  );
+
+  const deletePendingActivity = useCallback(
+    (id: string) => run(() => logbook.deletePendingActivity(id)),
+    [logbook, run],
+  );
+
   const markPrsSeen = useCallback((workoutIds: string[]) => run(() => logbook.markPrsSeen(workoutIds)), [logbook, run]);
 
   const clear = useCallback(async () => {
@@ -765,6 +792,9 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
         discard,
         isStale,
         pending,
+        pendingActivities,
+        logActivity,
+        deletePendingActivity,
         pendingCount,
         deletePending,
         clear,

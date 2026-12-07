@@ -56,12 +56,23 @@ const addWeeks = (start: Date, weeks: number) =>
   new Date(start.getFullYear(), start.getMonth(), start.getDate() + weeks * 7);
 
 // A week of History. Generic, so a caller's extra fields on each Workout (such as being Pending) come back
-export type HistoryWeek<W extends FinishedWorkoutSets = FinishedWorkoutSets> = {
+// One row of History: a Workout, or an Activity (#247), which shows among them but never counts as one
+export type HistoryEntry<W, A> = { kind: "workout"; workout: W } | { kind: "activity"; activity: A };
+
+// What History needs of an Activity: when it ended, which places it among the Workouts
+export type HistoryActivity = { id: string; endedAt: string };
+
+export type HistoryWeek<
+  W extends FinishedWorkoutSets = FinishedWorkoutSets,
+  A extends HistoryActivity = HistoryActivity,
+> = {
   // Monday at midnight, local time
   start: Date;
   // Newest first
   workouts: W[];
-  // A Recovery Workout is listed but isn't training, so it's left out of the count
+  // The Workouts and Activities together, newest first: a Workout by its start, an Activity by its end
+  entries: HistoryEntry<W, A>[];
+  // A Recovery Workout is listed but isn't training, so it's left out of the count, as is every Activity
   workoutCount: number;
   volumeKg: number;
 };
@@ -69,16 +80,29 @@ export type HistoryWeek<W extends FinishedWorkoutSets = FinishedWorkoutSets> = {
 const newestFirst = <W extends { startedAt: string }>(workouts: readonly W[]) =>
   [...workouts].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 
-// The weeks that have Workouts, newest first; weeks with none are left out
-export function historyByWeek<W extends FinishedWorkoutSets>(workouts: readonly W[]): HistoryWeek<W>[] {
-  const weeks: HistoryWeek<W>[] = [];
-  for (const workout of newestFirst(workouts)) {
-    const start = weekStart(new Date(workout.startedAt));
+const entryTime = <W extends FinishedWorkoutSets, A extends HistoryActivity>(entry: HistoryEntry<W, A>) =>
+  Date.parse(entry.kind === "workout" ? entry.workout.startedAt : entry.activity.endedAt);
+
+// The weeks that have Workouts or Activities, newest first; weeks with neither are left out
+export function historyByWeek<W extends FinishedWorkoutSets, A extends HistoryActivity = HistoryActivity>(
+  workouts: readonly W[],
+  activities: readonly A[] = [],
+): HistoryWeek<W, A>[] {
+  const entries: HistoryEntry<W, A>[] = [
+    ...workouts.map((workout) => ({ kind: "workout" as const, workout })),
+    ...activities.map((activity) => ({ kind: "activity" as const, activity })),
+  ].sort((a, b) => entryTime(b) - entryTime(a));
+  const weeks: HistoryWeek<W, A>[] = [];
+  for (const entry of entries) {
+    const start = weekStart(new Date(entryTime(entry)));
     let week = weeks[weeks.length - 1];
     if (week?.start.getTime() !== start.getTime()) {
-      week = { start, workouts: [], workoutCount: 0, volumeKg: 0 };
+      week = { start, workouts: [], entries: [], workoutCount: 0, volumeKg: 0 };
       weeks.push(week);
     }
+    week.entries.push(entry);
+    if (entry.kind === "activity") continue;
+    const { workout } = entry;
     week.workouts.push(workout);
     if (!isRecoveryWorkout(workout)) week.workoutCount += 1;
     week.volumeKg += workoutVolume(workout);

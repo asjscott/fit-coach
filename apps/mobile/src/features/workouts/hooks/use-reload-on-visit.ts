@@ -8,7 +8,7 @@ import { useLogbook } from "../logbook-provider";
 // offline then shows the server once it answers again, NA1), and when a Pending Workout uploads and leaves the phone,
 // since that can change what the server has. `reload` must be stable
 export function useReloadOnVisit(reload: () => void) {
-  const { pending } = useLogbook();
+  const { pending, pendingActivities } = useLogbook();
 
   useFocusEffect(
     useCallback(() => {
@@ -17,9 +17,11 @@ export function useReloadOnVisit(reload: () => void) {
     }, [reload]),
   );
 
-  const pendingCount = useRef(pending.length);
+  // A Pending Activity uploading changes it too (#247)
+  const waiting = pending.length + pendingActivities.length;
+  const pendingCount = useRef(waiting);
   useEffect(() => {
-    if (pending.length < pendingCount.current) reload();
-    pendingCount.current = pending.length;
-  }, [pending.length, reload]);
+    if (waiting < pendingCount.current) reload();
+    pendingCount.current = waiting;
+  }, [waiting, reload]);
 }
