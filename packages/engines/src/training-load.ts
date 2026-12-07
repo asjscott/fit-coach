@@ -1,5 +1,5 @@
 import type { Activity, Effort, TrainingLoad, TrainingLoadDay } from "@fit/shared";
-import { daysFrom } from "./local-dates";
+import { daysFrom, weekDates } from "./local-dates";
 import { isRecoveryWorkout, type LoggedWorkout } from "./recovery-workout";
 import { localDateOf } from "./week-ledger";
 
@@ -19,6 +19,10 @@ export const RECENT_LOAD_DAYS = 7;
 // Nothing shows until this many days after the first Workout or Activity, so a cold start never reads as a jump
 // (story 48)
 export const TRAINING_LOAD_WAIT_DAYS = 28;
+
+// A week's Training Load over this percentage of the average of the 4 weeks before it is a jump (story 49)
+export const JUMP_PERCENT = 130;
+export const JUMP_WEEKS_BEFORE = 4;
 
 const MINUTE_MS = 60 * 1000;
 
@@ -53,6 +57,26 @@ export const firstLoadDate = (loads: ReadonlyMap<string, number>): string | null
 export function trainingLoadShowsFrom(loads: ReadonlyMap<string, number>): string | null {
   const first = firstLoadDate(loads);
   return first && daysFrom(first, TRAINING_LOAD_WAIT_DAYS);
+}
+
+// A week whose Training Load jumped well past the 4 weeks before it: its load as a percentage of their average, null
+// when they had none
+export type LoadJump = { percent: number | null };
+
+const weekLoad = (loads: ReadonlyMap<string, number>, monday: string) =>
+  weekDates(monday).reduce((sum, date) => sum + (loads.get(date) ?? 0), 0);
+
+// Whether the week starting on `monday` asked much more than usual: its Training Load over 130% of the average of the 4
+// weeks before it. Null with no jump, and until those 4 weeks are all history, so a cold start never reads as one. Advice
+// only (ADR 0012)
+export function loadJump(loads: ReadonlyMap<string, number>, monday: string): LoadJump | null {
+  const from = trainingLoadShowsFrom(loads);
+  if (!from || from > monday) return null;
+  const load = weekLoad(loads, monday);
+  const before = Array.from({ length: JUMP_WEEKS_BEFORE }, (_, i) => weekLoad(loads, daysFrom(monday, -7 * (i + 1))));
+  const average = before.reduce((sum, week) => sum + week, 0) / JUMP_WEEKS_BEFORE;
+  if (load * 100 <= average * JUMP_PERCENT) return null;
+  return { percent: average ? Math.round((load / average) * 100) : null };
 }
 
 const tenths = (value: number) => Math.round(value * 10) / 10 || 0;

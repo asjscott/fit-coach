@@ -27,7 +27,8 @@ import { daysFrom, startOfLocalDate, weekDates } from "./local-dates";
 import { nutrientRange, nutritionRanges, rangeState } from "./nutrition-ranges";
 import { offTrackAdvice } from "./off-track-advice";
 import { localDateOf, localHourOf, mondayBefore, mondayOf, weekLedger, workoutsInWeek } from "./week-ledger";
-import { targetsChangeLine, weekVerdict } from "./week-verdict";
+import { dailyLoads, loadJump } from "./training-load";
+import { loadJumpLine, targetsChangeLine, weekVerdict } from "./week-verdict";
 import { weeklyAverages } from "./weekly-averages";
 import { CONDITIONING_BUDGET, conditioningMinutes, weeklyBudget } from "./weekly-budget";
 import { partFirstWeek, weeklyStreak } from "./weekly-streak";
@@ -73,7 +74,8 @@ export type WeekSummaryInput = {
   unit: WeightUnit;
   // From the onboarding week on, for the Weekly Streak
   workouts: readonly Workout[];
-  // At least the week's, by their local date: their Conditioning Minutes, beside the Week Ledger (ADR 0012)
+  // Every one, by its local date: the week's Conditioning Minutes, beside the Week Ledger,
+  // and with the Workouts the Training Load of the week and the 4 before it (ADR 0012)
   activities: readonly Pick<Activity, "date" | "minutes" | "effort">[];
   food: NutritionWeek;
   // For the Block's deload week and the Working Levels; null before the first
@@ -177,6 +179,12 @@ function conditioningOf({ activities, monday }: WeekSummaryInput) {
   const week = activities.filter(({ date }) => dates.includes(date));
   if (!week.length) return undefined;
   return { minutes: conditioningMinutes(week), budget: CONDITIONING_BUDGET };
+}
+
+// The Coach's line when the week's Training Load jumped past the 4 weeks before's (spec #246 story 49)
+function trainingLoadJumpOf({ workouts, activities, timeZone, monday }: WeekSummaryInput) {
+  const jump = loadJump(dailyLoads({ workouts, activities, timeZone }), monday);
+  return jump ? { ...jump, line: loadJumpLine(jump) } : undefined;
 }
 
 // The PRs the week's Workouts set, one per Exercise: its best that week against its best before the week
@@ -329,6 +337,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
   const asOfSunday = goalCheckAsOf(input.goal, input.weighIns, weekDates(monday)[6], unit);
   const goalCheck = asOfSunday?.state === "verdict" ? asOfSunday : undefined;
   const { offer, offTrackLine } = adviceOf(input);
+  const trainingLoadJump = trainingLoadJumpOf(input);
   const coach = weekVerdict({
     workouts: { done, planned },
     partWeek,
@@ -360,6 +369,7 @@ export function weekSummary(input: WeekSummaryInput): Omit<WeekSummary, "seen"> 
     ...(goalCheck && { goalCheck: WeekGoalCheck.parse(goalCheck) }),
     ...(offer && { offer }),
     ...(offTrackLine && { offTrackLine }),
+    ...(trainingLoadJump && { trainingLoadJump }),
     coach,
   };
 }

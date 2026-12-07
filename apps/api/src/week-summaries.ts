@@ -61,9 +61,6 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
   const since = new Date(`${dayBefore(firstWeek)}T00:00:00Z`);
   // The food of the weeks before this one that the advice on being off track reads
   const weeksBefore = goalCheckWeeks(monday).slice(0, -1);
-  // An Activity counts for its local date, and is found by when it ended, on that date: a day's margin before the
-  // week's Monday covers any timezone. weekSummary keeps the week's dates
-  const activitiesSince = new Date(`${dayBefore(monday)}T00:00:00Z`);
   const [
     docs,
     activities,
@@ -80,7 +77,9 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     ...foodBefore
   ] = await Promise.all([
     findWorkoutsSince(clerkUserId, since),
-    findActivitiesSince(clerkUserId, activitiesSince),
+    // Every Activity, as GET /progress/training-load reads them, so the Training Load waits the same 4 weeks from the
+    // first; weekSummary keeps the week's for its Conditioning Minutes
+    findActivitiesSince(clerkUserId, new Date(0)),
     findNutritionWeek(clerkUserId, monday),
     seenWeeks.findOne({ clerkUserId, monday }),
     findLatestAssessment(clerkUserId),

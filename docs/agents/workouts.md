@@ -76,6 +76,10 @@ Training Load (#252, ADR 0012, advice only): Workout.howHard (0–10, optional) 
   trainingLoadDays, Fitness 42 and Recent Load 7 days, each day moving 1/N of the way; trainingLoad, waiting until 28
   days after the first load). GET /progress/training-load (apps/api/src/training-load.ts) works it out live from
   findWorkoutLoads and every Activity; Progress's TrainingLoadCard draws it as lineChart series
+Training Load jump (#253): loadJump(dailyLoads, monday) in training-load.ts, a week over 130% of the average of the 4
+  before (percent null when they had none), null until trainingLoadShowsFrom is on or before the week's Monday; the
+  Week Summary's optional trainingLoadJump { percent, line } (loadJumpLine in week-verdict.ts), from every Activity
+  and the Workouts since onboarding, shown as a "Training Load" section on the Week Summary screen only
 ```
 
 ## Gotchas

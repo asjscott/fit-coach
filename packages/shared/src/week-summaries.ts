@@ -122,6 +122,10 @@ export const WeekSummary = z.object({
   // The Coach's line on why the weight has been off track for 3 weeks, when there's no offer to make (stories 44 to
   // 47 and 51); absent otherwise
   offTrackLine: z.string().optional(),
+  // The week's Training Load as a percentage of the average of the 4 weeks before (null when they had none) and the
+  // Coach's line on it, when it was over 130% (spec #246 story 49, ADR 0012). Advice only; absent with no jump, and
+  // until there are 4 weeks of history before the week
+  trainingLoadJump: z.object({ percent: z.int().nullable(), line: z.string() }).optional(),
   // The Coach's sentence on the week and the line under it, from templates (weekVerdict in @fit/engines)
   coach: z.object({ sentence: z.string(), line: z.string() }),
 });

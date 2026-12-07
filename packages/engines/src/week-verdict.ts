@@ -1,5 +1,6 @@
 import { inUnitToStep, type GoalVerdict, type TargetsChange, type WeightUnit } from "@fit/shared";
 import { RANGE_STATE_WORDS, type RangeState } from "./nutrition-ranges";
+import type { LoadJump } from "./training-load";
 
 type Average = RangeState["state"];
 
@@ -116,4 +117,14 @@ export function targetsChangeLine({ why, changeKcal, measuredTdee }: Omit<Target
   return measuredTdee.kind === "outside_guard"
     ? `${back}: your data gave ${kcalWords(measuredTdee.kcal)} a day, too far from it to trust`
     : `${back}: your Weigh-ins and food no longer say what you burn`;
+}
+
+// The Week Summary's line on a week whose Training Load jumped past the 4 weeks before's (spec #246 story 49). Advice
+// only: it never changes the plan (ADR 0012)
+export function loadJumpLine({ percent }: LoadJump): string {
+  const jump =
+    percent === null
+      ? "This week's training came after 4 weeks with none"
+      : `This week's Training Load was ${percent}% of your average over the 4 weeks before`;
+  return `${jump}. A jump that big is worth easing into: see how you recover before adding more`;
 }

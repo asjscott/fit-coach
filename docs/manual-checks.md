@@ -821,6 +821,15 @@ On the installed web app and both phones' Release builds. Advice only: nothing h
 - [ ] **TL5** Log a 60-minute Hard run for today, then pull Progress again: Recent Load goes up more than Fitness, and Form goes down. Delete the run: they go back. Offline, Progress still shows the chart as it last loaded, under the banner.
   - iOS: Result: · Android: Result: · Web: Result: · Notes:
 
+## The Week Summary's Training Load jump line (#253)
+
+On the installed web app and both phones' Release builds, with an account that has trained for at least 5 weeks. Advice only: nothing here changes the plan.
+
+- [ ] **TJ1** After a big week (well over your usual: say an extra Workout and a 90-minute Moderate run on top of a usual week), open that week's Week Summary on Sunday evening: a "Training Load" section, above any off-track advice, reads "This week's Training Load was <N>% of your average over the 4 weeks before. A jump that big is worth easing into: see how you recover before adding more", N over 130. The next morning's Planned Workout is the same as it would have been without the line.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+- [ ] **TJ2** A usual week's Week Summary has no "Training Load" section, and neither does any week of an account under 4 weeks past its first Workout or Activity, however big the week.
+  - iOS: Result: · Android: Result: · Web: Result: · Notes:
+
 ## Write-up
 
 Answer these after the run, while it's fresh. Short answers are fine.

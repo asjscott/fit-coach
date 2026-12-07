@@ -287,6 +287,48 @@ describe("GET /week-summaries/:monday, its Conditioning Minutes", () => {
   });
 });
 
+// Spec #246 stories 48 and 49, #253: a line when the week's Training Load jumped past the 4 weeks before (ADR 0012).
+// Each hour's Workout is a Training Load of 300 (60 minutes at 5, with no answer at Finish), one a week from Monday 2
+// November for 4 weeks
+describe("GET /week-summaries/:monday, its Training Load jump", () => {
+  async function fourSteadyWeeks(firstDay = "2026-11-02") {
+    const user = await signInAt(`${firstDay}T07:00:00Z`);
+    for (const day of [firstDay, "2026-11-09", "2026-11-16", "2026-11-23"]) await trainAt(user, `${day}T08:00:00Z`);
+    return user;
+  }
+
+  it("says when the week's load is over 130% of the 4 weeks before's, Activities counted", async () => {
+    const user = await fourSteadyWeeks();
+    // 300 and a Moderate hour's run's 300: 200% of 300
+    await trainAt(user, "2026-11-30T08:00:00Z");
+    await activityAt(user, "2026-12-02T18:00:00Z", { type: "run", minutes: 60, effort: "moderate" });
+
+    setNow("2026-12-06T19:00:00Z");
+    const { trainingLoadJump } = await summary(user, "2026-11-30");
+    expect(trainingLoadJump).toEqual({ percent: 200, line: expect.stringContaining("200%") });
+  });
+
+  it("says nothing of a week like the 4 before it", async () => {
+    const user = await fourSteadyWeeks();
+    await trainAt(user, "2026-11-30T08:00:00Z");
+
+    setNow("2026-12-06T19:00:00Z");
+    expect(await summary(user, "2026-11-30")).not.toHaveProperty("trainingLoadJump");
+  });
+
+  // Story 48: a cold start never reads as a jump
+  it("says nothing until there are 4 weeks of history before the week", async () => {
+    // The first Workout on a Tuesday: under 4 weeks before Monday 30 November
+    const user = await fourSteadyWeeks("2026-11-03");
+    await trainAt(user, "2026-11-30T08:00:00Z");
+    await trainAt(user, "2026-12-02T08:00:00Z");
+    await trainAt(user, "2026-12-04T08:00:00Z");
+
+    setNow("2026-12-06T19:00:00Z");
+    expect(await summary(user, "2026-11-30")).not.toHaveProperty("trainingLoadJump");
+  });
+});
+
 describe("GET /week-summaries/:monday, its progress", () => {
   it("lists the week's PRs and the Working Levels that moved up or down", async () => {
     const user = await assessedUser();
