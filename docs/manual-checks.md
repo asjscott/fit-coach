@@ -8,7 +8,7 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 
 ## What's left
 
-- **Failed on the phone (4 Dec), to fix and re-run:** TP5 (no sound at the end of a rest). Also worth a look: C5 ⚠️ (left open overnight, the check-in doesn't come back), PG4 ⚠️ (the date and weight panel is a fixed size), SG1 ⚠️ (a reps graph's axis steps by 0.2).
+- **Fixed after the 4 Dec phone run, to re-run on the phones' Release builds (a new build: the phone apps now have a sound module):** TP5 and TP7 (#242, the phones beep), C5 (#243), PG4 (#244), SG1 (#245).
 - **Run on the phone now:** RS7, which no run has covered yet.
 - **M7, on the phones:** WI4, WI6, F4, FL6, SC3, SC4, TC4, FI6, TB2, NA1. Session 5 passed the rest of M7 on the simulators and phones; these are the parts not yet seen, and the offline checks again after #170–#174.
 - **Ranges (#189), on the phones:** RR1–RR3.
@@ -16,7 +16,6 @@ Result codes: **✅ pass** · **❌ fail** · **⚠️ works but feels off** · 
 - **Saved Meals (#192–#194), on the phones:** SM1–SM3.
 - **Mobility and the hold timer (#195), on the phones:** HT1–HT6, GF1–GF10, R2–R5, RX1.
 - **🕒 Week Summary card (#210), on a Sunday evening with both phones:** WC3, WC4.
-- **Today polish (#213), on the phones' Release builds:** TP5 again once fixed.
 - **Strength graph (#219), on the phones' Release builds:** SG5.
 - **Blocks, deloads and Assessments on the strength graph (#220), on the phones' Release builds:** BG1–BG4.
 - **Measured TDEE on Progress, Profile and the Week Summary (#221), on the phones' Release builds:** MT2–MT6.
@@ -280,8 +279,8 @@ A Workout pairs Exercises only when it wouldn't otherwise fit its Length. Pairs 
 
 ## Daily check-in (#92)
 
-- [x] **C5** 🕒 The next day the check-in is gone: the card is back (if there's a plan) and the Workout is full.
-  - Result: ⚠️ (phone, 4 Dec) · Notes: Only after force-quitting and reopening. Left open overnight and brought back to the front, the check-in didn't come back and the app kept yesterday's values.
+- [ ] **C5** 🕒 The next day the check-in is gone: the card is back (if there's a plan) and the Workout is full. Both after a force-quit and with the app left open overnight and brought back to the front (#243).
+  - Result: · Notes:
 
 ## Recovery Workout (#97)
 
@@ -468,8 +467,10 @@ Needs an account with History, and for TP3 and TP4 a Weekly Streak of at least 1
   - Result: ✅ (phone, 4 Dec) · Notes:
 - [x] **TP4** This week has no "🔥 N-week streak" any more. "Last week ›" is still there on its own, a plain link on the left with no grey row around it, and opens the week before's Week Summary. The Week Summary card and screen still show the streak as before.
   - Result: ✅ (phone, 4 Dec) · Notes:
-- [x] **TP5** Log a Set and let the rest run out, with rest sound on: it beeps and vibrates as before at 3, 2, 1 and 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash.
-  - Result: ❌ (phone, 4 Dec) · Notes: No sound at the end of the rest.
+- [ ] **TP5** Log a Set and let the rest run out, with Sound on (the switch now shows on the phones, #242) and the silent switch off: it beeps and vibrates at 3, 2, 1 and 0, higher and longer at 0, and the screen doesn't flash. Again with the rest minimised to the bar: no flash. With music playing in another app, the music carries on under the beeps.
+  - Result: · Notes:
+- [ ] **TP7** (#242) On the iPhone with the silent switch on, rest to the end: it vibrates but doesn't beep. With Sound off, it doesn't beep either way. A hold reaching its target and the guided flow's cues beep the same way.
+  - Result: · Notes:
 - [x] **TP6** Start a hold with a target on the hold screen, and run a Mobility Workout's guided flow: as a hold reaches its target, the screen still flashes (not with reduced motion on), beeps and vibrates.
   - Result: ✅ (phone, 4 Dec) · Notes:
 
@@ -483,8 +484,8 @@ Needs an account with several weekly Weigh-ins over a few months (the dev accoun
   - Result: ✅ (phone, 4 Dec) · Notes:
 - [x] **PG3** Progress shows "Weight trend" with the change since the first Weigh-in and over the last 4 weeks ("−1.3 lb", with a real minus), then 3 months | 6 months | All on All, then a dot for each Weigh-in and a line through each week's average (#233), months along the bottom and weights on the right, matching your Weigh-ins in your lb or kg setting. Switch the unit in Profile: the chart follows.
   - Result: ✅ (phone, 4 Dec) · Notes:
-- [x] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"). Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
-  - Result: ⚠️ (phone, 4 Dec) · Notes: Works, but the panel under the chart with the date and weight is a fixed size rather than fitting what it holds, so it looks off.
+- [ ] **PG4** Tap a point: it fills in and the panel under the chart shows its date and weight ("Wed 9 Sep", "175 lb"), fitting those two lines with no empty space under them (#244), and the page doesn't move. Tap near, but not on, another: that one is chosen. VoiceOver / TalkBack reads each point as its date and weight, and not the chart's lines or numbers.
+  - Result: · Notes:
 - [x] **PG5** 3 months and 6 months show only the Weigh-ins since then, the line starting at the left edge; a range with none says "No Weigh-ins in the last 3 months". All shows them all again.
   - Result: ✅ (phone, 4 Dec) · Notes:
 - [x] **PG6** The new account with one Weigh-in reads "Your trend shows after 2 Weigh-ins". Log a Weigh-in in a later week (or a past day of last week) and come back: the chart shows both, in their own weeks; a second Weigh-in the same day replaces the first (#233).
@@ -509,8 +510,8 @@ Needs an account that has just done its Assessment Workout, with nothing logged 
 
 Needs an account with Workouts over a few months: weighted, bodyweight and timed Exercises, a weighted Ballistic one (kettlebell swings), a carry, a ladder's easier then harder variant (push-ups, then decline push-ups), and a Workout older than 8 weeks (the dev account's History seeded through the API, or yours). Some Working Level moves since M12 shipped, ideally a deload week. Light and dark for each, in lb and in kg.
 
-- [x] **SG1** Under the weight trend, "Strength" opens on the Exercise you did most recently. The picker lists every Exercise you've logged Sets on, most recent first, with no carry. Pick another, scrolled down to the graph: its graph shows where the last one was, with no jump in the page. Scrolled to the bottom, switch between an Exercise with Assessment dots and one without (a longer and a shorter hint under the chart): the page doesn't move. Leave the tab, force-quit and reopen: it opens on the one you picked.
-  - Result: ⚠️ (phone, 4 Dec) · Notes: Works, but the value axis is odd: a reps graph's scale ran from 5 to 6 in steps of 0.2.
+- [ ] **SG1** Under the weight trend, "Strength" opens on the Exercise you did most recently. The picker lists every Exercise you've logged Sets on, most recent first, with no carry. Pick another, scrolled down to the graph: its graph shows where the last one was, with no jump in the page. Scrolled to the bottom, switch between an Exercise with Assessment dots and one without (a longer and a shorter hint under the chart): the page doesn't move. Leave the tab, force-quit and reopen: it opens on the one you picked. A reps or seconds graph's axis is in whole numbers, even with best Sets of 5 and 6 (#245).
+  - Result: · Notes:
 - [x] **SG2** A weighted Exercise reads "Best estimated max from each Workout" with a point per Workout, matching your best Set of 12 reps or fewer by Epley; each PR's Workout is higher than every point before it. A bodyweight one reads "Most reps in a Set", a timed one "Longest Set in seconds", kettlebell swings "Heaviest load for 8 reps". Switch the unit in Profile: the values on the right follow.
   - Result: ✅ (phone, 4 Dec) · Notes:
 - [x] **SG3** Tap a point: the panel shows its Set and date ("100 kg × 5 · 3 Dec") and "Open Workout", which opens that Workout's detail; Back returns to Progress. Tapping a point, a deload bar or empty space never moves the page: the panel keeps its height. Again with a point from a Workout older than 8 weeks: its detail opens too, not "This Workout isn't in your History."

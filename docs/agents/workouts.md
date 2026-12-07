@@ -152,8 +152,9 @@ Training Load jump (#253): loadJump(dailyLoads, monday) in training-load.ts, a w
   (`@fit/engines`) is the Set coming next, and `LastSetRpe` rates the logged Set on either screen. The provider looks at
   the rest every 100 ms (`restStep`), as a timeout stops while the phone sleeps: it beeps and vibrates as the countdown
   turns to 3, 2, 1 and 0 (no flash since #213), and a rest that ended in the background
-  closes quietly. Sound is the web build's only (`rest-sound.web.ts`, unlocked by the Log set tap), so the phone apps,
-  with no sound module, vibrate and don't show the switch. The switch is kept in device storage
+  closes quietly. The web build beeps with an oscillator (`rest-sound.web.ts`, unlocked by the Log set tap); the phone
+  apps play the same two tones from `assets/sounds` with expo-audio (`rest-sound.ts`, #242), mixed with other apps'
+  music and muted by the silent switch, leaving the vibration. The Sound switch is kept in device storage
   (`stored-rest-sound.ts`).
 - **The hold timer** (#196): `hold-timer.ts` (`@fit/engines`) works out a hold's phase, seconds and due cues from its
   description (`Hold`: lead-in, sides, target, and whether it ends on Stop or at the target), its `HoldRun` (start and
