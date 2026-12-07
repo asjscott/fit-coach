@@ -357,6 +357,45 @@ describe("thisWeek", () => {
     expect([week.workoutCount, week.volumeKg, week.sets, week.durationMs]).toEqual([0, 0, 0, 0]);
     expect(week.days.some((day) => day.trained)).toBe(false);
   });
+
+  // Spec #246 stories 36 and 37, #99: by each Activity's local date, a Hard minute counting 2 and an Easy one ½
+  describe("Conditioning Minutes", () => {
+    const activity = (date: string, minutes: number, effort: Activity["effort"]): Activity => ({
+      id: `${date}-${minutes}`,
+      type: "run",
+      minutes,
+      effort,
+      date,
+      endedAt: `${date}T18:00:00.000Z`,
+      loggedAt: `${date}T18:00:00.000Z`,
+    });
+
+    it("counts this week's Activities against 150, Pending or not, and not the week before's", () => {
+      const uploaded = [activity("2026-10-26", 30, "hard"), activity("2026-10-25", 60, "hard")];
+      const pending = [activity("2026-10-28", 45, "moderate")];
+      const week = thisWeek([], now, 4, withPending(pending, uploaded));
+      expect(week.conditioning).toEqual({ minutes: 105, budget: 150 });
+    });
+
+    // Sunday 1 Nov is in this week, though the clocks go back that morning
+    it("rounds to the minute and counts Sunday's", () => {
+      expect(thisWeek([], now, 4, [activity("2026-11-01", 45, "easy")]).conditioning).toEqual({
+        minutes: 23,
+        budget: 150,
+      });
+    });
+
+    it("never counts an Activity as a Workout or a day trained", () => {
+      const week = thisWeek([], now, 4, [activity("2026-10-27", 90, "hard")]);
+      expect(week.workoutCount).toBe(0);
+      expect(week.days.some((day) => day.trained)).toBe(false);
+    });
+
+    it("has none in a week with no Activities", () => {
+      expect(thisWeek([], now, 4, [activity("2026-10-25", 60, "hard")]).conditioning).toBeUndefined();
+      expect(thisWeek([], now, 4).conditioning).toBeUndefined();
+    });
+  });
 });
 
 describe("lastWorkout", () => {

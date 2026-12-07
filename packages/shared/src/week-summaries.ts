@@ -98,6 +98,9 @@ export const WeekSummary = z.object({
       short: z.array(z.object({ muscle: Muscle, sets: z.number(), budget: z.int() })),
     })
     .optional(),
+  // The week's Conditioning Minutes (moderate-equivalent, rounded) against their budget of 150, counted beside the
+  // Week Ledger (ADR 0012); absent with no Activities that week
+  conditioning: z.object({ minutes: z.int(), budget: z.int() }).optional(),
   // The Block's deload week, lighter on purpose; absent on any other week, and before the first Assessment
   deload: z.literal(true).optional(),
   // PRs set by the week's Workouts; absent with none

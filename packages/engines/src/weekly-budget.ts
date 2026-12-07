@@ -1,4 +1,4 @@
-import type { Goal, Muscle } from "@fit/shared";
+import type { Activity, Effort, Goal, Muscle } from "@fit/shared";
 
 // Credited Sets per week for each budgeted Muscle; other Muscles are in the Week Ledger but don't drive the plan
 export type WeeklyBudget = Partial<Record<Muscle, number>>;
@@ -33,6 +33,21 @@ export const WEEKLY_CAP = 1.3;
 // Exercise is left out while any of its primary Muscles is over the limit, in credited Sets (fatigue.ts)
 export const FATIGUE_HOURS = 48;
 export const FATIGUE_LIMIT = 4;
+
+// Conditioning Minutes (GLOSSARY.md, ADR 0012) a week, for every Goal: WHO 2020's 150 minutes of moderate aerobic
+// activity a week for adults (Bull et al., 2020, Br J Sports Med 54:1451), its vigorous minutes counting double. No
+// research sets one by Goal. Counted beside the Week Ledger, it's shown and never planned
+export const CONDITIONING_BUDGET = 150;
+
+// Moderate-equivalent minutes per minute of each Effort
+const CONDITIONING_WEIGHTS: Record<Effort, number> = { easy: 0.5, moderate: 1, hard: 2 };
+
+// Conditioning Minutes of these Activities, rounded to the minute: a Hard minute counts 2 and an Easy one ½. The caller
+// picks the week's
+export function conditioningMinutes(activities: readonly Pick<Activity, "minutes" | "effort">[]): number {
+  const total = activities.reduce((sum, { minutes, effort }) => sum + minutes * CONDITIONING_WEIGHTS[effort], 0);
+  return Math.round(total);
+}
 
 const eachMuscle = (muscles: readonly Muscle[], value: number): WeeklyBudget =>
   Object.fromEntries(muscles.map((muscle) => [muscle, value]));

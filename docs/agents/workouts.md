@@ -57,6 +57,10 @@ Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, Activitie
   make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
   historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
   activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Conditioning Minutes (#99): conditioningMinutes and CONDITIONING_BUDGET (150) in packages/engines/src/weekly-budget.ts,
+  by each Activity's local date; the Week Summary's optional conditioning part (weekSummary, loaded in
+  apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for Today's week, which passes
+  withPending(pendingActivities, activities); shown with conditioningBar (features/today/week-summary-card.ts)
 ```
 
 ## Gotchas

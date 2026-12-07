@@ -96,8 +96,8 @@ export default function TodayView() {
   const [pastSheetIsOpen, setPastSheetIsOpen] = useState(false);
   const [activityIsOpen, setActivityIsOpen] = useState(false);
   const { resumeWorkout, forgotten, setForgotten } = useResumeWorkout();
-  const { isLoaded, isStale, pending, syncing } = logbook;
-  const { workouts, error } = useHistory();
+  const { isLoaded, isStale, pending, pendingActivities, syncing } = logbook;
+  const { workouts, activities, error } = useHistory();
   const serverNotAnswering = useServerNotAnswering();
   const { user } = useCurrentUser();
   const daysPerWeek = user?.profile.daysPerWeek;
@@ -159,7 +159,9 @@ export default function TodayView() {
   // The same Workouts as History: Pending ones, then those loaded from the server (none offline, ADR 0001)
   const now = new Date();
   const all = withPending(pending, workouts);
-  const week = thisWeek(all, now, daysPerWeek);
+  // Activities count only toward the week's Conditioning Minutes, Pending ones too (#99)
+  const allActivities = withPending(pendingActivities, workouts ? activities : null);
+  const week = thisWeek(all, now, daysPerWeek, allActivities);
   const last = lastWorkout(all);
   const state = todayState({ historyLoaded: workouts !== null, failed: !!error, workoutCount: all.length });
   // Offline only the Pending Workouts are known, which would undercount it

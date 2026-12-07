@@ -68,6 +68,23 @@ describe("weekSummaryBars", () => {
     });
   });
 
+  // Spec #246 story 36, #99: a row for the Conditioning Minutes after the Weekly Budget, filled to the budget
+  it("shows the Conditioning Minutes against their budget after the Weekly Budget", () => {
+    const bars = weekSummaryBars(
+      week({ weeklyBudget: { met: 7, muscles: 9, short: [] }, conditioning: { minutes: 105, budget: 150 } }),
+    );
+    expect(bars.slice(1)).toEqual([
+      { label: "Weekly Budget", value: "7 of 9 Muscles met", fill: 7 / 9, tone: "accent" },
+      { label: "Conditioning Minutes", value: "105 of 150", fill: 0.7, tone: "accent" },
+    ]);
+    expect(weekSummaryBars(week({ conditioning: { minutes: 210, budget: 150 } })).at(-1)).toEqual({
+      label: "Conditioning Minutes",
+      value: "210 of 150",
+      fill: 1,
+      tone: "success",
+    });
+  });
+
   // Spec #226 story 38: a fifth row with the Goal Check's verdict and rate, left out in a week with none
   it("ends with the Goal Check's verdict and rate", () => {
     const goalCheck = (verdict: "on_track" | "slower" | "wrong_way", percentPerWeek: number) =>

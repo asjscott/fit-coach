@@ -11,6 +11,7 @@ import {
   weekSummary,
 } from "@fit/engines";
 import { type OfferAnswer, UserProfile, type WeekSummary } from "@fit/shared";
+import { findActivitiesSince } from "./activities";
 import { keepTodaysTargets } from "./daily-targets";
 import { findLatestAssessment } from "./assessments";
 import { findCheckInsBetween } from "./check-ins";
@@ -60,8 +61,12 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
   const since = new Date(`${dayBefore(firstWeek)}T00:00:00Z`);
   // The food of the weeks before this one that the advice on being off track reads
   const weeksBefore = goalCheckWeeks(monday).slice(0, -1);
+  // An Activity counts for its local date, and is found by when it ended, on that date: a day's margin before the
+  // week's Monday covers any timezone. weekSummary keeps the week's dates
+  const activitiesSince = new Date(`${dayBefore(monday)}T00:00:00Z`);
   const [
     docs,
+    activities,
     food,
     seen,
     latestAssessment,
@@ -75,6 +80,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     ...foodBefore
   ] = await Promise.all([
     findWorkoutsSince(clerkUserId, since),
+    findActivitiesSince(clerkUserId, activitiesSince),
     findNutritionWeek(clerkUserId, monday),
     seenWeeks.findOne({ clerkUserId, monday }),
     findLatestAssessment(clerkUserId),
@@ -96,6 +102,7 @@ export async function findWeekSummary(clerkUserId: string, requested: string): P
     goal,
     unit: unitOf(user),
     workouts: docs.map(toWorkout),
+    activities,
     food,
     latestAssessment,
     weighIn,
