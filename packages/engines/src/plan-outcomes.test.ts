@@ -184,6 +184,37 @@ describe.each([
     expect([...targets.values()].some((planned) => planned.at(-1)!.kg > planned[0]!.kg)).toBe(true);
   });
 
+  // One area doesn't take the Workout: at most 2 Exercises share a primary Muscle, but to reach a Muscle's floor or
+  // min, or as a last resort. Over half the Workouts had 3 or more before
+  const crowded = ({ exercises }: { exercises: readonly { slug: string }[] }) => {
+    const count = new Map<Muscle, number>();
+    for (const { slug } of exercises) {
+      for (const muscle of exerciseBySlug(slug)!.muscles.primary) count.set(muscle, (count.get(muscle) ?? 0) + 1);
+    }
+    return [...count.values()].some((exercises) => exercises > 2);
+  };
+
+  it("plans no Workout with 3 Exercises for one primary Muscle at 3 days on a Full gym", () => {
+    for (const goal of GOAL_NAMES) {
+      for (const length of LENGTHS) {
+        const workouts = planned({ ...fullGym, goal, days: 3, length }).flat();
+        expect(workouts.filter(crowded), `${goal} ${length}`).toEqual([]);
+      }
+    }
+  });
+
+  it.each(["Full gym", "Full home gym"] as const)(
+    "plans fewer than 1 Workout in 10 with 3 Exercises for one primary Muscle on a %s",
+    (profile) => {
+      const workouts = GOAL_NAMES.flatMap((goal) =>
+        [2, 3, 4, 5, 6].flatMap((days) =>
+          LENGTHS.flatMap((length) => planned({ lifter: "intermediate", profile, goal, days, length }).flat()),
+        ),
+      );
+      expect(workouts.filter(crowded).length / workouts.length).toBeLessThan(0.1);
+    },
+  );
+
   it.each(GOAL_NAMES)("%s reaches the floor on every other week", (goal) => {
     for (const days of [2, 3, 4, 5, 6]) {
       for (const length of ["short", "standard", "long"] as const) {

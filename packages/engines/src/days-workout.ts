@@ -223,8 +223,13 @@ function orderRank(slug: string, goal: Goal | undefined) {
   return exercise && exercise.muscles.primary.length > 1 ? 1 : 2;
 }
 
-// Stable, so Exercises of the same rank stay in priority order. A pair stays together, ordered the same way within it,
-// and goes where its earlier Exercise would
+const primaryOf = (slug: string) => exerciseBySlug(slug)?.muscles.primary ?? [];
+const sharePrimary = (a: readonly DayExercise[], b: readonly DayExercise[]) =>
+  a.some(({ slug }) => b.some((other) => primaryOf(slug).some((muscle) => primaryOf(other.slug).includes(muscle))));
+
+// Stable, so Exercises of the same rank stay in priority order, except that within a rank the next is the first that
+// shares no primary Muscle with the one before, where there is one, so the areas alternate. A pair stays together,
+// ordered the same way within it, and goes where its earlier Exercise would
 function inWorkoutOrder(dayExercises: readonly DayExercise[], goal: Goal | undefined) {
   const rank = ({ slug }: DayExercise) => orderRank(slug, goal);
   const byRank = (a: DayExercise, b: DayExercise) => rank(a) - rank(b);
@@ -233,7 +238,16 @@ function inWorkoutOrder(dayExercises: readonly DayExercise[], goal: Goal | undef
     if (partner && dayExercises.indexOf(partner) < i) return [];
     return [partner ? [exercise, partner].sort(byRank) : [exercise]];
   });
-  return units.sort((a, b) => Math.min(...a.map(rank)) - Math.min(...b.map(rank))).flat();
+  const unitRank = (unit: readonly DayExercise[]) => Math.min(...unit.map(rank));
+  const left = units.sort((a, b) => unitRank(a) - unitRank(b));
+  const ordered: DayExercise[][] = [];
+  while (left.length) {
+    const sameRank = left.filter((unit) => unitRank(unit) === unitRank(left[0]!));
+    const previous = ordered.at(-1);
+    const next = sameRank.find((unit) => !previous || !sharePrimary(previous, unit)) ?? sameRank[0]!;
+    ordered.push(...left.splice(left.indexOf(next), 1));
+  }
+  return ordered.flat();
 }
 
 // The Workout for today, the slugs of Exercises with no option on the chosen equipment, whether the check-in made it

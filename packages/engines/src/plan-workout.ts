@@ -40,6 +40,8 @@ import {
   type MuscleCredits,
 } from "./week-ledger";
 import {
+  DOSE_STAGES,
+  EXERCISES_PER_MUSCLE,
   fillOrder,
   MAX_SETS_PER_EXERCISE,
   MIN_WORKOUTS_PER_MUSCLE,
@@ -403,36 +405,71 @@ type Selection = {
   required?: Candidate;
 };
 
-// The next pick that fits the time and the cap, by fill order and then score. The limits give way once nothing within
-// them helps, then the recovery filter as a last resort, and a 4th Set waits for a stage to run out of new Exercises.
-// The cap never gives way
+// The primary Muscles of a pick that EXERCISES_PER_MUSCLE other Exercises in the plan already have, and the credited
+// Sets it would take past each Muscle's limit. A 4th Set adds no Exercise
+function overLimits(candidate: Candidate, draft: Draft, limitOf: (muscle: Muscle) => number) {
+  const others = [...draft.sets.keys()].filter((other) => other !== candidate);
+  const crowded = candidate.exercise.muscles.primary.filter(
+    (muscle) =>
+      others.filter(({ exercise }) => exercise.muscles.primary.includes(muscle)).length >= EXERCISES_PER_MUSCLE,
+  );
+  const sets = setsToAdd(draft, candidate);
+  const setsOver = creditsOf(candidate).reduce(
+    (total, [muscle, credit]) => total + Math.max(0, (draft.credits[muscle] ?? 0) + credit * sets - limitOf(muscle)),
+    0,
+  );
+  return { crowded, setsOver };
+}
+
+// The next pick that fits the time and the cap, by fill order and then score. The soft limits give way once nothing
+// within them helps: first the credited Sets per Muscle, then the Exercises per primary Muscle. Below the floor and the
+// min, the doses that matter most, the Exercises limit only orders the picks, so the least crowded helps first. The
+// recovery filter gives way after them, as a last resort, and a 4th Set waits for a stage to run out of new Exercises.
+// The cap never gives way, nor, once the week's budget is met, the Exercises per primary Muscle: extra work never crowds
+// an area, and the Workout ends short instead
 function nextPick(
   { candidates, stages, goal, budget, limitOf, isRested }: Selection,
   draft: Draft,
   ledger: MuscleCredits,
   weekSoFar: MuscleCredits,
+  budgetMet: boolean,
 ) {
-  const open = candidates.filter((candidate) => {
-    const sets = setsToAdd(draft, candidate);
-    return (
-      sets > 0 &&
-      candidate.exercise.secondsPerSet * sets <= draft.secondsLeft &&
-      withinCap(candidate, draft, budget, weekSoFar)
-    );
-  });
-  const withinLimits = open.filter((candidate) =>
-    creditsOf(candidate).every(
-      ([muscle, credit]) => (draft.credits[muscle] ?? 0) + credit * setsToAdd(draft, candidate) <= limitOf(muscle),
-    ),
-  );
-  const rested = (allowed: readonly Candidate[]) => allowed.filter(isRested);
-  for (const allowed of [rested(withinLimits), rested(open), withinLimits, open]) {
-    for (const stage of stages) {
-      const helping = allowed.filter((candidate) => helpsStage(candidate, stage, ledger));
-      const unpicked = helping.filter((candidate) => !draft.sets.has(candidate));
-      const week = { goal, budget, ledger };
-      const pick = highestScore(unpicked, week) ?? highestScore(helping, week);
-      if (pick) return pick;
+  const open = candidates
+    .flatMap((candidate) => {
+      const sets = setsToAdd(draft, candidate);
+      const fits =
+        sets > 0 &&
+        candidate.exercise.secondsPerSet * sets <= draft.secondsLeft &&
+        withinCap(candidate, draft, budget, weekSoFar);
+      const { crowded, setsOver } = overLimits(candidate, draft, limitOf);
+      return fits && !(budgetMet && crowded.length) ? [{ candidate, crowded, setsOver }] : [];
+    })
+    .sort((a, b) => a.crowded.length - b.crowded.length);
+  const week = { goal, budget, ledger };
+  // Short of the floor or the min, a pick that helps reach it may crowd an area, as those doses matter most: a step-up
+  // may be a third Exercise for glutes when it's the one left that credits calves
+  const crowdedPast = (crowded: readonly Muscle[], stage: WeeklyBudget) =>
+    crowded.length > 0 && stages.indexOf(stage) >= DOSE_STAGES;
+  // Each tier gives way to the next: within both limits, then past the Sets limit, then past both
+  const tiers = [
+    (stage: WeeklyBudget) => open.filter(({ crowded, setsOver }) => !setsOver && !crowdedPast(crowded, stage)),
+    (stage: WeeklyBudget) => open.filter(({ crowded }) => !crowdedPast(crowded, stage)),
+    () => open,
+  ];
+  for (const rested of [true, false]) {
+    for (const tier of tiers) {
+      for (const stage of stages) {
+        const helping = tier(stage).filter(
+          ({ candidate }) => (!rested || isRested(candidate)) && helpsStage(candidate, stage, ledger),
+        );
+        // The least crowded compete
+        const fewest = helping
+          .filter(({ crowded }) => crowded.length === helping[0]?.crowded.length)
+          .map(({ candidate }) => candidate);
+        const unpicked = fewest.filter((candidate) => !draft.sets.has(candidate));
+        const pick = highestScore(unpicked, week) ?? highestScore(fewest, week);
+        if (pick) return pick;
+      }
     }
   }
   return undefined;
@@ -462,11 +499,11 @@ function selectExercises(selection: Selection, weekSoFar: MuscleCredits): Planne
     // The required pick keeps to the cap too
     const requiredNow =
       draft.sets.size === jumps.length && required && withinCap(required, draft, selection.budget, weekSoFar);
-    let pick = (requiredNow && required) || nextPick(selection, draft, ledger, weekSoFar);
+    let pick = (requiredNow && required) || nextPick(selection, draft, ledger, weekSoFar, budgetMet);
     if (!pick && !budgetMet) {
       budgetMet = true;
       ledger = draft.credits;
-      pick = nextPick(selection, draft, ledger, weekSoFar);
+      pick = nextPick(selection, draft, ledger, weekSoFar, budgetMet);
     }
     if (!pick) {
       return [...draft.sets].map(([candidate, sets]) => {

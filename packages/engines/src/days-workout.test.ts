@@ -19,8 +19,19 @@ const longPlan = {
   ],
 };
 
+// A day's Exercises back in the plan's priority order, as the cut keeps them, whatever order the Workout shows them in
+const inPlanOrder = <T extends { slug: string }>(
+  { plannedExercises }: Pick<PlannedWorkout, "plannedExercises">,
+  dayExercises: readonly T[],
+) => {
+  const place = (slug: string) => plannedExercises.findIndex((exercise) => exercise.slug === slug);
+  return [...dayExercises].sort((a, b) => place(a.slug) - place(b.slug));
+};
+
 const cut = (workoutLength: DayLength) =>
-  daysWorkout(longPlan, { workoutLength, noSupersets: true }).plannedExercises.map(({ slug, sets }) => [slug, sets]);
+  inPlanOrder(longPlan, daysWorkout(longPlan, { workoutLength, noSupersets: true }).plannedExercises).map(
+    ({ slug, sets }) => [slug, sets],
+  );
 
 describe("daysWorkout", () => {
   describe("cutting to the Workout Length", () => {
@@ -494,7 +505,7 @@ describe("daysWorkout", () => {
     const tired = { sleep: 3, energy: 3, soreness: 3 }; // 9: keeps 0.85
     const allFours = { sleep: 4, energy: 4, soreness: 4 }; // 10: keeps everything
     const setsOf = (choices: DayChoices, plan: Pick<PlannedWorkout, "plannedExercises"> = longPlan) =>
-      daysWorkout(plan, choices).plannedExercises.map(({ slug, sets }) => [slug, sets]);
+      inPlanOrder(plan, daysWorkout(plan, choices).plannedExercises).map(({ slug, sets }) => [slug, sets]);
 
     it("changes nothing with no check-in, or with all 4s", () => {
       const usual = daysWorkout(longPlan, { workoutLength: "long" });
@@ -637,11 +648,12 @@ describe("daysWorkout", () => {
     const order = (goal?: Goal) =>
       daysWorkout(plan, { workoutLength: "long" }, goal).plannedExercises.map(({ slug }) => slug);
 
-    it("puts multi-Muscle Exercises first, otherwise in priority order", () => {
+    it("puts multi-Muscle Exercises first, otherwise in priority order, but never two for one Muscle in a row", () => {
+      // The swing shares glutes with the goblet squat, so the push-up goes between them
       expect(order("build_muscle")).toEqual([
         "goblet-squat",
-        "kettlebell-swing",
         "push-up",
+        "kettlebell-swing",
         "plank",
         "dumbbell-lateral-raise",
       ]);
@@ -650,10 +662,28 @@ describe("daysWorkout", () => {
     it("puts Ballistic Exercises first for athletic", () => {
       expect(order("athletic")).toEqual([
         "kettlebell-swing",
-        "goblet-squat",
         "push-up",
+        "goblet-squat",
         "plank",
         "dumbbell-lateral-raise",
+      ]);
+    });
+
+    // Back, legs, back: two rows in a row tire the same Muscles before the second
+    it("alternates areas, so Exercises sharing a primary Muscle aren't back to back", () => {
+      const pulls = {
+        plannedExercises: [
+          planned("one-arm-dumbbell-row"),
+          planned("pull-up"),
+          planned("goblet-squat"),
+          planned("push-up"),
+        ],
+      };
+      expect(daysWorkout(pulls, { workoutLength: "long" }).plannedExercises.map(({ slug }) => slug)).toEqual([
+        "one-arm-dumbbell-row",
+        "goblet-squat",
+        "pull-up",
+        "push-up",
       ]);
     });
 
@@ -677,8 +707,8 @@ describe("daysWorkout", () => {
         ),
       ).toEqual([
         ["kettlebell-swing", 1],
-        ["goblet-squat", 3],
         ["push-up", 3],
+        ["goblet-squat", 3],
         ["dumbbell-romanian-deadlift", 3],
         ["plank", 3],
         ["dumbbell-lateral-raise", 3],
@@ -752,7 +782,9 @@ describe("daysWorkout", () => {
     const twoPairs = { plannedExercises: [...pushPullSquat.plannedExercises, planned("plank")] };
 
     it("leave a plan that fits unchanged", () => {
-      expect(daysWorkout(longPlan, { workoutLength: "long" }).plannedExercises).toEqual(longPlan.plannedExercises);
+      expect(inPlanOrder(longPlan, daysWorkout(longPlan, { workoutLength: "long" }).plannedExercises)).toEqual(
+        longPlan.plannedExercises,
+      );
       expect(daysWorkout(twoPairs, { workoutLength: "long" }).paired).toBe(false);
     });
 

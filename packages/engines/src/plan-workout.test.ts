@@ -244,15 +244,24 @@ describe("planWorkout", () => {
     const quadPicks = (chosen: string[]) => chosen.filter((slug) => quadExercises.includes(slug));
 
     it("leaves half a Muscle's budget for another Workout", () => {
-      // Quads get 8 of 16 here: a third pick would make 9, so it waits until every other Muscle has what it can take
+      // Quads get 8 of 16 here: a third pick would make 9, and would be a third Exercise for them, so it never comes
       const chosen = slugs({ workingLevels });
-      expect(chosen.indexOf(quadPicks(chosen)[2]!)).toBeGreaterThan(chosen.indexOf("dumbbell-lateral-raise"));
+      expect(quadPicks(chosen)).toHaveLength(2);
+    });
+
+    // One area doesn't take the Workout: a third Exercise for quads waits for everything else, even a 4th Set
+    it("plans at most 2 Exercises for a primary Muscle while anything else helps", () => {
+      const chosen = plan({ workingLevels }).plannedExercises;
+      expect(quadPicks(chosen.map(({ slug }) => slug))).toHaveLength(2);
+      expect(chosen.find(({ slug }) => slug === "goblet-squat")?.sets).toBe(4);
     });
 
     it("has no second Workout to leave for in the week's last one", () => {
-      // Three of 4 days done, so the third pick for quads makes 9 of 16 and doesn't wait
+      // Three of 4 days done, so the third pick for quads makes 9 of 16, within the last Workout's 10. Quads are below
+      // their min, so a third Exercise for them comes, after the uncrowded lateral raise
       const chosen = slugs({ workingLevels, workouts: earlierWorkouts(3) });
-      expect(chosen.indexOf(quadPicks(chosen)[2]!)).toBeLessThan(chosen.indexOf("dumbbell-lateral-raise"));
+      expect(quadPicks(chosen)).toHaveLength(3);
+      expect(chosen.indexOf(quadPicks(chosen)[2]!)).toBeGreaterThan(chosen.indexOf("dumbbell-lateral-raise"));
     });
 
     it("keeps a Muscle to 10 credited Sets a Workout while anything else helps", () => {
@@ -264,10 +273,10 @@ describe("planWorkout", () => {
     });
 
     it("gives 3 Sets, and a 4th only when no new Exercise helps, and never a 5th", () => {
-      // Row is the only Exercise for lats, which need a 4th Set to reach 4. Four Exercises train quads
+      // Row is the only Exercise for lats, which need a 4th Set to reach 4
       const chosen = plan({ workingLevels }).plannedExercises;
       expect(chosen.find(({ slug }) => slug === "one-arm-dumbbell-row")?.sets).toBe(4);
-      expect(chosen.find(({ slug }) => slug === "goblet-squat")?.sets).toBe(3);
+      expect(Math.max(...chosen.map(({ sets }) => sets))).toBe(4);
       const few = plan({ workingLevels: [kg("goblet-squat", 20)] }).plannedExercises;
       expect(Math.max(...few.map(({ sets }) => sets))).toBe(4);
     });
