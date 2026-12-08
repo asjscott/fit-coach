@@ -49,6 +49,39 @@ Training summaries (packages/engines/src/training-summaries.ts): Volume, Sets, w
 API (apps/api/src/workouts.ts, routes/workouts.ts): idempotent POST, paged GET (before + beforeId), DELETE, and
   GET /workouts/previous-sets (newest Workout with the Exercise, then the shared selection; null when none)
 Schemas shared by app and API: packages/shared/src/workouts.ts
+Activities (#247, ADR 0012): Activity, ActivityUpload, ActivityChange, ActivitiesQuery in packages/shared/src/activities.ts;
+  API apps/api/src/activities.ts (findActivitiesSince for a window, findAllActivities) and routes/activities.ts:
+  idempotent POST (loggable days counted from loggedAt, so a Pending one uploads late), PUT, DELETE, paged GET by
+  endedAt; POST and PUT refuse an endedAt that isn't on the Activity's date in the user's timezone; each rebuilds the
+  Planned Workout (rebuildAfterUpload / rebuildAfterChange). Phone: the Logbook's Pending Activities (logActivity,
+  pendingActivities, deletePendingActivity; key logbook:pending-activities) upload in sync() after Pending Workouts and
+  make the plan copy stale; History loads GET /activities back as far as its Workouts and merges them with
+  historyByWeek(workouts, activities) (entries); the sheet is features/activities/components/activity-modal.tsx over
+  activity-form.ts, opened from Today's "Log activity" and an Activity row in History
+Conditioning Minutes (#99): conditioningMinutes, weekConditioning and CONDITIONING_BUDGET (150) in
+  packages/engines/src/weekly-budget.ts, by each Activity's local date; the Week Summary's optional conditioning part
+  (weekSummary, loaded in apps/api/src/week-summaries.ts), and thisWeek(workouts, now, daysPerWeek, activities) for
+  Today's week, which passes withPending(pendingActivities, activities); shown with conditioningBar
+  (features/today/week-summary-card.ts) and the Week Summary's tile, both toned by conditioningTone
+Tell the coach's Activities (#251): POST /tell-the-coach answers CoachProposals { foods, activities
+  (ActivityProposal: minutes and Effort with `guessed`, an optional local endTime) } from one Gemini call
+  (apps/api/src/food-sources/gemini.ts). The confirm sheet turns each into an ActivityDraft
+  (tell-the-coach/activity-proposal.ts), checks it with activityAnswers and logs it with the Logbook's logActivity
+Activity kcal (#250, ADR 0012): activityKcal and its Compendium MET table in packages/engines/src/activity-kcal.ts;
+  activityKcalLine (activity-form.ts) shows it in History and the sheet from the profile's weight. The day's target adds
+  kcalForActivities (half, to 10 kcal) at read time in apps/api/src/daily-targets.ts (dayTargetsOn, over
+  findActivitiesOn) while the kept day says onActivityLevel; Day.kcalForActivities lets the Day Summary give tomorrow's
+  target without today's Activities
+Training Load (#252, ADR 0012, advice only): Workout.howHard (0–10, optional) from Finish's HowHardQuestion through
+  the Logbook's finish({ …, howHard }); the rules in packages/engines/src/training-load.ts (workoutLoad: minutes start
+  to end × howHard, 5 when absent, 2 for a Recovery Workout; activityLoad by Effort 3/5/7; dailyLoads by local date;
+  trainingLoadDays, Fitness 42 and Recent Load 7 days, each day moving 1/N of the way; trainingLoad, waiting until 28
+  days after the first load). GET /progress/training-load (apps/api/src/training-load.ts) works it out live from
+  findWorkoutLoads and every Activity; Progress's TrainingLoadCard draws it as lineChart series
+Training Load jump (#253): loadJump(dailyLoads, monday) in training-load.ts, a week over 130% of the average of the 4
+  before (percent null when they had none), null until trainingLoadShowsFrom is on or before the week's Monday; the
+  Week Summary's optional trainingLoadJump { percent, line } (loadJumpLine in week-verdict.ts), from every Activity
+  and the Workouts since onboarding, shown as a "Training Load" section on the Week Summary screen only
 ```
 
 ## Gotchas
@@ -119,8 +152,9 @@ Schemas shared by app and API: packages/shared/src/workouts.ts
   (`@fit/engines`) is the Set coming next, and `LastSetRpe` rates the logged Set on either screen. The provider looks at
   the rest every 100 ms (`restStep`), as a timeout stops while the phone sleeps: it beeps and vibrates as the countdown
   turns to 3, 2, 1 and 0 (no flash since #213), and a rest that ended in the background
-  closes quietly. Sound is the web build's only (`rest-sound.web.ts`, unlocked by the Log set tap), so the phone apps,
-  with no sound module, vibrate and don't show the switch. The switch is kept in device storage
+  closes quietly. The web build beeps with an oscillator (`rest-sound.web.ts`, unlocked by the Log set tap); the phone
+  apps play the same two tones from `assets/sounds` with expo-audio (`rest-sound.ts`, #242), mixed with other apps'
+  music and muted by the silent switch, leaving the vibration. The Sound switch is kept in device storage
   (`stored-rest-sound.ts`).
 - **The hold timer** (#196): `hold-timer.ts` (`@fit/engines`) works out a hold's phase, seconds and due cues from its
   description (`Hold`: lead-in, sides, target, and whether it ends on Stop or at the target), its `HoldRun` (start and
@@ -317,9 +351,11 @@ planWorkout (packages/engines/src/plan-workout.ts): pure, only the server calls 
   │  the rep cap and variety cap guards. Their order settles a tie: last week's first, then longest Sets, then slug
   ├─ Week Ledger (week-ledger.ts): weekLedger, recalculated from logged Sets; mondayOf is the server's week
   ├─ Weekly Budget (weekly-budget.ts): DOSES, DAYS_SCALE and the limits, weeklyBudget, fillOrder
-  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt; FATIGUE_HOURS and FATIGUE_LIMIT
-  │  sit with the budget's tables. A tired primary Muscle leaves its Exercises out until nothing else helps the
-  │  budget, and planWorkout returns the Muscles it held back (heldBack, not stored)
+  ├─ Recovery filter: muscleFatigue (fatigue.ts) from each logged Set's loggedAt and each Activity's endedAt (#248:
+  │  PER_HALF_HOUR, the ADR 0012 table as tuned by the behaviour targets in routes/activities.test.ts; never pin
+  │  its values). FATIGUE_HOURS and FATIGUE_LIMIT sit with the budget's tables. A tired primary Muscle leaves its
+  │  Exercises out until nothing else helps the budget, and planWorkout returns the Muscles it held back (heldBack,
+  │  not stored). Activities never reach weekLedger. The Mobility Workout reads the same muscleFatigue
   ├─ scoreExercise (plan-score.ts): every tilt, in one place
   └─ withAlternatives (alternative-exercises.ts): each Exercise's options for Full gym and Bodyweight only, saved in
      the plan. What's possible stays; only what's pickable stands in. Both built-ins are builtInEquipment in

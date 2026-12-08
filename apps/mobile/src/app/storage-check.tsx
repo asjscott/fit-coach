@@ -26,7 +26,7 @@ const unused = () => {
 const newLogbook = () =>
   createLogbook({
     storage: deviceStorage,
-    uploader: { upload: unused, uploadCheckIn: unused },
+    uploader: { upload: unused, uploadCheckIn: unused, uploadActivity: unused },
     previousSets: { forExercise: unused },
     plannedWorkouts: { current: async () => plannedWorkout },
     newId: unused,

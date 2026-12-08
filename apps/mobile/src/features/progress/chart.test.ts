@@ -188,6 +188,37 @@ describe("a Progress chart", () => {
     });
   });
 
+  // Spec #246 story 47: Fitness, Recent Load and Form, lines with no points, All from the first day of any
+  it("draws lines of their own with no points, spanning All from their first day, taking them into the value axis", () => {
+    const chart = lineChart({
+      points: [],
+      series: [
+        {
+          id: "fitness",
+          points: [
+            { date: "2026-09-01", value: 10 },
+            { date: "2026-09-11", value: 20 },
+          ],
+        },
+        { id: "form", points: [{ date: "2026-09-21", value: -20 }] },
+      ],
+      range: "all",
+      today: "2026-10-01",
+    });
+
+    expect(chart.series).toEqual([
+      {
+        id: "fitness",
+        line: [
+          { x: 0, y: 0.75 },
+          { x: 1 / 3, y: 1 },
+        ],
+      },
+      { id: "form", line: [{ x: 2 / 3, y: 0 }] },
+    ]);
+    expect(chart.valueTicks.map((tick) => tick.value)).toEqual([-20, -10, 0, 10, 20]);
+  });
+
   // A level, such as the Working Level (spec #214 story 55): held from each step until the next, the last until today
   it("draws a step line from each step to the next, the one before the range held from its start", () => {
     const chart = lineChart({

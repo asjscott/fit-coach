@@ -7,7 +7,8 @@ import { mondayWeekDatesLabel } from "@/features/workouts/format";
 import { radii, spacing, useTheme } from "@/theme";
 import { weekSummaryBars, type WeekSummaryBar } from "../week-summary-card";
 
-function Bar({ label, value, fill, tone }: WeekSummaryBar) {
+// One of the card's bars; Today's week shows its Conditioning Minutes with it too
+export function Bar({ label, value, fill, tone }: WeekSummaryBar) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 4 }} accessible accessibilityLabel={`${label}: ${value}`}>

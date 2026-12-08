@@ -1,4 +1,4 @@
-import type { Set, Workout } from "@fit/shared";
+import type { Activity, Set, Workout } from "@fit/shared";
 import { describe, expect, it } from "vitest";
 import {
   historyByWeek,
@@ -104,6 +104,41 @@ const ids = (workouts: Workout[]) => workouts.map((w) => w.id);
 const recoveryExercise = { slug: "walk", loadType: "timed" as const, sets: [seconds(1200)] };
 
 describe("historyByWeek", () => {
+  // Spec #246 story 39 (#247): Activities show among the Workouts by date, but never count as Workouts or Volume
+  describe("with Activities", () => {
+    const activity = (id: string, endedAt: string): Activity => ({
+      id,
+      type: "run",
+      minutes: 45,
+      effort: "moderate",
+      date: endedAt.slice(0, 10),
+      endedAt,
+      loggedAt: endedAt,
+    });
+    const entryIds = (week: { entries: { kind: string; workout?: Workout; activity?: Activity }[] }) =>
+      week.entries.map((entry) => (entry.kind === "workout" ? entry.workout!.id : entry.activity!.id));
+
+    it("lists each week's Workouts and Activities together, newest first, counting only the Workouts", () => {
+      const weeks = historyByWeek(
+        [workout("mon-26-oct", "2026-10-26T15:00:00.000Z"), workout("wed-28-oct", "2026-10-28T15:00:00.000Z")],
+        [activity("tue-run", "2026-10-28T01:00:00.000Z"), activity("thu-run", "2026-10-29T15:00:00.000Z")],
+      );
+
+      expect(weeks.map(entryIds)).toEqual([["thu-run", "wed-28-oct", "tue-run", "mon-26-oct"]]);
+      expect(weeks[0]).toMatchObject({ workoutCount: 2, volumeKg: 400 });
+      expect(ids(weeks[0]!.workouts)).toEqual(["wed-28-oct", "mon-26-oct"]);
+    });
+
+    it("shows a week with only Activities, with no Workouts and no Volume", () => {
+      const weeks = historyByWeek(
+        [workout("mon-26-oct", "2026-10-26T15:00:00.000Z")],
+        [activity("last-week-run", "2026-10-20T01:00:00.000Z")],
+      );
+
+      expect(weeks.map(entryIds)).toEqual([["mon-26-oct"], ["last-week-run"]]);
+      expect(weeks[1]).toMatchObject({ workouts: [], workoutCount: 0, volumeKg: 0 });
+    });
+  });
   it("shows a Recovery Workout", () => {
     const walk = { ...workout("walk", "2026-10-27T15:00:00.000Z"), workoutExercises: [recoveryExercise] };
     expect(historyByWeek([walk]).flatMap((week) => ids(week.workouts))).toEqual(["walk"]);
@@ -321,6 +356,45 @@ describe("thisWeek", () => {
     const week = thisWeek([], now, 4);
     expect([week.workoutCount, week.volumeKg, week.sets, week.durationMs]).toEqual([0, 0, 0, 0]);
     expect(week.days.some((day) => day.trained)).toBe(false);
+  });
+
+  // Spec #246 stories 36 and 37, #99: by each Activity's local date, a Hard minute counting 2 and an Easy one ½
+  describe("Conditioning Minutes", () => {
+    const activity = (date: string, minutes: number, effort: Activity["effort"]): Activity => ({
+      id: `${date}-${minutes}`,
+      type: "run",
+      minutes,
+      effort,
+      date,
+      endedAt: `${date}T18:00:00.000Z`,
+      loggedAt: `${date}T18:00:00.000Z`,
+    });
+
+    it("counts this week's Activities against 150, Pending or not, and not the week before's", () => {
+      const uploaded = [activity("2026-10-26", 30, "hard"), activity("2026-10-25", 60, "hard")];
+      const pending = [activity("2026-10-28", 45, "moderate")];
+      const week = thisWeek([], now, 4, withPending(pending, uploaded));
+      expect(week.conditioning).toEqual({ minutes: 105, budget: 150 });
+    });
+
+    // Sunday 1 Nov is in this week, though the clocks go back that morning
+    it("rounds to the minute and counts Sunday's", () => {
+      expect(thisWeek([], now, 4, [activity("2026-11-01", 45, "easy")]).conditioning).toEqual({
+        minutes: 23,
+        budget: 150,
+      });
+    });
+
+    it("never counts an Activity as a Workout or a day trained", () => {
+      const week = thisWeek([], now, 4, [activity("2026-10-27", 90, "hard")]);
+      expect(week.workoutCount).toBe(0);
+      expect(week.days.some((day) => day.trained)).toBe(false);
+    });
+
+    it("has none in a week with no Activities", () => {
+      expect(thisWeek([], now, 4, [activity("2026-10-25", 60, "hard")]).conditioning).toBeUndefined();
+      expect(thisWeek([], now, 4).conditioning).toBeUndefined();
+    });
   });
 });
 

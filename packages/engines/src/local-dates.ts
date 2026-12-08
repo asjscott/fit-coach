@@ -20,6 +20,10 @@ export function loggableDates(now: Date, timeZone: string): string[] {
   return Array.from({ length: LOGGABLE_DAYS }, (_, i) => daysFrom(today, -i));
 }
 
+// A moment's calendar date on the device's clock, as the phone writes an Activity's date: "2026-10-24"
+export const localDateText = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
 // The calendar date before this one, as Copy from yesterday reads it
 export const dayBefore = (date: string) => daysFrom(date, -1);
 

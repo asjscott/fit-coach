@@ -1,7 +1,7 @@
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-import { FormControl, FormControlError, FormControlErrorText } from "@/components/form-control";
+import { FormControl, FormControlError, FormControlErrorText, FormControlLabelText } from "@/components/form-control";
 import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/text";
 import { radii, spacing, useTheme } from "@/theme";
@@ -12,21 +12,26 @@ export type DateTimeFieldProps = {
   value: Date;
   onChange: (value: Date) => void;
   error?: string;
+  // Only the time, for a day chosen some other way, as the Log activity sheet's chips choose it
+  timeOnly?: boolean;
 };
+
+type Mode = "date" | "time";
 
 // A date and a time picked with the phone's own pickers: compact inline pickers on iOS, dialogs opened from
 // two buttons on Android. date-time-field.web.tsx has the browser's inputs instead
-export function DateTimeField({ label, value, onChange, error }: DateTimeFieldProps) {
+export function DateTimeField({ label, value, onChange, error, timeOnly = false }: DateTimeFieldProps) {
   const { scheme, colors } = useTheme();
+  const modes: Mode[] = timeOnly ? ["time"] : ["date", "time"];
   return (
     <FormControl isInvalid={error !== undefined}>
       <View style={styles.row}>
-        <Text weight="medium">{label}</Text>
+        <FormControlLabelText>{label}</FormControlLabelText>
         {Platform.OS === "android" ? (
-          <AndroidPickers label={label} value={value} onChange={onChange} />
+          <AndroidPickers label={label} value={value} onChange={onChange} modes={modes} />
         ) : (
           <View style={styles.pickers}>
-            {(["date", "time"] as const).map((mode) => (
+            {modes.map((mode) => (
               <DateTimePicker
                 key={mode}
                 mode={mode}
@@ -51,7 +56,12 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
 }
 
 // Android's pickers are dialogs: a button shows the value and opens one; the dialog unmounts once it closes
-function AndroidPickers({ label, value, onChange }: Omit<DateTimeFieldProps, "error">) {
+function AndroidPickers({
+  label,
+  value,
+  onChange,
+  modes,
+}: Omit<DateTimeFieldProps, "error" | "timeOnly"> & { modes: Mode[] }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState<"date" | "time" | null>(null);
   const iso = value.toISOString();
@@ -70,7 +80,7 @@ function AndroidPickers({ label, value, onChange }: Omit<DateTimeFieldProps, "er
 
   return (
     <View style={styles.pickers}>
-      {(["date", "time"] as const).map((mode) => (
+      {modes.map((mode) => (
         <Pressable
           key={mode}
           accessibilityRole="button"

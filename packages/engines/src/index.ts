@@ -1,3 +1,4 @@
+export * from "./activity-kcal";
 export * from "./alternative-exercises";
 export * from "./assess";
 export * from "./assessment-offer";
@@ -49,6 +50,7 @@ export * from "./rest-timer";
 export * from "./strength-graph";
 export * from "./strength-signal";
 export { supersetGroups, supersetPartner, supersetTurn, type PlannedProgress } from "./supersets";
+export * from "./training-load";
 export * from "./training-summaries";
 export * from "./up-next";
 export * from "./week-ledger";

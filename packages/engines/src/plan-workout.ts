@@ -24,7 +24,7 @@ import {
   matchesBuiltIn,
   type ProfileWithLoads,
 } from "./equipment";
-import { muscleFatigue, tiredMuscles, type FatigueWorkout } from "./fatigue";
+import { muscleFatigue, tiredMuscles, type FatigueActivity, type FatigueWorkout } from "./fatigue";
 import { isJump, JUMP_SETS, jumpCandidates, jumpsForWorkout } from "./jumps";
 import { planReasons } from "./plan-reasons";
 import { scoreExercise, type WeekSoFar } from "./plan-score";
@@ -62,6 +62,9 @@ const ATHLETIC_CUE = "Lift as fast as you can on the way up";
 export type PlanWorkoutInput = {
   // Finished Workouts, at least all of this week's and last week's; each week keeps its own and counts each once
   workouts: readonly (LedgerWorkout & FatigueWorkout)[];
+  // Activities that ended in the last FATIGUE_HOURS at least: they add Fatigue, never Sets to the Week Ledger
+  // (ADR 0012)
+  activities?: readonly FatigueActivity[];
   now: Date;
   timeZone: string;
   equipmentProfile: ProfileWithLoads;
@@ -528,7 +531,8 @@ export function planWorkout(input: PlanWorkoutInput): WorkoutPlan {
   const candidates = pickableExercises(possibleExercises(input), thisWeek, lastWeek, daysPerWeek);
   const budget = weeklyBudget(goal, daysPerWeek);
   const ledger = weekLedger(workouts, week);
-  const tired = new Set(tiredMuscles(muscleFatigue(workouts, now)));
+  const activities = input.activities ?? [];
+  const tired = new Set(tiredMuscles(muscleFatigue(workouts, now, activities, timeZone)));
   const isRested = ({ exercise }: Candidate) => !exercise.muscles.primary.some((muscle) => tired.has(muscle));
   const selection: Selection = {
     candidates,
@@ -558,6 +562,7 @@ export function planWorkout(input: PlanWorkoutInput): WorkoutPlan {
     reasons: planReasons({
       heldBack: held,
       workouts,
+      activities,
       ledger,
       budget,
       workoutsThisWeek: thisWeek.length,

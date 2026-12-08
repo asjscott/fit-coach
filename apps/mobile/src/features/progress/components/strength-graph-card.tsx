@@ -23,7 +23,7 @@ import { spacing } from "@/theme";
 import { type ChartRange, DEFAULT_RANGE } from "../chart";
 import type { StrengthGraphData } from "../hooks/use-strength-graph";
 import { strengthGraphView } from "../strength-graph";
-import { ChartDetail, NotLoaded, useDetailHeight } from "./chart-parts";
+import { ChartDetail, STRENGTH_DETAIL_MIN_HEIGHT, NotLoaded, useDetailHeight } from "./chart-parts";
 import { LineChart } from "./line-chart";
 import { RangeSwitcher } from "./range-switcher";
 
@@ -45,7 +45,7 @@ export function StrengthGraphCard({
   // The last graph's height, kept while the next Exercise's loads, so the page doesn't shrink and jump (#214)
   const [graphHeight, setGraphHeight] = useState(0);
   // The detail panel's tallest height, kept across Exercises: a hint without Assessment dots is a line shorter (#214)
-  const detailHeight = useDetailHeight();
+  const detailHeight = useDetailHeight(STRENGTH_DETAIL_MIN_HEIGHT);
   const shownGraph = graph?.slug === slug ? graph : undefined;
   const view =
     shownGraph &&

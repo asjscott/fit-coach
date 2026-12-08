@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Food, Set, WeekSummary, Workout } from "@fit/shared";
+import type { Activity, Food, Set, WeekSummary, Workout } from "@fit/shared";
 import { dayAfter, weekdayOf } from "@fit/engines";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type TestUser, ONBOARDED_PROFILE, useRouteTestApi } from "../test/route-test-api";
@@ -75,6 +75,13 @@ async function liftAt(user: TestUser, iso: string, exercises: Record<string, [nu
     })),
   };
   expect((await user.post("/workouts", workout)).statusCode).toBe(201);
+}
+
+// An Activity that ended at this moment, logged then, for its date in UTC (the test users' timezone)
+async function activityAt(user: TestUser, iso: string, fields: Pick<Activity, "type" | "minutes" | "effort">) {
+  setNow(iso);
+  const activity: Activity = { id: randomUUID(), ...fields, date: iso.slice(0, 10), endedAt: iso, loggedAt: iso };
+  expect((await user.post("/activities", activity)).statusCode).toBe(201);
 }
 
 // The harness's dumbbells-at-home user, assessed on Friday 6 November 2026, so their Block starts on Monday 2 November
@@ -247,6 +254,78 @@ describe("GET /week-summaries/:monday", () => {
     for (const monday of ["2026-10-26", "2026-11-23", "2026-11-10"]) {
       expect((await user.get(`/week-summaries/${monday}`)).statusCode).toBe(404);
     }
+  });
+});
+
+// Spec #246 stories 36 to 38, #99: an Activity's minutes counted beside the Week Ledger, against 150 a week (ADR 0012)
+describe("GET /week-summaries/:monday, its Conditioning Minutes", () => {
+  // A Hard 30 counts 60, a Moderate 45 counts 45 and an Easy 90 counts 45: the budget met. The Activities of the weeks
+  // either side don't count
+  it("counts the week's Activities in moderate-equivalent minutes against 150", async () => {
+    const user = await signInAt();
+    await activityAt(user, "2026-11-08T18:00:00Z", { type: "run", minutes: 60, effort: "hard" });
+    await activityAt(user, "2026-11-10T18:00:00Z", { type: "run", minutes: 30, effort: "hard" });
+    await activityAt(user, "2026-11-12T07:00:00Z", { type: "ride", minutes: 45, effort: "moderate" });
+    await activityAt(user, "2026-11-15T18:00:00Z", { type: "hike", minutes: 90, effort: "easy" });
+    await activityAt(user, "2026-11-16T07:00:00Z", { type: "swim", minutes: 30, effort: "moderate" });
+
+    setNow("2026-11-16T12:00:00Z");
+    expect((await summary(user, "2026-11-09")).conditioning).toEqual({ minutes: 150, budget: 150 });
+  });
+
+  // Story 38 and ADR 0012: no Sets to the Week Ledger, and none of the Workouts done. An Easy 45 counts 22.5, rounded
+  it("credits no Sets and counts no Workouts for an Activity, and leaves the row out of a week with none", async () => {
+    const user = await signInAt();
+    await activityAt(user, "2026-11-10T18:00:00Z", { type: "run", minutes: 45, effort: "easy" });
+
+    setNow("2026-11-16T12:00:00Z");
+    const week = await summary(user, "2026-11-09");
+    expect(week.conditioning).toEqual({ minutes: 23, budget: 150 });
+    expect(week.workouts.done).toBe(0);
+    expect(week).not.toHaveProperty("weeklyBudget");
+    expect(await summary(user, "2026-11-02")).not.toHaveProperty("conditioning");
+  });
+});
+
+// Spec #246 stories 48 and 49, #253: a line when the week's Training Load jumped past the 4 weeks before (ADR 0012).
+// Each hour's Workout is a Training Load of 300 (60 minutes at 5, with no answer at Finish), one a week from Monday 2
+// November for 4 weeks
+describe("GET /week-summaries/:monday, its Training Load jump", () => {
+  async function fourSteadyWeeks(firstDay = "2026-11-02") {
+    const user = await signInAt(`${firstDay}T07:00:00Z`);
+    for (const day of [firstDay, "2026-11-09", "2026-11-16", "2026-11-23"]) await trainAt(user, `${day}T08:00:00Z`);
+    return user;
+  }
+
+  it("says when the week's load is over 130% of the 4 weeks before's, Activities counted", async () => {
+    const user = await fourSteadyWeeks();
+    // 300 and a Moderate hour's run's 300: 200% of 300
+    await trainAt(user, "2026-11-30T08:00:00Z");
+    await activityAt(user, "2026-12-02T18:00:00Z", { type: "run", minutes: 60, effort: "moderate" });
+
+    setNow("2026-12-06T19:00:00Z");
+    const { trainingLoadJump } = await summary(user, "2026-11-30");
+    expect(trainingLoadJump).toEqual({ percent: 200, line: expect.stringContaining("200%") });
+  });
+
+  it("says nothing of a week like the 4 before it", async () => {
+    const user = await fourSteadyWeeks();
+    await trainAt(user, "2026-11-30T08:00:00Z");
+
+    setNow("2026-12-06T19:00:00Z");
+    expect(await summary(user, "2026-11-30")).not.toHaveProperty("trainingLoadJump");
+  });
+
+  // Story 48: a cold start never reads as a jump
+  it("says nothing until there are 4 weeks of history before the week", async () => {
+    // The first Workout on a Tuesday: under 4 weeks before Monday 30 November
+    const user = await fourSteadyWeeks("2026-11-03");
+    await trainAt(user, "2026-11-30T08:00:00Z");
+    await trainAt(user, "2026-12-02T08:00:00Z");
+    await trainAt(user, "2026-12-04T08:00:00Z");
+
+    setNow("2026-12-06T19:00:00Z");
+    expect(await summary(user, "2026-11-30")).not.toHaveProperty("trainingLoadJump");
   });
 });
 
@@ -493,14 +572,14 @@ describe("GET /week-summaries/:monday, the targets change", () => {
         why: "started",
         changeKcal: 160,
         measuredTdee: value,
-        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day.",
       },
       // Landing on 2,700: 2,970 kcal
       "2026-11-30": {
         why: "changed",
         changeKcal: 160,
         measuredTdee: value,
-        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day",
+        line: "Your targets went up 160 kcal: your data says you burn 2,700 a day.",
       },
       // Still 2,700, exactly 80% of days logged: nothing changed
       "2026-12-07": undefined,
@@ -509,14 +588,14 @@ describe("GET /week-summaries/:monday, the targets change", () => {
         why: "stopped",
         changeKcal: -160,
         measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 42 },
-        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn",
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate: your Weigh-ins and food no longer say what you burn.",
       },
       // Back on the estimate, 2,406: 2,650 kcal
       "2026-12-21": {
         why: "back_to_estimate",
         changeKcal: -160,
         measuredTdee: { kind: "under_80_percent_logged", loggedDays: 28, days: 49 },
-        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate",
+        line: "Your targets went down 160 kcal, back towards your Activity Level's estimate.",
       },
     });
   });
