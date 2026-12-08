@@ -1,13 +1,14 @@
-import { exerciseBySlug, isJump, takesOneSet, targetRange, type TargetRange } from "@fit/engines";
+import { exerciseBySlug, isCarry, isJump, takesOneSet, targetRange, type TargetRange } from "@fit/engines";
 import type { SetTarget } from "@fit/shared";
 
 // The library is built into the app, so Workouts work with no signal. undefined for an Exercise this app version
 // doesn't know; show the slug instead
 export const libraryExercise = exerciseBySlug;
 
-// How an Exercise's Sets read: per side for a one-sided Exercise, a Jump's reps as contacts (#105, #141), and the
-// one-Set walk in minutes, every other timed Exercise in seconds (#177)
-export type SetReading = { unilateral: boolean; jump: boolean; inMinutes: boolean };
+// How an Exercise's Sets read: per side for a one-sided Exercise, a Jump's reps as contacts (#105, #141), the
+// one-Set walk in minutes, every other timed Exercise in seconds (#177), and the load of a carry with a weight in each
+// hand as each hand's (#236)
+export type SetReading = { unilateral: boolean; jump: boolean; inMinutes: boolean; eachHand: boolean };
 
 // An Exercise this app version doesn't know reads as a two-sided one with reps
 export const setReading = (slug: string): SetReading => {
@@ -16,6 +17,7 @@ export const setReading = (slug: string): SetReading => {
     unilateral: exercise?.unilateral ?? false,
     jump: !!exercise && isJump(exercise),
     inMinutes: takesOneSet(slug),
+    eachHand: !!exercise && isCarry(exercise) && exercise.dumbbells === 2,
   };
 };
 

@@ -101,6 +101,18 @@ describe("POST /workouts", () => {
     expect(statusCode).toBe(400);
     expect((await user.get("/workouts")).body).toEqual([]);
   });
+
+  // Spec #246 story 42, #252: Finish's optional "How hard was that?", for the Workout's Training Load
+  it("keeps how hard it was, 0 to 10, and refuses any other value", async () => {
+    const user = await api.signIn();
+    const squats = (howHard: number) => workout(2, [{ slug: "goblet-squat", sets: [lifted(14, 10)] }], { howHard });
+
+    expect((await user.post("/workouts", squats(11))).statusCode).toBe(400);
+    expect((await user.post("/workouts", squats(6.5))).statusCode).toBe(400);
+    const hard = squats(7);
+    expect((await user.post("/workouts", hard)).statusCode).toBe(201);
+    expect((await user.get("/workouts")).body).toEqual([{ ...hard, prs: [] }]);
+  });
 });
 
 // #143: History's delete. The clock is a Thursday noon in UTC, the test users' timezone, so the Assessment Workouts fall

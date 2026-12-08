@@ -66,6 +66,8 @@ export function strengthGraphView(
     lines: graph.blockStarts.map((monday) => ({ id: `block-${monday}`, date: monday })),
     bands: graph.deloadWeeks.map(({ from, to }) => ({ id: `deload-${from}`, from, to })),
     markers: graph.assessments.map(({ id, date }) => ({ id, date: localDate(date) })),
+    // Reps and seconds are whole (#245)
+    wholeValues: !inKg,
     range,
     today,
   });

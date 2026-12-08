@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export * from "./activities";
 export * from "./assessments";
 export * from "./check-in";
 export * from "./exercises";

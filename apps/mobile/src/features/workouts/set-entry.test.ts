@@ -254,6 +254,19 @@ describe("a Set draft", () => {
     });
   });
 
+  // #236
+  it("asks a carry for its load and seconds", () => {
+    expect(setDraft("carried", { kind: "carried", kg: 20, seconds: 40 }, inKg)).toEqual({
+      load: "20",
+      seconds: "40",
+      kg: 20,
+    });
+    expect(draftValues("carried", { load: "20", seconds: "35" }, "kg")).toEqual({
+      values: { kind: "carried", kg: 20, seconds: 35 },
+    });
+    expect(draftValues("carried", { load: "20", seconds: "" }, "kg")).toEqual({ error: "Enter kg and seconds" });
+  });
+
   it("starts empty with no previous Set", () => {
     expect(setDraft("bodyweight", null, inLb)).toEqual({ reps: "" });
   });

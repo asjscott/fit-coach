@@ -4,7 +4,7 @@ import { ErrorResponse, PreviousSets, PreviousSetsQuery, Workout, WorkoutsQuery,
 import { z } from "zod";
 import { assessIfComplete } from "../assessments";
 import { requireAuth, userIdOf } from "../auth";
-import { finishPlannedWorkout, rebuildAfterDelete, rebuildAfterUpload } from "../planned-workouts";
+import { finishPlannedWorkout, rebuildAfterChange, rebuildAfterUpload } from "../planned-workouts";
 import { progressWorkingLevels } from "../progression";
 import { findOnboardedUser } from "../users";
 import {
@@ -87,7 +87,7 @@ export const workoutRoutes: FastifyPluginAsyncZod = async (app) => {
       const clerkUserId = userIdOf(req)!;
       const deleted = await deleteWorkout(clerkUserId, req.params.id);
       if (!deleted) return reply.code(404).send({ error: "workout not found" });
-      await rebuildAfterDelete(clerkUserId);
+      await rebuildAfterChange(clerkUserId);
       return reply.code(204).send(null);
     },
   );

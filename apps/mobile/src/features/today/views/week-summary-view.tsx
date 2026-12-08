@@ -155,6 +155,13 @@ function Scorecard({ summary, answerOffer }: { summary: WeekSummary; answerOffer
           <Text>{summary.targetsChange.line}</Text>
         </Card>
       ) : null}
+      {/* Spec #246 story 49: advice only, never a change to the plan (ADR 0012) */}
+      {summary.trainingLoadJump ? (
+        <Card>
+          <Text weight="bold">Training Load</Text>
+          <Text>{summary.trainingLoadJump.line}</Text>
+        </Card>
+      ) : null}
       {advice ? <Advice card={advice} answerOffer={answerOffer} /> : null}
     </>
   );

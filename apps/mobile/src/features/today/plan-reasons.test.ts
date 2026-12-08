@@ -49,11 +49,35 @@ describe("progressionChangeLine", () => {
 
 describe("planReasonLines", () => {
   it("says which group is recovering, and from which day", () => {
-    expect(lines([recovering(["quads", "glutes"])])).toEqual(["Legs are recovering from Monday."]);
+    expect(lines([recovering(["quads", "hamstrings", "glutes"])])).toEqual(["Legs are recovering from Monday."]);
+  });
+
+  // FA1: a run holds back only quads, so RDLs, glute bridges and calf raises stay in
+  it.each([
+    [["quads"], "Quads are"],
+    [["quads", "glutes"], "Quads and Glutes are"],
+    [["upper_back"], "Upper Back is"],
+    [["chest", "lats"], "Lats and Chest are"],
+    [["quads", "lats", "upper_back"], "Quads and Back are"],
+  ] as const)("names %j by the Muscles when only part of a group is recovering: %s", (muscles, words) => {
+    expect(lines([recovering([...muscles])])[0]).toBe(`${words} recovering from Monday.`);
+  });
+
+  // FA1: the day after a run
+  it("says yesterday when the last Set or Activity was the day before", () => {
+    expect(lines([recovering(["chest"], "2026-11-03")])).toEqual(["Chest is recovering from yesterday."]);
   });
 
   it("says today when the last Set was today", () => {
     expect(lines([recovering(["chest"], "2026-11-04")])).toEqual(["Chest is recovering from today."]);
+  });
+
+  // The Day Summary's "Tomorrow:" line: yesterday would read as today to tomorrow, so it goes by its weekday
+  it("names yesterday by its weekday when read for tomorrow", () => {
+    const forTomorrow = (lastSetOn: string) =>
+      planReasonLines([recovering(["chest"], lastSetOn)], wednesday, "tomorrow");
+    expect(forTomorrow("2026-11-03")).toEqual(["Chest is recovering from Tuesday."]);
+    expect(forTomorrow("2026-11-04")).toEqual(["Chest is recovering from today."]);
   });
 
   it("says when the week's work is done", () => {
@@ -76,7 +100,7 @@ describe("planReasonLines", () => {
 
   it("names each group once, in the order of the groups", () => {
     expect(lines([recovering(["abs", "upper_back", "lats", "quads"])])).toEqual([
-      "Legs, Back and Core are recovering from Monday.",
+      "Quads, Back and Core are recovering from Monday.",
     ]);
   });
 
@@ -87,7 +111,7 @@ describe("planReasonLines", () => {
 
   it("puts recovering first, then budget met, then behind, whatever order they're stored in", () => {
     expect(lines([behind(["abs"]), { code: "budget-met" }, recovering(["quads"])])).toEqual([
-      "Legs are recovering from Monday.",
+      "Quads are recovering from Monday.",
       "This week's work is done. This one's extra.",
       "Core is furthest behind this week.",
     ]);

@@ -136,18 +136,18 @@ export function stoppedHold(hold: Hold, run: HoldRun, now: Date): { nextSide: Ho
   return { nextSide: { ...hold, target: seconds > 0 ? { min: seconds } : null, firstSideSeconds: seconds } };
 }
 
-// The hold a Set of this Workout Exercise is timed as, or null when it isn't timed or is a Recovery Exercise's. A
-// one-sided Exercise is timed on both sides, as its Set covers both (#237), but a test in an Assessment is one hold
-// and has no target. A deload week's target is one number
+// The hold a Set of this Workout Exercise is timed as, or null when it isn't timed or is a Recovery Exercise's. A carry
+// is timed too, at its fixed seconds (#236). A one-sided Exercise is timed on both sides, as its Set covers both
+// (#237), but a test in an Assessment is one hold and has no target. A deload week's target is one number
 export function strengthHold(
   { slug, loadType, planned }: Pick<InProgressWorkoutExercise, "slug" | "loadType" | "planned">,
   { assessment, deloadWeek }: Pick<InProgressWorkout, "assessment" | "deloadWeek">,
 ): Hold | null {
   const exercise = exerciseBySlug(slug);
-  if (loadType !== "timed" || !exercise || exercise.recovery) return null;
+  if ((loadType !== "timed" && loadType !== "carried") || !exercise || exercise.recovery) return null;
   const aim = planned?.target;
   const range =
-    assessment || aim?.unit !== "seconds"
+    assessment || (aim?.unit !== "seconds" && aim?.unit !== "carry")
       ? null
       : ((deloadWeek ? null : targetRange(exercise, aim)) ?? { min: aim.seconds });
   const sides = exercise.unilateral && !assessment ? 2 : 1;

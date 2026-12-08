@@ -43,6 +43,14 @@ describe("weekSummaryTiles", () => {
     ]);
   });
 
+  // Spec #246 story 36, #99: after the training, the Conditioning Minutes against their budget, met or not
+  it("shows the Conditioning Minutes against 150", () => {
+    const tiles = (minutes: number) =>
+      weekSummaryTiles(week({ conditioning: { minutes, budget: 150 }, kcal: undefined }), "kg").slice(2, 3);
+    expect(tiles(105)).toEqual([{ big: "105/150", label: "Conditioning Minutes", tone: "accent" }]);
+    expect(tiles(150)).toEqual([{ big: "150/150", label: "Conditioning Minutes", tone: "success" }]);
+  });
+
   it("leaves out the parts with no data, and a streak of zero", () => {
     expect(weekSummaryTiles(week({ workouts: { done: 1, planned: 3 }, streak: 0 }), "lb")).toEqual([
       { big: "1/3", label: "Workouts", tone: "accent" },

@@ -51,6 +51,14 @@
           "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan the barcodes on food you log",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "experiments": {

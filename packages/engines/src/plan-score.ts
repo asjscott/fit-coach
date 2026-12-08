@@ -1,4 +1,4 @@
-import type { Exercise, Goal, Muscle } from "@fit/shared";
+import { isLoaded, type Exercise, type Goal, type Muscle } from "@fit/shared";
 import { creditsPerSet, type MuscleCredits } from "./week-ledger";
 import type { WeeklyBudget } from "./weekly-budget";
 import { TYPICAL_SECONDS_PER_SET } from "./workout-length";
@@ -30,7 +30,7 @@ export function scoreExercise(exercise: Exercise, { goal, budget, ledger }: Week
     const budgeted = budget[muscle];
     if (budgeted) score += (credit * Math.max(0, budgeted - (ledger[muscle] ?? 0))) / budgeted;
   }
-  const loadFactor = exercise.loadType === "external" ? EXTERNAL_LOAD_FACTOR : 1;
+  const loadFactor = isLoaded(exercise.loadType) ? EXTERNAL_LOAD_FACTOR : 1;
   const barbellFactor = needsBarbell(exercise) ? BARBELL_FACTOR : 1;
   return score * loadFactor * barbellFactor * GOAL_FACTORS[goal](exercise);
 }

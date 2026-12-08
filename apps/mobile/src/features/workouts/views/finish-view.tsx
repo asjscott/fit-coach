@@ -1,4 +1,11 @@
-import { finishTimes, holdsDone, isGuidedWorkout, LogbookError, summarizeWorkout } from "@fit/engines";
+import {
+  finishTimes,
+  holdsDone,
+  isGuidedWorkout,
+  isRecoveryWorkout,
+  LogbookError,
+  summarizeWorkout,
+} from "@fit/engines";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -12,6 +19,7 @@ import { Text } from "@/components/text";
 import { useToast } from "@/contexts/toast-context";
 import { spacing, useTheme } from "@/theme";
 import { DateTimeField } from "../components/date-time-field";
+import { HowHardQuestion } from "../components/how-hard-question";
 import { NothingToSaveModal } from "../components/nothing-to-save-modal";
 import { setsLabel, timeStat, volumeLabel, workoutWhenLabel } from "../format";
 import { useHasEnded } from "../hooks/use-has-ended";
@@ -35,6 +43,7 @@ export default function FinishView() {
   const [startedAt, setStartedAt] = useState(() => initialTimes?.startedAt ?? new Date());
   const [endedAt, setEndedAt] = useState(() => initialTimes?.endedAt ?? new Date());
   const [isEditingTimes, setIsEditingTimes] = useState(() => !!workout?.pastStart);
+  const [howHard, setHowHard] = useState<number>();
   const [startError, setStartError] = useState<string>();
   const [endError, setEndError] = useState<string>();
   const [finishing, setFinishing] = useState(false);
@@ -61,6 +70,8 @@ export default function FinishView() {
   const saved = workout.workoutExercises.filter((we) => we.sets.length > 0);
   const unfinished = unfinishedTestsNote(workout);
   const leftOut = workout.workoutExercises.filter((we) => we.sets.length === 0);
+  // A Recovery Workout's Training Load is 2, so it isn't asked (spec #246 story 44)
+  const asksHowHard = !isRecoveryWorkout(workout);
 
   const changeTime = (set: (date: Date) => void) => (date: Date) => {
     set(date);
@@ -80,7 +91,7 @@ export default function FinishView() {
   const handleSave = async () => {
     setFinishing(true);
     try {
-      showOutcome(await finish({ startedAt, endedAt }));
+      showOutcome(await finish({ startedAt, endedAt, ...(asksHowHard && howHard !== undefined && { howHard }) }));
     } catch (err) {
       // The time rules: a start more than 7 days back, an end before the start, in the future or more than 6 hours on
       if (err instanceof LogbookError) {
@@ -137,10 +148,17 @@ export default function FinishView() {
       ))}
       {leftOut.length > 0 && (
         <Text size="sm" color="muted" style={styles.leftOut}>
-          Left out, with no Sets: {leftOut.map((we) => exerciseName(we.slug)).join(", ")}
+          {/* A Mobility Workout's holds aren't Sets to the user */}
+          {asksHowHard ? "Left out, with no Sets:" : "Left out, not done:"}{" "}
+          {leftOut.map((we) => exerciseName(we.slug)).join(", ")}
         </Text>
       )}
       <View style={styles.footer}>
+        {asksHowHard && saved.length > 0 && (
+          <View style={styles.howHard}>
+            <HowHardQuestion value={howHard} onChange={setHowHard} />
+          </View>
+        )}
         <LoadingButton
           label="Save workout"
           icon="check"
@@ -203,4 +221,5 @@ const styles = StyleSheet.create({
   },
   leftOut: { marginTop: spacing[3] },
   footer: { flexGrow: 1, justifyContent: "flex-end", paddingTop: spacing[8] },
+  howHard: { marginBottom: spacing[5] },
 });

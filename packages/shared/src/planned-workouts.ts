@@ -12,6 +12,8 @@ export const SetTarget = z.discriminatedUnion("unit", [
   z.object({ unit: z.literal("reps"), reps }),
   z.object({ unit: z.literal("seconds"), seconds: z.number().int().positive() }),
   z.object({ unit: z.literal("band"), level: BandLevel, reps }),
+  // A carry's: its Working Level's load for a fixed time (#236)
+  z.object({ unit: z.literal("carry"), kg: z.number().positive(), seconds: z.number().int().positive() }),
 ]);
 export type SetTarget = z.infer<typeof SetTarget>;
 
@@ -41,8 +43,8 @@ export type PlannedExercise = z.infer<typeof PlannedExercise>;
 // Why the Coach planned what it did, as codes the phone words and M8's summary reads. Muscles, not groups: the phone
 // words them as their groups (MUSCLE_GROUPS)
 export const PlanReason = z.discriminatedUnion("code", [
-  // Tired Muscles whose Exercises the recovery filter left out, and the day of the last Set for them in the user's
-  // timezone
+  // Tired Muscles whose Exercises the recovery filter left out, and the day of the last Set or Activity that tired them
+  // in the user's timezone (named before Activities, as stored plans carry it)
   z.object({ code: z.literal("recovering"), muscles: z.array(Muscle).min(1), lastSetOn: z.iso.date() }),
   // This Week had reached the days per week before this Workout, so it's extra (the code is from when it was the
   // week's budget, #114)

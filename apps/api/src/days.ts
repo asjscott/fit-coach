@@ -13,13 +13,14 @@ export async function findDay(clerkUserId: string, date: string): Promise<Day | 
   const now = new Date();
   const timeZone = user.timeZone ?? "UTC";
   const localDate = date === "today" ? localDateOf(now, timeZone) : date;
-  const targets = await targetsOn(user, localDate);
+  const { targets, kcalForActivities } = await targetsOn(user, localDate);
   // The totals are worked out from the Food Entries whenever the day is read, never stored
   const { meals, totals } = await findMeals(clerkUserId, localDate);
 
   return {
     date: localDate,
     targets,
+    kcalForActivities,
     meals,
     totals,
     waterMl: await findWater(clerkUserId, localDate),

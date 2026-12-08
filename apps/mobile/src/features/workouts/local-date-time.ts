@@ -1,8 +1,8 @@
 // A moment as the web's date and time inputs show and return it, in local time: "2026-10-24" and "09:30"
 
-const pad = (n: number) => String(n).padStart(2, "0");
+export { localDateText } from "@fit/engines";
 
-export const localDateText = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export const localTimeText = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 

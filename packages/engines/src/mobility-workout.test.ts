@@ -90,6 +90,29 @@ describe("mobilityWorkout", () => {
     expect(loosens(slugs({ workouts: trained("push-up", 6) })[0], "chest")).toBe(true);
   });
 
+  // #248: an Activity's Fatigue is the planner's, so a hard run leaves the legs to loosen first
+  it("leans to the Muscles an Activity left tired", () => {
+    const run = { id: "run", type: "run", minutes: 60, effort: "hard", endedAt: loggedAt } as const;
+
+    const quads = (changes: Partial<MobilityOptions>) => slugs(changes).filter((slug) => loosens(slug, "quads")).length;
+
+    expect(loosens(slugs({ activities: [run] })[0], "quads")).toBe(true);
+    expect(quads({ activities: [run] })).toBeGreaterThan(quads({}));
+    expect(slugs({ activities: [{ ...run, type: "other" }] })).toEqual(slugs());
+  });
+
+  // In the user's timezone an earlier day's Activity is read as at 8 am today, as the planner reads it, so Mobility
+  // weighs it against this morning's Workout as the plan does: at noon, yesterday's 2 pm run is as tiring as one 18
+  // hours old
+  it("reads yesterday's Activity as the planner does, in the user's timezone", () => {
+    const run = { id: "run", type: "run", minutes: 60, effort: "hard", endedAt: "2026-11-03T14:00:00.000Z" } as const;
+    const pushUps = trained("push-up", 4);
+    const atEight = slugs({ workouts: pushUps, activities: [{ ...run, endedAt: "2026-11-03T18:00:00.000Z" }] });
+
+    expect(slugs({ workouts: pushUps, activities: [run], timeZone: "UTC" })).toEqual(atEight);
+    expect(slugs({ workouts: pushUps, activities: [run] })).not.toEqual(atEight);
+  });
+
   it("forgets training from over two days ago", () => {
     expect(slugs({ workouts: trained("goblet-squat", 6), now: new Date("2026-11-07T12:00:00.000Z") })).toEqual(slugs());
   });

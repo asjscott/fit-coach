@@ -81,6 +81,34 @@ describe("GET /progress/goal-check", () => {
     });
   });
 
+  // 7 Dec manual checks: a new account isn't told to weigh in for weeks before it started
+  it("counts a new account's weeks with a Weigh-in so far", async () => {
+    const user = await api.signIn();
+
+    expect(await goalCheck(user)).toEqual({
+      state: "missing_week",
+      wording: "Weigh in each week for 3 weeks to see if you're on track (1 of 3 so far)",
+      targetRate: { min: 0.1, max: 0.5 },
+    });
+  });
+
+  // 7 Dec manual checks: once Weigh-ins stop, it says since when, not a gap in the weeks before the last one
+  it("says when the last Weigh-in was, with none this week or last", async () => {
+    const user = await api.signIn();
+    await weighsIn(user, [
+      ["2026-09-09", 80.2],
+      ["2026-09-16", 80.4],
+    ]);
+    // Thursday 1 October: none in the weeks of 21 or 28 September
+    setNow("2026-10-01");
+
+    expect(await goalCheck(user)).toEqual({
+      state: "missing_week",
+      wording: "No Weigh-in since 16 Sep: weigh in every week to see if you're on track",
+      targetRate: { min: 0.1, max: 0.5 },
+    });
+  });
+
   // Spec #226 story 23: as of the data now
   it("counts a Weigh-in logged late for its week", async () => {
     const user = await api.signIn();

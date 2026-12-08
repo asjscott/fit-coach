@@ -7,7 +7,7 @@ A training app for its author and a few invited people. You tell the Coach what 
 ### Training
 
 **Load Type**:
-How an Exercise is measured: by external weight, by bodyweight, or by time held.
+How an Exercise is measured: by external weight, by bodyweight, by time held, or, for a carry, by a weight carried for a time.
 _Avoid_: Exercise type, measure
 
 **Exercise**:
@@ -47,15 +47,15 @@ One library Exercise as done within a particular Workout, holding the Sets the u
 _Avoid_: Logged exercise, exercise entry
 
 **Set**:
-One continuous effort of a Workout Exercise: kg and reps for a weighted Exercise, reps for a bodyweight one (contacts for a Jump), or seconds for a timed one, optionally with its RPE. For a one-sided Exercise the values are per side.
+One continuous effort of a Workout Exercise: kg and reps for a weighted Exercise, reps for a bodyweight one (contacts for a Jump), seconds for a timed one, or kg and seconds for a carry, optionally with its RPE. For a one-sided Exercise the values are per side, and for a carry with a weight in each hand the kg is each hand's. Carries logged before they were timed keep their kg and reps.
 _Avoid_: Round, attempt
 
 **RPE**:
 How hard a Set felt, from 6 to 10, where 10 means no more reps were possible and 9 means one more was.
-_Avoid_: Effort, difficulty, intensity
+_Avoid_: Effort (that's an Activity's), difficulty, intensity
 
 **Volume**:
-The total weight moved: kg × reps summed over weighted Sets, doubled for a one-sided Exercise. Bodyweight and timed Sets add nothing to it.
+The total weight moved: kg × reps summed over weighted Sets, doubled for a one-sided Exercise. Bodyweight, timed and carry Sets add nothing to it.
 _Avoid_: Tonnage, load, work
 
 **Previous Sets**:
@@ -117,7 +117,7 @@ How long the user wants the rests between Sets, chosen in the Next Workout sheet
 _Avoid_: Rest setting, rest preference, rest timer (for the choice)
 
 **Hold timer**:
-The full-screen clock that times a Set of a timed Exercise. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. A one-sided Exercise is timed on each side, outside an Assessment: Next side, 5 seconds to switch, then side 2 counts down from side 1's seconds and on until Stop, and the lower side is filled in, as the Set's value is per side. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
+The full-screen clock that times a Set of a timed Exercise or a carry. For a strength Exercise: 5 seconds to get into position, a countdown to the bottom of the target range, then up until the user stops it; it fills in the seconds to check and never logs the Set, and in an Assessment it only counts up. A one-sided Exercise is timed on each side, outside an Assessment: Next side, 5 seconds to switch, then side 2 counts down from side 1's seconds and on until Stop, and the lower side is filled in, as the Set's value is per side. For a Recovery Exercise it's the Guided flow's clock, which logs each hold as it ends, whether it runs the Workout's holds or the user starts it for one Recovery Exercise of a Manual Workout. It's never stored.
 _Avoid_: Stopwatch, plank timer, rest timer (for this)
 
 **Guided flow**:
@@ -125,7 +125,7 @@ How a Recovery Workout's holds are done hands-free: one after another on the Hol
 _Avoid_: Routine player, follow-along, guided session
 
 **Weekly Budget**:
-How many credited Sets each of the budgeted Muscles should get in a week, set by the user's Goal and days per week. Workout Length decides how much of it is delivered, not the budget itself. Eight Muscles are budgeted for every Goal, and calves too for athletic and build_muscle; other Muscles aren't budgeted. The Coach plans a Muscle up to a cap of about 130% of its budget, counted from the Week Ledger and the Sets already planned: it adds no Exercise, a Jump included, that would take one of its primary Muscles over it, while secondary credit counts towards a Muscle's total but never keeps an Exercise out.
+How many credited Sets each of the budgeted Muscles should get in a week, set by the user's Goal and days per week. Workout Length decides how much of it is delivered, not the budget itself. Eight Muscles are budgeted for every Goal, and calves too for athletic and build_muscle; other Muscles aren't budgeted. The Coach plans a Muscle up to a cap of about 130% of its budget, counted from the Week Ledger and the Sets already planned: it adds no Exercise, a Jump included, that would take one of its primary Muscles over it, while secondary credit counts towards a Muscle's total but never keeps an Exercise out. Conditioning isn't in it: Activities add Conditioning Minutes, read against a budget of their own beside it.
 _Avoid_: Weekly target, quota, weekly volume
 
 **Week Ledger**:
@@ -133,7 +133,7 @@ The credited Sets each Muscle has had so far this week, counted from the Sets th
 _Avoid_: Tally, weekly progress
 
 **Fatigue**:
-How much recent training a Muscle is still carrying: each logged Set credits it as in the Week Ledger, in full when logged and fading in a straight line to nothing after 48 hours. The Coach leaves out an Exercise while any of its primary Muscles is over the limit of 4, unless nothing else helps the Weekly Budget. Those Muscles are held back.
+How much recent training a Muscle is still carrying: each logged Set credits it as in the Week Ledger, in full when logged and fading in a straight line to nothing after 48 hours. An Activity adds Set-equivalents by its type, Effort and duration, capped at 8 a Muscle, fading the same way from when it ended; an "other" Activity adds none. The test of the table is the next morning after a 6 pm Activity: legs held back after a Hard run of 45 minutes, a Moderate run of 90 or a Hard ride of 75, and not after a Moderate 45-minute run or an Easy hour's ride. The Coach leaves out an Exercise while any of its primary Muscles is over the limit of 4, unless nothing else helps the Weekly Budget. Those Muscles are held back.
 _Avoid_: Recovery score; soreness and readiness, which are the user's own Check-in
 
 **Check-in**:
@@ -169,7 +169,7 @@ A run of weeks of training, started by an Assessment, with a set length and a de
 _Avoid_: Program, mesocycle, cycle
 
 **Rest Day**:
-A day the Coach recommends not training: the user has trained today, or reached their days per week, or trained or did a hard Activity yesterday and the week's other Workouts still fit. It's advice, shown above the Planned Workout.
+A day the Coach recommends not training: the user has trained today, or reached their days per week, or trained or did a hard Activity yesterday (Hard Effort for 30 minutes or more, or any Effort for 90 minutes or more) and the week's other Workouts still fit. It's advice, shown above the Planned Workout.
 _Avoid_: Off day, recovery day
 
 ### Assessment
@@ -183,7 +183,7 @@ The results of one Assessment Workout, or of an old A and B: for each tested Pat
 _Avoid_: Baseline, test results, fitness test
 
 **Working Level**:
-What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and no range for a carry), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
+What the Coach will prescribe next for one Exercise for this user: a load and a target reps within a rep range for a weighted Exercise (8–12 by default, 6–10 for a barbell lift, a fixed 8 for a Ballistic Exercise, and for a carry just a load, prescribed for a fixed 40 seconds), a band level and reps within 10–15 for a band Exercise, reps up to 15 for a bodyweight one, seconds for a timed one. The target is an aim inside the range, not a limit: when every Set reaches it, the next is the lowest Set + 1 rep, or + 5 seconds, up to the top (20 reps once they're climbing past the range). Each records the Workout that last moved it and the run of Misses it is on. An Assessment sets the first one, at the bottom of the range; a bodyweight one above 15 reps, or a timed one above 60 seconds, starts on the harder variant.
 _Avoid_: Exercise state, starting load, current weight
 
 **Working Level log**:
@@ -201,7 +201,7 @@ The move from one load to the next an Equipment Profile has for one kind of equi
 _Avoid_: Increment, jump, plate step
 
 **Range**:
-The reps or seconds that are valid for a target, shown with it: "8–12", or "15+" with no top. It stretches to take in a target outside it. A fixed dose, such as a carry's or the deload week's, has none and reads as one number.
+The reps or seconds that are valid for a target, shown with it: "8–12", or "15+" with no top. It stretches to take in a target outside it. A fixed dose, such as a carry's 40 seconds or the deload week's, has none and reads as one number: "20 lb each hand × 40 s".
 _Avoid_: Rep window, bracket
 
 **Aim**:
@@ -223,11 +223,11 @@ _Avoid_: Streak (alone), consistency score
 ### The day and the week
 
 **Day Summary**:
-What the Coach says about the day in the evening, from 6 to 10 pm on Today: the Workout done, or a Rest Day kept, or none; the calories and protein logged against their ranges; and tomorrow, a training day with its Planned Workout or a Rest Day, with tomorrow's calories and protein. It's never sent, only shown when the app is open. Until the day is finished it's a receipt under the Coach's Nudge, with tomorrow in one line; once the user has trained or kept a Rest Day and their calories are in range or over, tomorrow leads, and it takes the place of the Coach's Nudge and the day's Workout card.
+What the Coach says about the day in the evening, from 6 to 10 pm on Today: the Workout done, or a Rest Day kept, or none; a line for each of the day's Activities; the calories and protein logged against their ranges; and tomorrow, a training day with its Planned Workout or a Rest Day, with tomorrow's calories and protein. It's never sent, only shown when the app is open. Until the day is finished it's a receipt under the Coach's Nudge, with tomorrow in one line; once the user has trained or kept a Rest Day and their calories are in range or over, tomorrow leads, and it takes the place of the Coach's Nudge and the day's Workout card.
 _Avoid_: Evening summary, daily summary, daily report
 
 **Week Summary**:
-What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, the Goal Check's verdict and rate as of the week's Sunday when there is one (the Coach's sentence ends with it), and the Readiness trend. It can make one offer, answered once: a calorie step after 3 weeks off track, or switching the Goal to recomp once the week's average reaches the Goal Weight, which comes first. It's worked out from the week whenever it's shown, so something logged late still counts.
+What the Coach says about the week just ended, Monday to Sunday, shown on Today once, the first time the app is opened after 6 pm on Sunday on any of the user's devices, and found again from This week until the next one: Workouts done against planned, the Weekly Streak, the Weekly Budget met per Muscle, the Conditioning Minutes against 150 when there were Activities, PRs and Exercises that progressed or dropped, average calories and protein against their ranges, the change in the week's average weight since the week before with a Weigh-in, the Goal Check's verdict and rate as of the week's Sunday when there is one (the Coach's sentence ends with it), and the Readiness trend. It can make one offer, answered once: a calorie step after 3 weeks off track, or switching the Goal to recomp once the week's average reaches the Goal Weight, which comes first. It's worked out from the week whenever it's shown, so something logged late still counts.
 _Avoid_: Weekly review, weekly report, recap
 
 ### Nutrition and activity
@@ -249,7 +249,7 @@ How much the user moves in daily life, their strength Workouts included but neve
 _Avoid_: Activity (for this), lifestyle, exercise level
 
 **Daily Targets**:
-The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day, from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). The Goal sets the calories as a percentage of that (80% to lose fat, 110% to build muscle, 100% otherwise) until the user accepts a calorie step a Week Summary offers after 3 weeks off track: 5 points of the percentage at a time, from the next day, within the Goal's bounds, shown on Profile with Reset and cleared by a change of Goal (ADR 0011). Protein is from the weight, or from a lower Goal Weight when losing fat. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
+The calories, protein, fat, carbs, fibre and water the Coach sets the user for each day, the same every day (but for half an Activity's calories added to its day until there's a Measured TDEE), from their latest Weigh-in, Activity Level and Goal. Once there's a Measured TDEE, the calories start from it instead of the Activity Level, moving at most 150 kcal a week (ADR 0010). The Goal sets the calories as a percentage of that (80% to lose fat, 110% to build muscle, 100% otherwise) until the user accepts a calorie step a Week Summary offers after 3 weeks off track: 5 points of the percentage at a time, from the next day, within the Goal's bounds, shown on Profile with Reset and cleared by a change of Goal (ADR 0011). Protein is from the weight, or from a lower Goal Weight when losing fat. Fibre is the user's to change; the others follow the rules. Calories and protein are each a range around their target, 5% either side for calories and 90–120% for protein, and a day is below, in range or over each.
 _Avoid_: Macros, budget (the Weekly Budget is for Sets), goals
 
 **Measured TDEE**:
@@ -289,5 +289,29 @@ The line under the rings on Today saying what's left of the day's calories and p
 _Avoid_: Coach's summary, summary (alone), food summary
 
 **Activity**:
-Training done outside the app, such as a run, a ride or a game of a sport: its type, duration and effort, logged by hand, told to the Coach or imported from Strava, on the day it was done. It adds Fatigue to the Muscles its type works and credits part of its calories to the day.
+Training done outside the app: a run, ride, hike, swim, sport or other (the last two with a name the user gives, such as "football"), with its duration, Effort and the time it ended (now for today, 6 pm for an earlier day, unless the user says otherwise). It's logged by hand or told to the Coach, and later imported from Strava. It's kept on the server like History, logged offline as Pending until uploaded, and can be edited or deleted; each change rebuilds the Planned Workout. It adds Fatigue to the Muscles its type works and Conditioning Minutes, but credits no Sets to the Week Ledger. Its calories are estimated as (MET − 1) × the latest Weigh-in's kg × hours, from the 2024 Adult Compendium by type and Effort; until there's a Measured TDEE, half of them are added to that day's target (ADR 0012). It's logged from Today's "Log activity". It shows in History and the Day Summary, but isn't a Workout: it doesn't count toward days per week, the Weekly Streak or "trained" in the Rest Day rule.
 _Avoid_: Cardio, exercise (for this), conditioning session
+
+**Effort**:
+How hard an Activity was, by the talk test: Easy (could chat), Moderate (short sentences) or Hard (a few words at a time).
+_Avoid_: RPE (that's a Set's), intensity, zone
+
+**Conditioning Minutes**:
+The minutes of Activities a week, counted beside the Week Ledger rather than in it, as moderate-equivalent minutes: a Hard minute counts 2, an Easy one ½. Read against a budget of 150 a week for every Goal (WHO 2020), shown in the Week Summary and Today's week but never changing the Planned Workout.
+_Avoid_: Cardio minutes, conditioning Sets
+
+**Training Load**:
+How much one Workout or Activity asked of the user: its minutes × how hard it was, 0 to 10. A Workout's is asked, optionally, at Finish (5 if skipped; a Recovery Workout is 2 and isn't asked); an Activity's comes from its Effort (Easy 3, Moderate 5, Hard 7). Workouts from before it are counted at 5.
+_Avoid_: TSS, stress score, volume
+
+**Fitness**:
+The average daily Training Load over the last 42 days, weighted to the recent: what the user is used to. Charted on Progress with Recent Load and Form; advice only.
+_Avoid_: CTL, chronic load
+
+**Recent Load**:
+The average daily Training Load over the last 7 days, weighted the same way. A week more than about 130% of the 4 before it gets a line in the Week Summary.
+_Avoid_: Fatigue (that's a Muscle's), ATL, acute load
+
+**Form**:
+Fitness minus Recent Load: below zero, the user is doing more than they're used to.
+_Avoid_: TSB, freshness, readiness

@@ -83,7 +83,9 @@ function setsAt(target: SetTarget, sets: number, loggedAt: string): LoggedSet[] 
       ? { kind: "external", kg: target.kg, reps: target.reps, loggedAt }
       : target.unit === "seconds"
         ? { kind: "timed", seconds: target.seconds, loggedAt }
-        : { kind: "bodyweight", reps: target.reps, loggedAt };
+        : target.unit === "carry"
+          ? { kind: "carried", kg: target.kg, seconds: target.seconds, loggedAt }
+          : { kind: "bodyweight", reps: target.reps, loggedAt };
   return Array.from({ length: sets }, () => set);
 }
 

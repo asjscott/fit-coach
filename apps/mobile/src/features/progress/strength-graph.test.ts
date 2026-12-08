@@ -90,6 +90,26 @@ describe("the strength graph", () => {
     expect(one.noPoints).toBeNull();
   });
 
+  // #245: reps and seconds are whole, so their axis never steps by less than 1; loads can
+  it("steps a reps or seconds axis by whole numbers", () => {
+    const set = (reps: number) => ({ kind: "bodyweight" as const, reps, loggedAt });
+    const pushUps: StrengthGraph = {
+      ...squats,
+      slug: "push-up",
+      measure: "reps",
+      points: [
+        { workoutId: workoutId(1), date: "2026-12-01T10:00:00.000Z", set: set(5), value: 5 },
+        { workoutId: workoutId(2), date: "2026-12-03T10:00:00.000Z", set: set(6), value: 6 },
+      ],
+      workingLevel: [],
+    };
+    const ticks = (graph: StrengthGraph) => view(graph).chart.valueTicks.map(({ value }) => value);
+
+    expect(ticks(pushUps)).toEqual([5, 6]);
+    expect(ticks({ ...pushUps, measure: "seconds" })).toEqual([5, 6]);
+    expect(ticks({ ...pushUps, measure: "load" })).toEqual([5, 5.25, 5.5, 5.75, 6]);
+  });
+
   // Story 51
   it("says which easier variant the harder one moved up from, and when", () => {
     const declines = view(

@@ -50,3 +50,60 @@ describe("today's check-in on the phone", () => {
     expect(await createStoredCheckIn(storage).read(morning)).toBeNull();
   });
 });
+
+// React Native's AppState, moved between foreground and background by the test
+function fakeAppState() {
+  const listeners = new Set<(state: string) => void>();
+  return {
+    addEventListener: (_type: "change", listener: (state: string) => void) => {
+      listeners.add(listener);
+      return { remove: () => void listeners.delete(listener) };
+    },
+    goTo: (state: string) => listeners.forEach((listener) => listener(state)),
+  };
+}
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+// #243: left open overnight, the app comes back to the front on a new day
+describe("today's check-in, followed while Today is open", () => {
+  it("is read again each time the app comes to the front, so yesterday's is gone the next morning", async () => {
+    const storage = memoryStorage();
+    await createStoredCheckIn(storage).keep(checkIn, morning);
+    const appState = fakeAppState();
+    let now = morning;
+    const seen: unknown[] = [];
+
+    const stop = createStoredCheckIn(storage).follow(
+      appState,
+      () => now,
+      (read) => seen.push(read),
+    );
+    await settled();
+    now = nextMorning;
+    appState.goTo("background");
+    appState.goTo("active");
+    await settled();
+    stop();
+    appState.goTo("active");
+    await settled();
+
+    expect(seen).toEqual([checkIn, null]);
+  });
+
+  it("drops a read that started before the user checked in, so it can't bring the card back", async () => {
+    const stored = createStoredCheckIn(memoryStorage());
+    const seen: unknown[] = [];
+
+    const stop = stored.follow(
+      fakeAppState(),
+      () => morning,
+      (read) => seen.push(read),
+    );
+    await stored.keep(checkIn, morning);
+    await settled();
+    stop();
+
+    expect(seen).toEqual([]);
+  });
+});

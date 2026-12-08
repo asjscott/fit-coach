@@ -1071,6 +1071,13 @@ describe("planWorkout", () => {
       expect(planned("plank")?.target).toEqual({ unit: "seconds", seconds: 40 });
     });
 
+    // #236: a carry has no reps; it's a load carried for a fixed 40 seconds
+    it("prescribes a carry's load for 40 seconds", () => {
+      const workingLevels = [...levels, kg("farmers-carry", 20)];
+      const target = plan({ workingLevels }).plannedExercises.find(({ slug }) => slug === "farmers-carry")?.target;
+      expect(target).toEqual({ unit: "carry", kg: 20, seconds: 40 });
+    });
+
     it("prescribes a band Exercise's level and reps", () => {
       const workingLevels: WorkingLevel[] = [
         { slug: "dumbbell-lateral-raise", unit: "band", level: "medium", reps: 12, ...fresh },

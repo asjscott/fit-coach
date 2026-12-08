@@ -1,5 +1,5 @@
 import type { WithId } from "mongodb";
-import { type ExerciseDone, findPrs, previousSets } from "@fit/engines";
+import { type ExerciseDone, findPrs, type LoadWorkout, previousSets } from "@fit/engines";
 import { Workout, type PreviousSets, type Pr, type WorkoutsQuery } from "@fit/shared";
 import { db } from "./db";
 
@@ -91,6 +91,32 @@ export function findWorkouts(clerkUserId: string, query: WorkoutsQuery) {
 export const findWorkoutsSince = (clerkUserId: string, since: Date) =>
   workouts.find({ clerkUserId, startedAt: { $gte: since } }).toArray();
 
+// Every one of the user's Workouts with only what its Training Load needs: its times, how hard, and each Workout
+// Exercise's slug and Sets' count, which tell a Recovery Workout
+export async function findWorkoutLoads(clerkUserId: string): Promise<LoadWorkout[]> {
+  const docs = await workouts
+    .find(
+      { clerkUserId },
+      {
+        projection: {
+          _id: 0,
+          startedAt: 1,
+          endedAt: 1,
+          howHard: 1,
+          "workoutExercises.slug": 1,
+          "workoutExercises.sets.kind": 1,
+        },
+      },
+    )
+    .toArray();
+  return docs.map(({ startedAt, endedAt, howHard, workoutExercises }) => ({
+    startedAt: startedAt.toISOString(),
+    endedAt: endedAt.toISOString(),
+    ...(howHard !== undefined && { howHard }),
+    workoutExercises,
+  }));
+}
+
 // The user's Previous Sets for an Exercise, from their newest Workout that has it, or null when none does
 export async function findPreviousSets(clerkUserId: string, slug: string): Promise<PreviousSets | null> {
   const newest = await workouts.findOne(
@@ -142,6 +168,7 @@ export function toWorkout({
   assessment,
   plannedWorkoutId,
   workoutExercises,
+  howHard,
   prs,
 }: WithId<WorkoutDoc>): Workout {
   return Workout.parse({
@@ -151,6 +178,7 @@ export function toWorkout({
     ...(assessment && { assessment }),
     ...(plannedWorkoutId && { plannedWorkoutId }),
     workoutExercises,
+    ...(howHard !== undefined && { howHard }),
     ...(prs && { prs }),
   });
 }

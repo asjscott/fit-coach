@@ -96,7 +96,7 @@ async function justFinished() {
   const reachesServer = deferred<Pr[]>();
   const logbook = createLogbook({
     storage: memoryStorage(),
-    uploader: { upload: () => reachesServer.promise, uploadCheckIn: async () => {} },
+    uploader: { upload: () => reachesServer.promise, uploadCheckIn: async () => {}, uploadActivity: async () => {} },
     previousSets: { forExercise: async () => null },
     plannedWorkouts: { current: async () => null },
     newId: () => crypto.randomUUID(),

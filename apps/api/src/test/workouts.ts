@@ -20,7 +20,7 @@ export const held = (seconds: number): Set => ({ kind: "timed", seconds, loggedA
 export function workout(
   startedHoursAgo: number,
   workoutExercises: { slug: string; sets: Set[] }[],
-  extra: Partial<Pick<Workout, "assessment" | "plannedWorkoutId">> = {},
+  extra: Partial<Pick<Workout, "assessment" | "plannedWorkoutId" | "howHard">> = {},
 ): Workout {
   return {
     id: randomUUID(),

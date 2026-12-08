@@ -98,6 +98,9 @@ export const WeekSummary = z.object({
       short: z.array(z.object({ muscle: Muscle, sets: z.number(), budget: z.int() })),
     })
     .optional(),
+  // The week's Conditioning Minutes (moderate-equivalent, rounded) against their budget of 150, counted beside the
+  // Week Ledger (ADR 0012); absent with no Activities that week
+  conditioning: z.object({ minutes: z.int(), budget: z.int() }).optional(),
   // The Block's deload week, lighter on purpose; absent on any other week, and before the first Assessment
   deload: z.literal(true).optional(),
   // PRs set by the week's Workouts; absent with none
@@ -119,6 +122,10 @@ export const WeekSummary = z.object({
   // The Coach's line on why the weight has been off track for 3 weeks, when there's no offer to make (stories 44 to
   // 47 and 51); absent otherwise
   offTrackLine: z.string().optional(),
+  // The week's Training Load as a percentage of the average of the 4 weeks before (null when they had none) and the
+  // Coach's line on it, when it was over 130% (spec #246 story 49, ADR 0012). Advice only; absent with no jump, and
+  // until there are 4 weeks of history before the week
+  trainingLoadJump: z.object({ percent: z.int().nullable(), line: z.string() }).optional(),
   // The Coach's sentence on the week and the line under it, from templates (weekVerdict in @fit/engines)
   coach: z.object({ sentence: z.string(), line: z.string() }),
 });

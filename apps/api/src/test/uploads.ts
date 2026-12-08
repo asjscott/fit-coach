@@ -17,7 +17,7 @@ export async function assessedUser(api: RouteTestApi, options?: Parameters<Route
 export function at(
   startedHoursAgo: number,
   exercises: { slug: string; sets: Set[] }[],
-  extra: Partial<Pick<Workout, "assessment" | "plannedWorkoutId">> = {},
+  extra: Partial<Pick<Workout, "assessment" | "plannedWorkoutId" | "howHard">> = {},
 ) {
   return retimed(workout(startedHoursAgo, exercises, extra), startedHoursAgo);
 }

@@ -11,6 +11,7 @@ import {
   weekOfBlock,
 } from "@fit/engines";
 import { PlannedWorkout } from "@fit/shared";
+import { findActivitiesSince } from "./activities";
 import { findLatestAssessment } from "./assessments";
 import { client, db } from "./db";
 import { findOnboardedUser, type OnboardedUser } from "./users";
@@ -65,9 +66,14 @@ async function rebuildPlannedWorkout(clerkUserId: string, user: OnboardedUser) {
 
   const now = new Date();
   const isDeloadWeek = weekOfBlock(latest.assessment, now, user.timeZone)?.deload ?? false;
-  const recent = await findWorkoutsSince(clerkUserId, new Date(now.getTime() - PLAN_LOOKBACK_MS));
+  const since = new Date(now.getTime() - PLAN_LOOKBACK_MS);
+  const [recent, activities] = await Promise.all([
+    findWorkoutsSince(clerkUserId, since),
+    findActivitiesSince(clerkUserId, since),
+  ]);
   const built = planWorkout({
     workouts: recent.map(toWorkout),
+    activities,
     now,
     timeZone: user.timeZone,
     equipmentProfile: inputs.equipmentProfile,
@@ -162,9 +168,10 @@ export async function rebuildAfterUpload(
   await rebuildPlannedWorkout(clerkUserId, user);
 }
 
-// For every deleted Workout (#143), so the plan no longer counts it. A rebuild that gives the same plan, as after
-// deleting a Recovery Workout, keeps it with its id. Before onboarding there's nothing to plan from
-export async function rebuildAfterDelete(clerkUserId: string) {
+// For every deleted Workout (#143), and every edited or deleted Activity (#247), so the plan counts it as it now is. A
+// rebuild that gives the same plan, as after deleting a Recovery Workout, keeps it with its id. Before onboarding
+// there's nothing to plan from
+export async function rebuildAfterChange(clerkUserId: string) {
   const user = await findOnboardedUser(clerkUserId);
   if (user) await rebuildPlannedWorkout(clerkUserId, user);
 }

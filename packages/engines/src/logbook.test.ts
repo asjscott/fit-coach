@@ -1,4 +1,5 @@
 import type {
+  Activity,
   BodyProfile,
   DatedCheckIn,
   EquipmentProfile,
@@ -46,11 +47,14 @@ function memoryStorage(): DeviceStorage {
 function fakeUploader() {
   const uploaded: Workout[] = [];
   const uploadedCheckIns: DatedCheckIn[] = [];
+  const uploadedActivities: Activity[] = [];
   return {
     uploaded,
     upload: async (workout: Workout): Promise<Pr[] | void> => void uploaded.push(workout),
     uploadedCheckIns,
     uploadCheckIn: async (checkIn: DatedCheckIn) => void uploadedCheckIns.push(checkIn),
+    uploadedActivities,
+    uploadActivity: async (activity: Activity) => void uploadedActivities.push(activity),
   };
 }
 
@@ -90,6 +94,25 @@ async function finishPlank(logbook: ReturnType<typeof setup>["logbook"], started
 }
 
 describe("Logbook", () => {
+  // Spec #246 story 42, #252: Finish's optional "How hard was that?" goes up with the Workout
+  it("uploads how hard the Workout was when answered at Finish, and nothing when skipped", async () => {
+    const { logbook, uploader } = setup();
+    for (const [startedAt, howHard] of [
+      ["09:00", 7],
+      ["11:00", undefined],
+    ] as const) {
+      await logbook.start(at(startedAt));
+      const plank = await logbook.addWorkoutExercise(exercise("plank"));
+      await logbook.logSet(plank.id, { kind: "timed", seconds: 60 }, at(startedAt));
+      const endedAt = new Date(at(startedAt).getTime() + 600_000);
+      await logbook.finish({ startedAt: at(startedAt), endedAt, now: endedAt, howHard });
+    }
+
+    await logbook.sync();
+
+    expect(uploader.uploaded.map((workout) => workout.howHard)).toEqual([7, undefined]);
+  });
+
   it("uploads a finished Workout once, with its Workout Exercises and Sets in order", async () => {
     const { logbook, uploader } = setup();
     await logbook.start(at("09:00"));
@@ -621,6 +644,138 @@ describe("Logbook: queued Check-ins", () => {
     await logbook.sync();
 
     expect(uploader.uploadedCheckIns).toEqual([]);
+  });
+});
+
+// Spec #246 story 9 (#247): an Activity logged offline is Pending, like a Pending Workout, and uploads later. It
+// changes the plan (ADR 0012), so the phone's copy is stale until the plan that counts it arrives
+describe("Logbook: Pending Activities", () => {
+  const run = (endedAt: string, more: Partial<Activity> = {}): Activity => ({
+    id: crypto.randomUUID(),
+    type: "run",
+    minutes: 45,
+    effort: "hard",
+    date: "2026-10-24",
+    endedAt: at(endedAt).toISOString(),
+    loggedAt: at("20:00").toISOString(),
+    ...more,
+  });
+  const noSignal = async () => {
+    throw new Error("No signal");
+  };
+  const squatPlan: PlannedWorkout = {
+    id: "3b241101-e2bb-4255-8caf-4136c566a962",
+    status: "current",
+    weekStart: "2026-10-19",
+    createdAt: "2026-10-24T08:00:00.000Z",
+    plannedExercises: [{ slug: "goblet-squat", sets: 3, target: { unit: "kg", kg: 20, reps: 8 } }],
+  };
+
+  it("uploads a logged Activity once", async () => {
+    const { logbook, uploader } = setup();
+    const evening = run("18:00");
+
+    await logbook.logActivity(evening);
+    await logbook.sync();
+    await logbook.sync();
+
+    expect(uploader.uploadedActivities).toEqual([evening]);
+    expect(await logbook.pendingActivities()).toEqual([]);
+  });
+
+  it("keeps an Activity logged offline Pending, even over a restart, until the signal is back", async () => {
+    const { logbook, uploader, storage } = setup();
+    const uploadActivity = uploader.uploadActivity;
+    uploader.uploadActivity = noSignal;
+    const evening = run("18:00");
+    await logbook.logActivity(evening);
+
+    await expect(logbook.sync()).rejects.toThrow("No signal");
+    expect(await setup(storage).logbook.pendingActivities()).toEqual([evening]);
+
+    const rebuilt = setup(storage);
+    rebuilt.uploader.uploadActivity = uploadActivity;
+    await rebuilt.logbook.sync();
+
+    expect(uploader.uploadedActivities).toEqual([evening]);
+    expect(await rebuilt.logbook.pendingActivities()).toEqual([]);
+  });
+
+  // Story 10: a Pending Activity is edited on the phone, so the edit is what uploads
+  it("replaces a Pending Activity logged again with the same id", async () => {
+    const { logbook, uploader } = setup();
+    uploader.uploadActivity = noSignal;
+    const evening = run("18:00");
+    const edited = { ...evening, minutes: 60 };
+
+    await logbook.logActivity(evening);
+    await logbook.logActivity(edited);
+
+    expect(await logbook.pendingActivities()).toEqual([edited]);
+  });
+
+  // Story 11
+  it("drops a deleted Pending Activity, so it never uploads", async () => {
+    const { logbook, uploader } = setup();
+    const evening = run("18:00");
+    await logbook.logActivity(evening);
+
+    await logbook.deletePendingActivity(evening.id);
+    await logbook.sync();
+
+    expect(uploader.uploadedActivities).toEqual([]);
+  });
+
+  it("refuses an Activity that ends after it was logged, naming the end", async () => {
+    const { logbook } = setup();
+
+    await expect(logbook.logActivity(run("21:00"))).rejects.toMatchObject({ field: "endedAt" });
+    await expect(logbook.logActivity(run("18:00", { type: "sport" }))).rejects.toThrow(LogbookError);
+    expect(await logbook.pendingActivities()).toEqual([]);
+  });
+
+  it("uploads Pending Workouts and Activities independently: one failing doesn't hold up the other", async () => {
+    const { logbook, uploader } = setup();
+    uploader.uploadActivity = async () => {
+      throw new Error("Server error");
+    };
+    await logbook.logActivity(run("18:00"));
+    const workout = await finishPlank(logbook, "09:00");
+
+    await expect(logbook.sync()).rejects.toThrow("Server error");
+
+    expect(uploader.uploaded).toEqual([workout]);
+  });
+
+  // Story 12: a Pending Activity changes the plan, so the copy is stale until the plan that counts it arrives
+  it("makes the Planned Workout stale while Pending and until the next plan arrives", async () => {
+    const { logbook, uploader } = setup(memoryStorage(), fakePreviousSets(), { current: async () => squatPlan });
+    await logbook.refreshPlannedWorkout();
+    const uploadActivity = uploader.uploadActivity;
+    uploader.uploadActivity = noSignal;
+
+    await logbook.logActivity(run("18:00"));
+    await logbook.sync().catch(() => {});
+    expect((await logbook.plannedWorkout()).stale).toBe(true);
+
+    uploader.uploadActivity = uploadActivity;
+    await logbook.sync();
+    expect((await logbook.plannedWorkout()).stale).toBe(true);
+
+    await logbook.refreshPlannedWorkout();
+    expect((await logbook.plannedWorkout()).stale).toBe(false);
+  });
+
+  it("counts Pending Activities among what signing out would lose, and clears them on sign-out", async () => {
+    const { logbook, uploader } = setup();
+    uploader.uploadActivity = noSignal;
+    await logbook.logActivity(run("18:00"));
+    expect(await logbook.pendingCount()).toBe(1);
+
+    await logbook.clear();
+
+    expect(await logbook.pendingActivities()).toEqual([]);
+    expect(await logbook.pendingCount()).toBe(0);
   });
 });
 

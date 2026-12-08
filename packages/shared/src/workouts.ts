@@ -26,6 +26,14 @@ export const Set = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("bodyweight"), reps: count("Reps"), rpe: rpe.optional(), loggedAt }),
   z.object({ kind: z.literal("timed"), seconds: count("Seconds"), rpe: rpe.optional(), loggedAt }),
+  // A carry's (#236): the load, per hand for a two-handed carry, carried for this many seconds
+  z.object({
+    kind: z.literal("carried"),
+    kg: z.number().positive("Weight must be more than 0"),
+    seconds: count("Seconds"),
+    rpe: rpe.optional(),
+    loggedAt,
+  }),
 ]);
 export type Set = z.infer<typeof Set>;
 
@@ -73,6 +81,11 @@ export type Pr = z.infer<typeof Pr>;
 // The Planned Workout a Workout was started from, kept however its Exercises change. Absent on a Manual Workout
 const plannedWorkoutId = z.uuid().optional();
 
+// How hard a Workout was, asked at Finish (spec #246 story 42): 0 to 10, whole numbers, CR-10's scale
+export const HOW_HARD_MAX = 10;
+export const HowHard = z.int().min(0).max(HOW_HARD_MAX);
+export type HowHard = z.infer<typeof HowHard>;
+
 // A finished Workout, as uploaded to and stored on the server; the phone generates the id
 export const Workout = z
   .object({
@@ -82,6 +95,9 @@ export const Workout = z
     assessment: AssessmentMarker.optional(),
     plannedWorkoutId,
     workoutExercises: z.array(WorkoutExercise).min(1),
+    // How hard it was, 0 to 10 (CR-10), as answered at Finish for its Training Load (ADR 0012). Optional: a skipped
+    // answer, a Recovery Workout and a Workout from before the question have none
+    howHard: HowHard.optional(),
     // Set by the server once the upload has looked for them, and ignored when a phone sends them
     prs: z.array(Pr).optional(),
   })

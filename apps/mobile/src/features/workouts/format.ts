@@ -1,6 +1,7 @@
 import {
   fromKg,
   inUnitToStep,
+  isLoaded,
   loadInUnit,
   type BuiltInEquipment,
   type InProgressWorkoutExercise,
@@ -227,7 +228,7 @@ export function setsSummary(sets: readonly Set[], unit: WeightUnit, reading?: Se
   // once before the numbers: "1 min 30, 15 s" would misread
   const frame = (set: [number, string][]) => JSON.stringify([...set.slice(0, -1), set.at(-1)?.[1]]);
   const sharesFrame = parts.every((set) => frame(set) === frame(first));
-  if (!sharesFrame || (first.length > 1 && sets[0]?.kind !== "external")) {
+  if (!sharesFrame || (first.length > 1 && sets[0] && !isLoaded(sets[0].kind))) {
     return sets.map((set) => describeSet(set, unit, reading)).join(", ");
   }
   const last = first.at(-1)?.[1];
@@ -257,13 +258,17 @@ export function setTargetLabel(target: SetTarget, unit: WeightUnit, reading?: Ta
       return `${span} reps${perSide}`;
     case "seconds":
       return `${span} s${perSide}`;
+    case "carry":
+      return `${oneNumberLabel(target, unit, reading)}${perSide}`;
   }
 }
 
 function oneNumberLabel(target: SetTarget, unit: WeightUnit, reading?: SetReading) {
   switch (target.unit) {
     case "kg":
-      return describeSet({ kind: "external", kg: target.kg, reps: target.reps }, unit);
+      return describeSet({ kind: "external", kg: target.kg, reps: target.reps }, unit, reading);
+    case "carry":
+      return describeSet({ kind: "carried", kg: target.kg, seconds: target.seconds }, unit, reading);
     case "reps":
       return describeSet({ kind: "bodyweight", reps: target.reps }, unit, reading);
     case "seconds":
@@ -320,8 +325,13 @@ export function setParts(set: Set | SetValues, unit: WeightUnit, reading?: SetRe
   switch (set.kind) {
     case "external":
       return [
-        [loadInUnit(set.kg, unit), `${unit} ×`],
+        [loadInUnit(set.kg, unit), `${loadUnit(unit, reading)} ×`],
         [set.reps, ""],
+      ];
+    case "carried":
+      return [
+        [loadInUnit(set.kg, unit), `${loadUnit(unit, reading)} ×`],
+        [set.seconds, "s"],
       ];
     case "bodyweight":
       return [[set.reps, reading?.jump ? "contacts" : "reps"]];
@@ -329,6 +339,9 @@ export function setParts(set: Set | SetValues, unit: WeightUnit, reading?: SetRe
       return reading?.inMinutes ? minutesParts(set.seconds) : [[set.seconds, "s"]];
   }
 }
+
+// A load's unit, and "each hand" for a carry with a weight in each (#236)
+const loadUnit = (unit: WeightUnit, reading?: SetReading) => (reading?.eachHand ? `${unit} each hand` : unit);
 
 // The walk's time, or a rest choice, in minutes from a minute (#109): "20 min", "1 min 30 s", "45 s"
 export function minutesParts(seconds: number): [number, string][] {
