@@ -14,6 +14,7 @@ import { isJump } from "./jumps";
 import {
   BODYWEIGHT_TOP_REPS,
   MAX_REPS,
+  CLIMB_TOP_REPS,
   ownedBandLevels,
   repRange,
   TIMED_TOP_SECONDS,
@@ -63,10 +64,12 @@ const sameLoad = (a: number, b: number) => Math.abs(a - b) <= OTHER_UNIT_TOLERAN
 
 // The level as this Workout leaves it, recording the Workout as the one that last moved it and why it changed
 function moved({ level, workout }: Judgement, changes: Partial<WorkingLevel>, change: ProgressionChange | null) {
-  // An earlier Workout's reason goes, as this Workout's is the one shown
-  // and a Workout that moves it without a Miss ends its run of Misses (#134)
-  const next = { ...level, misses: 0, ...changes, movedBy: { workoutId: workout.id, startedAt: workout.startedAt } };
-  delete next.change;
+  // An earlier Workout's reason goes, as this Workout's is the one shown, and so does an untested Load Step, as this
+  // Workout has judged it. A Workout that moves it without a Miss ends its run of Misses (#134)
+  const before: Partial<WorkingLevel> = { ...level };
+  delete before.change;
+  if ("untestedStep" in before) delete before.untestedStep;
+  const next = { ...before, misses: 0, ...changes, movedBy: { workoutId: workout.id, startedAt: workout.startedAt } };
   return { level: { ...next, ...(change && { change }) } as WorkingLevel, change };
 }
 
@@ -149,6 +152,8 @@ const isRpeTen = ({ workoutExercise }: Judgement) => workoutExercise.sets.at(-1)
 // the Workouts that include the Exercise, so a skipped Workout, or one without it, leaves the run as it is
 const missesBringItDown: ProgressionRule = (judgement) => {
   if (!isMiss(judgement)) return undefined;
+  // The first Workout after a Load Step taken at 15 reps, before Epley reached it, settles in: not a Miss
+  if (judgement.level.unit === "kg" && judgement.level.untestedStep) return moved(judgement, {}, null);
   const run = judgement.level.misses + 1;
   if (run < MISSES_TO_DROP) return moved(judgement, { misses: run }, null);
   // Story 44: a last Set at RPE 10 holds the load and target even then, though the Miss still counts
@@ -209,39 +214,55 @@ const newBase: ProgressionRule = (judgement) => {
   return moved(judgement, { kg: lowestKg(sets), reps: fewestReps(sets) }, { code: "new-base" });
 };
 
-// One Load Step up and the reps Epley predicts there from the fewest reps logged, capped at the top of the range; or
-// undefined when there's no step (the load ceiling) or Epley predicts fewer than the bottom of the range there
-function loadStepUp({ level, exercise, equipmentProfile, sets }: Judgement, range: RepRange) {
+// The fewest reps logged, plus the reps the last Set's RPE says were left in reserve: 12 at RPE 7 could have been 15
+function repsToFailure({ sets, workoutExercise }: Judgement) {
+  const rpe = workoutExercise.sets.at(-1)?.rpe;
+  return fewestReps(sets) + (rpe === undefined ? 0 : MAX_RPE - rpe);
+}
+
+// One Load Step up and the reps Epley predicts there from the reps to failure, capped at the top of the range; or
+// undefined when Epley predicts fewer than the bottom of the range there
+function loadStepUp(judgement: Judgement, range: RepRange, kg: number) {
+  const { level } = judgement;
   if (level.unit !== "kg") return undefined;
-  const kg = nextLoadKg(exercise, equipmentProfile, level.kg, 1);
-  if (kg === undefined) return undefined;
-  const reps = Math.floor(epleyReps(epley(level.kg, fewestReps(sets)), kg));
+  const reps = Math.floor(epleyReps(epley(level.kg, repsToFailure(judgement)), kg));
   return reps >= range.min ? { kg, reps: Math.min(reps, range.max) } : undefined;
 }
 
 // Story 67 (spec #176): the target after every Set reached it, the lowest Set + 1 rep, capped at the top of the range, or
-// at 20 where the reps are already climbing past it
-const beatenTarget = (target: number, sets: readonly Set[], range: RepRange) =>
-  Math.min(fewestReps(sets) + 1, target < range.max ? range.max : MAX_REPS);
+// at `top` where the reps are already climbing past it
+const beatenTarget = (target: number, sets: readonly Set[], range: RepRange, top = MAX_REPS) =>
+  Math.min(fewestReps(sets) + 1, target < range.max ? range.max : top);
 
 const outgrown: ProgressionChange = { code: "outgrown" };
 
 // Stories 29–35, weighted double progression: every Set at the target puts it 1 rep above the lowest Set. Every Set at
-// the top of the range takes one Load Step up, once Epley predicts at least the bottom of the range there; until then, and at the
-// heaviest load the profile has, the target climbs to 20. At 20 it holds while a heavier load is there, and with none,
-// the Exercise is outgrown: the planner gives its harder variant if the profile can do it, or holds it
+// the top of the range takes one Load Step up, once Epley predicts at least the bottom of the range there from the reps
+// to failure (the last Set's RPE counting its reps in reserve); until then the target climbs to 15. Every Set at 15
+// takes the step anyway, at the bottom of the range, and the next Workout can't be a Miss: a big step on light
+// dumbbells is hard, but 15 reps is no longer building strength. At the heaviest load the profile has, the target
+// climbs to 20, and then the Exercise is outgrown: the planner gives its harder variant if the profile can do it, or
+// holds it
 const doubleProgression: ProgressionRule = (judgement) => {
   const { level, exercise, equipmentProfile, sets } = judgement;
   const range = repRange(exercise, level.unit);
   if (level.unit !== "kg" || !range) return undefined;
-  if (fewestReps(sets) < level.reps) return moved(judgement, {}, null);
-  const stepUp = fewestReps(sets) >= range.max ? loadStepUp(judgement, range) : undefined;
-  if (stepUp) return moved(judgement, stepUp, { code: "load-up" });
+  const fewest = fewestReps(sets);
+  const heavier = nextLoadKg(exercise, equipmentProfile, level.kg, 1);
+  if (heavier !== undefined && fewest >= range.max) {
+    const stepUp = loadStepUp(judgement, range, heavier);
+    if (stepUp) return moved(judgement, stepUp, { code: "load-up" });
+    if (fewest >= CLIMB_TOP_REPS) {
+      return moved(judgement, { kg: heavier, reps: range.min, untestedStep: true }, { code: "load-up" });
+    }
+  }
+  if (fewest < level.reps) return moved(judgement, {}, null);
+  if (heavier !== undefined) {
+    return moved(judgement, { reps: beatenTarget(level.reps, sets, range, CLIMB_TOP_REPS) }, { code: "target-up" });
+  }
   if (level.reps < MAX_REPS) {
     return moved(judgement, { reps: beatenTarget(level.reps, sets, range) }, { code: "target-up" });
   }
-  // At 20 with a heavier load there, it holds until Epley reaches the step
-  if (nextLoadKg(exercise, equipmentProfile, level.kg, 1) !== undefined) return moved(judgement, {}, null);
   return moved(judgement, { outgrown: true }, outgrown);
 };
 
