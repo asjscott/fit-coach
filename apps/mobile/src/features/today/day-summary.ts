@@ -185,7 +185,7 @@ function tomorrowOf(
   }
   if (rest) return { rest: true, reason: WHY_REST_TOMORROW[rest], ...day };
   const muscles = mostCredited(plannedWorkout.plannedExercises);
-  return { rest: false, muscles, reason: planReasonLines(plannedWorkout.reasons, now)[0] ?? null, ...day };
+  return { rest: false, muscles, reason: planReasonLines(plannedWorkout.reasons, now, "tomorrow")[0] ?? null, ...day };
 }
 
 // The Day Summary (GLOSSARY.md) from 6 to 10 pm in the user's timezone. Null outside it, and without the day, which

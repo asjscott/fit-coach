@@ -52,19 +52,24 @@ function musclesAre(muscles: readonly Muscle[]) {
   return names.length ? isAre(names) : null;
 }
 
-// The day of a date in the user's timezone: today, yesterday, or its weekday, as fatigue lasts less than a week
-function dayOf(date: string, now: Date) {
+// Which day the plan is read for: Today's card, or the Day Summary's "Tomorrow:" line in the evening
+export type PlanDay = "today" | "tomorrow";
+
+// The day of a date in the user's timezone: today, yesterday, or its weekday, as fatigue lasts less than a week. Read
+// for tomorrow there's no "yesterday", which would mean today to tomorrow and yesterday to the reader, so an earlier
+// day goes by its weekday
+function dayOf(date: string, now: Date, planDay: PlanDay) {
   const today = localDateText(now);
   if (date === today) return "today";
-  if (date === dayBefore(today)) return "yesterday";
+  if (planDay === "today" && date === dayBefore(today)) return "yesterday";
   return weekdayLabel(new Date(`${date}T12:00:00`));
 }
 
-function line(reason: PlanReason, now: Date) {
+function line(reason: PlanReason, now: Date, planDay: PlanDay) {
   switch (reason.code) {
     case "recovering": {
       const groups = musclesAre(reason.muscles);
-      return groups && `${groups} recovering from ${dayOf(reason.lastSetOn, now)}.`;
+      return groups && `${groups} recovering from ${dayOf(reason.lastSetOn, now, planDay)}.`;
     }
     case "budget-met":
       return "This week's work is done. This one's extra.";
@@ -117,9 +122,13 @@ export function progressionChangeLine(change: ProgressionChange | undefined, slu
   }
 }
 
-// Why the Coach planned this Workout, one line per reason in the order recovering, budget met, behind. Nothing for a
-// plan stored before reasons
-export const planReasonLines = (reasons: readonly PlanReason[] | undefined, now: Date): string[] =>
+// Why the Coach planned this Workout, one line per reason in the order recovering, budget met, behind, worded as read
+// now for the plan's day. Nothing for a plan stored before reasons
+export const planReasonLines = (
+  reasons: readonly PlanReason[] | undefined,
+  now: Date,
+  planDay: PlanDay = "today",
+): string[] =>
   [...(reasons ?? [])]
     .sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code))
-    .flatMap((reason) => line(reason, now) ?? []);
+    .flatMap((reason) => line(reason, now, planDay) ?? []);

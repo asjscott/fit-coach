@@ -72,6 +72,14 @@ describe("planReasonLines", () => {
     expect(lines([recovering(["chest"], "2026-11-04")])).toEqual(["Chest is recovering from today."]);
   });
 
+  // The Day Summary's "Tomorrow:" line: yesterday would read as today to tomorrow, so it goes by its weekday
+  it("names yesterday by its weekday when read for tomorrow", () => {
+    const forTomorrow = (lastSetOn: string) =>
+      planReasonLines([recovering(["chest"], lastSetOn)], wednesday, "tomorrow");
+    expect(forTomorrow("2026-11-03")).toEqual(["Chest is recovering from Tuesday."]);
+    expect(forTomorrow("2026-11-04")).toEqual(["Chest is recovering from today."]);
+  });
+
   it("says when the week's work is done", () => {
     expect(lines([{ code: "budget-met" }])).toEqual(["This week's work is done. This one's extra."]);
   });

@@ -59,6 +59,8 @@ export type MobilityOptions = {
   // The last Mobility's, to vary from
   lastExercises: readonly string[];
   now: Date;
+  // The user's, so an earlier day's Activity is read as the planner reads it (ADR 0012)
+  timeZone?: string;
 };
 
 // What each consideration takes off a hold's score, where loosening the most tired Muscle scores 1: being in the last
@@ -80,6 +82,7 @@ export function mobilityWorkout({
   equipmentProfile,
   lastExercises,
   now,
+  timeZone,
 }: MobilityOptions): RecoveryExercise[] {
   const areas = FOCUS_AREAS[focus];
   const possible = possibleHolds(equipmentProfile, injuries).filter(
@@ -88,7 +91,7 @@ export function mobilityWorkout({
   const setsEach = minutes === 30 ? MOST_SETS : 1;
   const most = minutes * 60 + MOST_OVER_SECONDS;
 
-  const fatigue = muscleFatigue(workouts, now, activities);
+  const fatigue = muscleFatigue(workouts, now, activities, timeZone);
   const mostTired = Math.max(0, ...Object.values(fatigue));
   const muscleHolds = new Map<Muscle, number>();
   const areaHolds = new Map<RecoveryArea, number>();

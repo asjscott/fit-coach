@@ -39,10 +39,10 @@ Rechecked on the iOS simulator on 7 Dec, after 3610629, bdf4c65 and 1abdc6b. Typ
 9. **Nits:** History with nothing in it says "Nothing yet. Finished Workouts and logged Activities show up here."; deleting an Activity asks first, in the sheet, as deleting a Workout does; TL5 says Progress reloads when you open the tab; a Mobility Finish says "Left out, not done:".
 10. **History's and This week's rings** are green once the week's target is met, as the Week Summary card's is. **Goal Check's week:** a new account now reads "Weigh in each week for 3 weeks to see if you're on track (1 of 3 so far)", and with no Weigh-in this week or last it reads "No Weigh-in since 26 Oct: weigh in every week to see if you're on track". Check both on Progress, and that a single missed week still names it.
 
-#### To fix: found on the recheck, 7 Dec
+#### Fixed after the recheck, 7 Dec: recheck on the phones
 
-1. **FA1 fix, in the Day Summary:** the foot's "Tomorrow:" line reuses today's plan reason, so after Sunday's hard ride Monday evening reads "Tomorrow: Hamstrings, glutes and upper back. Quads are recovering from yesterday." Tomorrow the ride is two days old, and the hold may have lapsed by then. Before the fix it said "from Sunday", which still read right. The cause is `tomorrowOf` in `apps/mobile/src/features/today/day-summary.ts`, which calls `planReasonLines(plannedWorkout.reasons, now)` with today's `now`. Word it from tomorrow's point of view, or leave the reason out of the Tomorrow line.
-2. **Nit, FA3 fix and Mobility:** `mobilityWorkout` in `packages/engines/src/mobility-workout.ts` still calls `muscleFatigue(workouts, now, activities)` with no time zone, unlike `planWorkout`. Mobility picks its holds by how tired each Muscle is next to the most tired one, so this rarely changes what it shows. It only matters when an earlier day's Activity and a recent Workout are weighed against each other. Pass the user's time zone so the two agree.
+1. **The Day Summary's "Tomorrow:" line** words the plan's reason for tomorrow: never "yesterday", which would mean today to tomorrow, so after Sunday's hard ride Monday evening reads "Tomorrow: … Quads are recovering from Sunday." A hold from today's Activity still says "from today". Today's card keeps "from yesterday".
+2. **Mobility** reads an earlier day's Activity at 8 am in your time zone, as the planner does, so the two weigh it the same against a recent Workout.
 
 ### Earlier, still to run on the phones
 

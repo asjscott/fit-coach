@@ -295,6 +295,13 @@ describe("daySummary: tomorrow", () => {
     );
   });
 
+  // On Wednesday evening, a plan holding back what Tuesday's run tired isn't "recovering from yesterday" tomorrow
+  it("words the plan's reason for tomorrow", () => {
+    const reasons = [{ code: "recovering" as const, muscles: ["quads" as const], lastSetOn: "2026-11-24" }];
+    const summary = evenings({ workouts: [mobility], plannedWorkout: { ...plannedWorkout, reasons } });
+    expect(summary?.tomorrow).toMatchObject({ rest: false, reason: "Quads are recovering from Tuesday." });
+  });
+
   it("has no reason for a plan stored before reasons", () => {
     const summary = evenings({ plannedWorkout: { ...plannedWorkout, reasons: undefined } });
     expect(summary?.tomorrow).toMatchObject({ rest: false, reason: null });

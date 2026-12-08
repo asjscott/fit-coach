@@ -10,7 +10,7 @@ import {
   type RecoveryExercise,
 } from "@fit/engines";
 import { useEffect, useMemo, useState } from "react";
-import { useCurrentUser, usePrimaryEquipmentProfile } from "@/features/user/current-user-provider";
+import { useCurrentUser, usePrimaryEquipmentProfile, useTimeZone } from "@/features/user/current-user-provider";
 import { deviceStorage } from "@/features/workouts/device-storage";
 import { useHistory } from "@/features/workouts/history-provider";
 import { useLogbook } from "@/features/workouts/logbook-provider";
@@ -31,6 +31,7 @@ export function useMobility(now: Date) {
   const equipmentProfile = usePrimaryEquipmentProfile() ?? NO_EQUIPMENT;
   const profileInjuries = useCurrentUser().user?.profile.injuries;
   const injuries = useMemo(() => profileInjuries ?? [], [profileInjuries]);
+  const timeZone = useTimeZone();
 
   useEffect(() => {
     storedMobility.read().then(setStored, () => {});
@@ -53,9 +54,10 @@ export function useMobility(now: Date) {
             injuries,
             equipmentProfile,
             now,
+            timeZone,
           })
         : [],
-    [stored, pending, workouts, pendingActivities, activities, injuries, equipmentProfile, now],
+    [stored, pending, workouts, pendingActivities, activities, injuries, equipmentProfile, now, timeZone],
   );
   const holds = changed?.now === now ? changed.holds : picked;
 
