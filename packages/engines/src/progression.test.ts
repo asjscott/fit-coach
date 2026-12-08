@@ -129,7 +129,7 @@ describe("progressWorkingLevel: double progression", () => {
   });
 
   // Story 33
-  it("keeps the reps climbing towards 20 while Epley predicts fewer than the bottom of the range a Load Step up", () => {
+  it("keeps the reps climbing towards 15 while Epley predicts fewer than the bottom of the range a Load Step up", () => {
     // 14 kg × 12 is a maximum of 19.6 kg, which lifts the 16 kg dumbbells only 6.75 times
     expect(progress(gobletSquat(14, 12), [lifted(14, 12), lifted(14, 12)])).toMatchObject({
       level: { kg: 14, reps: 13 },
@@ -163,16 +163,61 @@ describe("progressWorkingLevel: double progression", () => {
     });
   });
 
-  // Story 35: outgrown only at the load ceiling
-  it("holds at 20 reps, not outgrown, while a heavier load is there but Epley can't reach it yet", () => {
+  // Story 35: outgrown only at the load ceiling. A level left at 20 by the old climb takes the step, however far
+  it("takes the Load Step from 20 reps, not outgrown, however far the heavier load is", () => {
     const farApart: ProfileWithLoads = {
       tags: ["dumbbells"],
       loads: { dumbbells: { kind: "fixed", weightsKg: [8, 24] } },
     };
     expect(progress(gobletSquat(8, 20), [lifted(8, 20), lifted(8, 20)], { equipmentProfile: farApart })).toEqual({
-      level: gobletSquat(8, 20, { movedBy: movedByThisWorkout }),
+      level: gobletSquat(24, 8, { movedBy: movedByThisWorkout, untestedStep: true, change: { code: "load-up" } }),
+      change: { code: "load-up" },
+    });
+  });
+
+  // The last Set's RPE counts its reps in reserve: 12 at RPE 7 is 15 to failure
+  it("counts the last Set's reps in reserve when Epley predicts the reps a Load Step up", () => {
+    // 14 kg × (12 + 3) is a maximum of 21 kg, which lifts the 16 kg dumbbells 9.4 times
+    expect(progress(gobletSquat(14, 12), [lifted(14, 12), lifted(14, 12, 7)])).toMatchObject({
+      level: { kg: 16, reps: 9 },
+      change: { code: "load-up" },
+    });
+  });
+
+  it("still needs every Set at the top of the range, whatever the RPE", () => {
+    expect(progress(gobletSquat(14, 12), [lifted(14, 12), lifted(14, 11, 6)])).toMatchObject({
+      level: { kg: 14, reps: 12 },
       change: null,
     });
+  });
+
+  // With a heavier load there, the reps climb to 15, not 20, and at 15 the load goes up whatever Epley predicts
+  it("caps a climbing target at 15 while a heavier load is there", () => {
+    // 8 kg × 14 is a maximum of 11.7 kg, which lifts the 10 kg dumbbells only 5.2 times
+    expect(progress(gobletSquat(8, 13), [lifted(8, 14), lifted(8, 14)])).toMatchObject({
+      level: { kg: 8, reps: 15 },
+      change: { code: "target-up" },
+    });
+  });
+
+  it("takes the Load Step at the bottom of the range once every Set reaches 15, though Epley can't reach it", () => {
+    expect(progress(gobletSquat(8, 15), [lifted(8, 15), lifted(8, 16)])).toEqual({
+      level: gobletSquat(10, 8, { movedBy: movedByThisWorkout, untestedStep: true, change: { code: "load-up" } }),
+      change: { code: "load-up" },
+    });
+    // From further past 15, a level the old climb left above it included
+    expect(progress(gobletSquat(8, 18), [lifted(8, 17), lifted(8, 17)])).toMatchObject({
+      level: { kg: 10, reps: 8, untestedStep: true },
+    });
+  });
+
+  it("takes Epley's Load Step over the one at the bottom of the range when it can", () => {
+    // 14 kg × 16 is a maximum of 21.5 kg, which lifts the 16 kg dumbbells 10.3 times
+    expect(progress(gobletSquat(14, 15), [lifted(14, 16), lifted(14, 16)])).toMatchObject({
+      level: { kg: 16, reps: 10 },
+      change: { code: "load-up" },
+    });
+    expect(progress(gobletSquat(14, 15), [lifted(14, 16), lifted(14, 16)])?.level).not.toHaveProperty("untestedStep");
   });
 
   it("treats a profile that lists no loads as a load ceiling", () => {
@@ -679,6 +724,24 @@ describe("progressWorkingLevel: Misses", () => {
       level: { kg: 14, reps: 16, misses: 0 },
     });
     expect(progress(gobletSquat(14, 12), [lifted(14, 8), lifted(14, 7)])).toMatchObject({ level: { misses: 1 } });
+  });
+
+  // A Load Step taken at 15 reps, before Epley reaches it, gets one Workout to settle
+  it("doesn't count a Miss in the first Workout after a Load Step taken at 15 reps", () => {
+    const stepped = gobletSquat(10, 8, { untestedStep: true });
+    expect(progress(stepped, [lifted(10, 5), lifted(10, 5)])).toEqual({
+      level: gobletSquat(10, 8, { movedBy: movedByThisWorkout }),
+      change: null,
+    });
+    // The Workout after it counts as any other
+    expect(progress(gobletSquat(10, 8), [lifted(10, 5), lifted(10, 5)])).toMatchObject({ level: { misses: 1 } });
+  });
+
+  it("ends the untested step with any Workout that judges it", () => {
+    expect(progress(gobletSquat(10, 8, { untestedStep: true }), [lifted(10, 9), lifted(10, 9)])).toEqual({
+      level: gobletSquat(10, 10, { movedBy: movedByThisWorkout, change: { code: "target-up" } }),
+      change: { code: "target-up" },
+    });
   });
 
   it.each([

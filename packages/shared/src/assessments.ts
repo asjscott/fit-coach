@@ -79,6 +79,9 @@ export const WorkingLevel = z.discriminatedUnion("unit", [
     // A weighted Ballistic Exercise's Workouts judged since its load last went up (#136): with no RPE logged, its load
     // goes up at most once every 3 of them. Absent until a Workout judges it, which counts as 0
     workoutsSinceLoadUp: z.number().int().nonnegative().optional(),
+    // A Load Step taken at 15 reps before Epley predicted the bottom of the range there: the next Workout that judges
+    // it can't be a Miss. Absent otherwise
+    untestedStep: z.literal(true).optional(),
     ...progress,
   }),
   z.object({ slug, unit: z.literal("reps"), reps: z.number().int().positive(), ...progress }),
