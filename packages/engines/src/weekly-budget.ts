@@ -27,6 +27,9 @@ export const MAX_SETS_PER_EXERCISE = 4;
 // Soft limits: credited Sets a Muscle takes from one Workout, and the fewest Workouts its budget is spread over
 export const MUSCLE_CAP_PER_WORKOUT = 10;
 export const MIN_WORKOUTS_PER_MUSCLE = 2;
+// Soft limit: the most Exercises in one Workout that share a primary Muscle, so that one area doesn't take the Workout
+// (three rows and a pull-up tire the back before the last of them)
+export const EXERCISES_PER_MUSCLE = 2;
 // The most of its Weekly Budget a Muscle plans in a week, counted from the Week Ledger and the Sets already planned. Past
 // about 130% the research finds no use for more Sets: see docs/adr/0007-progression-and-deload.md
 export const WEEKLY_CAP = 1.3;
@@ -83,6 +86,10 @@ export function weeklyBudget(goal: Goal, daysPerWeek: number): WeeklyBudget {
 
 // How the week fills when time can't cover the budget: the credited Sets each stage's Muscles reach before the next
 // stage starts
+// How many of fillOrder's stages are the doses that matter most, the floor and the min: a third Exercise for one area
+// comes before a Muscle falls short of them (plan-workout.ts)
+export const DOSE_STAGES = 2;
+
 export function fillOrder(goal: Goal, daysPerWeek: number): WeeklyBudget[] {
   const floor = stage(goal, () => FLOOR);
   const min = stage(goal, (dose) => dose.min);
